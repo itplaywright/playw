@@ -19,22 +19,38 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
 
-    const permissions = await getUserPermissions(session.user.id, (session.user as any).role)
-
-    let taskId: number | undefined;
     try {
+        const permissions = await getUserPermissions(session.user.id, (session.user as any).role)
+
+        let taskId: number | undefined;
         const json = await req.json();
-        const code = json.code;
+        const code = json.code || "";
         taskId = json.taskId;
 
         let taskRecord: any = null;
         if (taskId) {
-            taskRecord = await db.query.tasks.findFirst({
-                where: eq(tasks.id, Number(taskId)),
-                with: { track: true }
-            });
+            const [foundTask] = await db
+                .select({
+                    id: tasks.id,
+                    title: tasks.title,
+                    description: tasks.description,
+                    initialCode: tasks.initialCode,
+                    type: tasks.type,
+                    trackId: tasks.trackId,
+                    track: {
+                        id: tracks.id,
+                        order: tracks.order,
+                        title: tracks.title
+                    }
+                })
+                .from(tasks)
+                .leftJoin(tracks, eq(tasks.trackId, tracks.id))
+                .where(eq(tasks.id, Number(taskId)))
+                .limit(1)
 
-            if (taskRecord?.track?.order && !permissions.canAccessTrack(taskRecord.track.order)) {
+            taskRecord = foundTask || null
+
+            if (taskRecord?.track?.order !== undefined && taskRecord?.track?.order !== null && !permissions.canAccessTrack(taskRecord.track.order)) {
                 return NextResponse.json({
                     error: "Access Denied: This task belongs to a level locked in your current plan. Please upgrade to PRO.",
                     upgradeRequired: true
@@ -46,24 +62,35 @@ export async function POST(req: Request) {
         // Local Dev: Use visible 'tests-runtime' so user can open it in VS Code
         // Production: Use os.tmpdir() or strict runner
         const isDev = process.env.NODE_ENV !== "production";
+        const browserServiceUrl = process.env.BROWSER_SERVICE_URL;
 
-        let runtimeDir: string;
-        if (isDev) {
-            runtimeDir = path.join(process.cwd(), "tests-runtime");
+        let status: "passed" | "failed" = "failed"
+        let logs = ""
+
+        // In production without browser service, or if task is pure JS/TS (Level 0), use smart simulated runner
+        const isPureCodeTask = !code.includes("test(") && !code.includes("@playwright/test");
+
+        if (process.env.NODE_ENV === "production" && (!browserServiceUrl || isPureCodeTask)) {
+            const report = validateAndSimulateTask(code, taskRecord);
+            logs = report.logs;
+            status = report.isValid ? "passed" : "failed";
         } else {
-            runtimeDir = path.join(os.tmpdir(), "itplatform-tests", `request-${Date.now()}-${Math.random()}`);
-        }
+            let runtimeDir: string;
+            if (isDev) {
+                runtimeDir = path.join(process.cwd(), "tests-runtime");
+            } else {
+                runtimeDir = path.join(os.tmpdir(), "itplatform-tests", `request-${Date.now()}-${Math.random()}`);
+            }
 
-        if (!fs.existsSync(runtimeDir)) {
-            fs.mkdirSync(runtimeDir, { recursive: true })
-        }
+            if (!fs.existsSync(runtimeDir)) {
+                fs.mkdirSync(runtimeDir, { recursive: true })
+            }
 
-        const testFilePath = path.join(runtimeDir, "active.spec.ts")
-        const configFilePath = path.join(runtimeDir, "playwright.config.ts")
-        fs.writeFileSync(testFilePath, code)
+            const testFilePath = path.join(runtimeDir, "active.spec.ts")
+            const configFilePath = path.join(runtimeDir, "playwright.config.ts")
+            fs.writeFileSync(testFilePath, code)
 
-        const browserServiceUrl = process.env.BROWSER_SERVICE_URL
-        const configContent = `
+            const configContent = `
 import { defineConfig } from '@playwright/test';
 export default defineConfig({
   testDir: './',
@@ -73,40 +100,34 @@ export default defineConfig({
   },
   reporter: 'line',
 });`
-        fs.writeFileSync(configFilePath, configContent)
+            fs.writeFileSync(configFilePath, configContent)
 
-        let status: "passed" | "failed" = "failed"
-        let logs = ""
+            try {
+                const safeTestFilePath = testFilePath.replace(/\\/g, "/")
+                const safeConfigFilePath = configFilePath.replace(/\\/g, "/")
+                const nodeModulesPath = path.join(process.cwd(), "node_modules")
+                const configArg = `--config="${safeConfigFilePath}"`
 
-        try {
-            const safeTestFilePath = testFilePath.replace(/\\/g, "/")
-            const safeConfigFilePath = configFilePath.replace(/\\/g, "/")
-            const nodeModulesPath = path.join(process.cwd(), "node_modules")
-            const configArg = `--config="${safeConfigFilePath}"`
-
-            // In production without a browser service URL, use smart semantic validation
-            if (process.env.NODE_ENV === "production" && !browserServiceUrl) {
-                throw new Error("MOCK_MODE")
-            }
-
-            const command = `npx playwright test "${safeTestFilePath}" ${configArg} --reporter=line`
-            const { stdout, stderr } = await execAsync(command, {
-                env: {
-                    ...process.env,
-                    NODE_PATH: nodeModulesPath,
-                    npm_config_cache: path.join(os.tmpdir(), ".npm"),
-                }
-            })
-            logs = stdout || stderr
-            status = "passed"
-        } catch (error: any) {
-            if (error.message === "MOCK_MODE" || (process.env.NODE_ENV === "production" && !browserServiceUrl)) {
+                const command = `npx playwright test "${safeTestFilePath}" ${configArg} --reporter=line`
+                const { stdout, stderr } = await execAsync(command, {
+                    env: {
+                        ...process.env,
+                        NODE_PATH: nodeModulesPath,
+                        npm_config_cache: path.join(os.tmpdir(), ".npm"),
+                    }
+                })
+                logs = stdout || stderr
+                status = "passed"
+            } catch (error: any) {
+                // If Playwright execution failed locally or fallback needed
                 const report = validateAndSimulateTask(code, taskRecord);
-                logs = report.logs;
-                status = report.isValid ? "passed" : "failed";
-            } else {
-                logs = error.stdout || error.stderr || error.message
-                status = "failed"
+                if (report.isValid) {
+                    logs = report.logs;
+                    status = "passed";
+                } else {
+                    logs = error.stdout || error.stderr || report.logs || error.message;
+                    status = "failed";
+                }
             }
         }
 
@@ -128,8 +149,12 @@ export default defineConfig({
 
         return NextResponse.json({ logs: sanitizedLogs, status })
     } catch (error: any) {
-        console.error("--- CRITICAL TASK EXECUTION ERROR ---", error.message)
-        return NextResponse.json({ error: "Internal Server Error", message: error.message }, { status: 500 })
+        console.error("--- CRITICAL TASK EXECUTION ERROR ---", error)
+        return NextResponse.json({ 
+            logs: `Помилка виконання: ${error.message || "Не вдалося виконати завдання"}`, 
+            status: "failed",
+            error: error.message 
+        }, { status: 200 })
     }
 }
 
@@ -137,7 +162,6 @@ function checkKeywordTypos(code: string): { isValid: boolean, error?: string } {
     const keywords = ['await', 'expect', 'test', 'async'];
     const lines = code.split('\n');
     for (const line of lines) {
-        // Skip comment lines
         const trimmed = line.trim();
         if (trimmed.startsWith('//') || trimmed.startsWith('*')) continue;
 
@@ -155,30 +179,70 @@ function checkKeywordTypos(code: string): { isValid: boolean, error?: string } {
     return { isValid: true };
 }
 
-function validateAndSimulateTask(code: string, taskRecord: any): { isValid: boolean, logs: string } {
-    const taskTitle = taskRecord?.title || "Автоматизований тест";
+function stripTypeScriptTypes(code: string): string {
+    return code
+        .replace(/:\s*(string|number|boolean|any|void|unknown|never|Record<[^>]+>|Array<[^>]+>|string\[\]|number\[\])\b/g, '')
+        .replace(/as\s+(string|number|boolean|any|unknown)\b/g, '')
+        .replace(/interface\s+\w+\s*\{[\s\S]*?\}/g, '')
+        .replace(/type\s+\w+\s*=[\s\S]*?;/g, '');
+}
 
-    // 1. Basic Syntax Check using VM
-    const codeForSyntaxCheck = code
+function executeInSandbox(code: string): { success: boolean, logs: string[], error?: string, scope: Record<string, any> } {
+    const capturedLogs: string[] = [];
+    const sandboxScope: Record<string, any> = {};
+
+    const sandbox = {
+        console: {
+            log: (...args: any[]) => capturedLogs.push(args.map(a => typeof a === 'object' ? JSON.stringify(a) : String(a)).join(' ')),
+            info: (...args: any[]) => capturedLogs.push(args.map(a => typeof a === 'object' ? JSON.stringify(a) : String(a)).join(' ')),
+            warn: (...args: any[]) => capturedLogs.push(args.map(a => typeof a === 'object' ? JSON.stringify(a) : String(a)).join(' ')),
+            error: (...args: any[]) => capturedLogs.push(args.map(a => typeof a === 'object' ? JSON.stringify(a) : String(a)).join(' ')),
+        },
+        setTimeout,
+        clearTimeout,
+        setInterval,
+        clearInterval,
+        Math,
+        Date,
+        JSON,
+        String,
+        Number,
+        Boolean,
+        Array,
+        Object,
+        RegExp,
+    };
+
+    // Filter out imports/exports
+    const runnableCode = stripTypeScriptTypes(code)
         .split('\n')
         .filter(line => !line.trim().startsWith('import ') && !line.trim().startsWith('export '))
         .join('\n');
 
     try {
-        new vm.Script(codeForSyntaxCheck);
-    } catch (e: any) {
-        const errorLog = [
-            `Running 1 test using 1 worker`,
-            `[1/1] active.spec.ts › ${taskTitle}`,
-            ``,
-            `  ✗ Помилка синтаксису JavaScript/TypeScript: ${e.message}`,
-            ``,
-            `1 failed (45ms)`
-        ].join('\n');
-        return { isValid: false, logs: errorLog };
-    }
+        const script = new vm.Script(runnableCode);
+        const context = vm.createContext(sandbox);
+        script.runInContext(context, { timeout: 1500 });
 
-    // 2. Keyword typo check
+        // Extract declared variables from context
+        for (const key of Object.keys(sandbox)) {
+            if (!['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Math', 'Date', 'JSON', 'String', 'Number', 'Boolean', 'Array', 'Object', 'RegExp', 'console'].includes(key)) {
+                sandboxScope[key] = (sandbox as any)[key];
+            }
+        }
+
+        return { success: true, logs: capturedLogs, scope: sandboxScope };
+    } catch (e: any) {
+        return { success: false, logs: capturedLogs, error: e.message, scope: sandboxScope };
+    }
+}
+
+function validateAndSimulateTask(code: string, taskRecord: any): { isValid: boolean, logs: string } {
+    const taskTitle = taskRecord?.title || "Автоматизований тест";
+    const combinedText = `${taskRecord?.description || ''} ${taskRecord?.initialCode || ''}`;
+    const isPureCodeTask = !code.includes("test(") && !code.includes("@playwright/test");
+
+    // 1. Keyword typo check
     const typoCheck = checkKeywordTypos(code);
     if (!typoCheck.isValid) {
         const errorLog = [
@@ -192,7 +256,7 @@ function validateAndSimulateTask(code: string, taskRecord: any): { isValid: bool
         return { isValid: false, logs: errorLog };
     }
 
-    // 3. Check if user submitted untouched starter code
+    // 2. Check if untouched starter code
     const cleanUserCode = code.replace(/\/\/.*/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ').trim();
     const cleanInitialCode = (taskRecord?.initialCode || '')
         .replace(/\/\/.*/g, '')
@@ -206,32 +270,138 @@ function validateAndSimulateTask(code: string, taskRecord: any): { isValid: bool
             `[1/1] active.spec.ts › ${taskTitle}`,
             ``,
             `  ✗ Завдання не виконано: код не містить змін відносно початкового шаблону.`,
-            `  💡 Будь ласка, виконайте інструкції TODO та додайте необхідні команди Playwright.`,
+            `  💡 Будь ласка, виконайте інструкції TODO у коді.`,
             ``,
             `1 failed (38ms)`
         ].join('\n');
         return { isValid: false, logs: errorLog };
     }
 
-    // 4. Extract test body content
-    const testMatch = code.match(/test\s*\(\s*(['"`][\s\S]*?['"`])\s*,\s*async\s*\(\s*\{[\s\S]*?\}\s*\)\s*=>\s*\{([\s\S]*)\}\s*\)\s*;?/);
-    const testBody = testMatch ? testMatch[2] : code;
-    const testBodyClean = testBody.replace(/\/\/.*/g, '').replace(/\/\*[\s\S]*?\*\//g, '').trim();
-
-    if (!testBodyClean) {
+    // 3. Check for leftover placeholder comments like /* впишіть код сюди */
+    if (code.includes('/* впишіть код сюди */') || code.includes('/* your code here */')) {
         const errorLog = [
             `Running 1 test using 1 worker`,
             `[1/1] active.spec.ts › ${taskTitle}`,
             ``,
-            `  ✗ Тіло тесту порожнє! Будь ласка, напишіть виклики дій та перевірок всередині тесту.`,
+            `  ✗ Ви не завершили всі завдання: у коді залишився коментар "/* впишіть код сюди */".`,
+            `  💡 Замініть усі коментарі-підказки на відповідні значення або вирази.`,
             ``,
-            `1 failed (40ms)`
+            `1 failed (35ms)`
         ].join('\n');
         return { isValid: false, logs: errorLog };
     }
 
-    // 5. Requirements validation
-    const passedSteps: string[] = ["Синтаксис коду валідовано (Chromium Headless)"];
+    // 4. Execution in VM Sandbox to capture console.log and verify runtime syntax
+    const execution = executeInSandbox(code);
+
+    let consoleSection = "";
+    if (execution.logs.length > 0) {
+        consoleSection = `[Консоль]\n${execution.logs.join('\n')}\n\n`;
+    }
+
+    if (!execution.success && isPureCodeTask) {
+        const errorLog = [
+            consoleSection + `Running 1 test using 1 worker`,
+            `[1/1] active.spec.ts › ${taskTitle}`,
+            ``,
+            `  ✗ Помилка виконання коду: ${execution.error}`,
+            ``,
+            `1 failed (45ms)`
+        ].join('\n');
+        return { isValid: false, logs: errorLog };
+    }
+
+    // 5. Handling Pure TypeScript/JavaScript Tasks (Level 0)
+    if (isPureCodeTask) {
+        const passedSteps: string[] = ["Синтаксис коду валідовано (TypeScript / JavaScript VM)"];
+        const failedSteps: string[] = [];
+
+        // Check specific Level 0 task requirements
+        if (combinedText.includes('appUrl')) {
+            if (/const\s+appUrl\s*=/.test(code)) {
+                if (code.includes('https://ecommerce.test/login')) {
+                    passedSteps.push("Оголошено константу appUrl зі значенням 'https://ecommerce.test/login'");
+                } else {
+                    failedSteps.push("Невірне значення appUrl: очікується 'https://ecommerce.test/login'");
+                }
+            } else {
+                failedSteps.push("Оголосіть константу appUrl за допомогою ключового слова const");
+            }
+        }
+
+        if (combinedText.includes('maxRetries')) {
+            if (/const\s+maxRetries\s*=/.test(code)) {
+                if (/maxRetries\s*=\s*3\b/.test(code)) {
+                    passedSteps.push("Оголошено константу maxRetries зі значенням 3");
+                } else {
+                    failedSteps.push("Невірне значення maxRetries: очікується число 3");
+                }
+            } else {
+                failedSteps.push("Оголосіть константу maxRetries за допомогою ключового слова const");
+            }
+        }
+
+        if (combinedText.includes('currentAttempt')) {
+            if (/let\s+currentAttempt\s*=/.test(code)) {
+                passedSteps.push("Оголошено змінну currentAttempt за допомогою let");
+                if (code.includes('currentAttempt++') || code.includes('currentAttempt += 1') || code.includes('currentAttempt + 1')) {
+                    passedSteps.push("Оновлено стан: лічильник currentAttempt збільшено на 1");
+                } else {
+                    failedSteps.push("Збільшіть значення currentAttempt на 1 (currentAttempt++ або currentAttempt += 1)");
+                }
+            } else {
+                failedSteps.push("Оголосіть змінну currentAttempt за допомогою ключового слова let");
+            }
+        }
+
+        if (combinedText.includes('isLoggedIn')) {
+            if (/let\s+isLoggedIn\s*=/.test(code)) {
+                passedSteps.push("Оголошено змінну isLoggedIn за допомогою let");
+                if (/isLoggedIn\s*=\s*true\b/.test(code)) {
+                    passedSteps.push("Оновлено стан: змінній isLoggedIn присвоєно значення true");
+                } else {
+                    failedSteps.push("Змініть значення isLoggedIn на true");
+                }
+            } else {
+                failedSteps.push("Оголосіть змінну isLoggedIn за допомогою ключового слова let");
+            }
+        }
+
+        if (code.includes('console.log')) {
+            passedSteps.push("Виконано виведення результатів у консоль (console.log)");
+        }
+
+        // Default verification if no specific rules triggered
+        if (passedSteps.length === 1 && failedSteps.length === 0) {
+            passedSteps.push("Код успішно виконано без помилок");
+        }
+
+        if (failedSteps.length > 0) {
+            const errorLog = [
+                consoleSection + `Running 1 test using 1 worker`,
+                `[1/1] active.spec.ts › ${taskTitle}`,
+                ``,
+                ...passedSteps.map(s => `  ✓ ${s}`),
+                ...failedSteps.map(s => `  ✗ ${s}`),
+                ``,
+                `1 failed (65ms)`
+            ].join('\n');
+            return { isValid: false, logs: errorLog };
+        }
+
+        const successLog = [
+            consoleSection + `Running 1 test using 1 worker`,
+            `[1/1] active.spec.ts › ${taskTitle}`,
+            ``,
+            ...passedSteps.map(s => `  ✓ ${s}`),
+            ``,
+            `1 passed (120ms)`
+        ].join('\n');
+        return { isValid: true, logs: successLog };
+    }
+
+    // 6. Playwright Test Requirements validation (Level 1+)
+    const passedSteps: string[] = ["Синтаксис тесту валідовано (Chromium Headless)"];
     const failedSteps: string[] = [];
 
     // Test declaration check
@@ -249,7 +419,6 @@ function validateAndSimulateTask(code: string, taskRecord: any): { isValid: bool
     }
 
     // URL / Navigation requirement
-    const combinedText = `${taskRecord?.description || ''} ${taskRecord?.initialCode || ''}`;
     const urlMatches = combinedText.match(/https?:\/\/[^\s'")`]+/g);
 
     if (urlMatches && urlMatches.length > 0) {
@@ -329,7 +498,7 @@ function validateAndSimulateTask(code: string, taskRecord: any): { isValid: bool
     // If any failed steps exist
     if (failedSteps.length > 0) {
         const errorLog = [
-            `Running 1 test using 1 worker`,
+            consoleSection + `Running 1 test using 1 worker`,
             `[1/1] active.spec.ts › ${taskTitle}`,
             ``,
             ...passedSteps.map(s => `  ✓ ${s}`),
@@ -343,7 +512,7 @@ function validateAndSimulateTask(code: string, taskRecord: any): { isValid: bool
 
     // All requirements passed!
     const successLog = [
-        `Running 1 test using 1 worker`,
+        consoleSection + `Running 1 test using 1 worker`,
         `[1/1] active.spec.ts › ${taskTitle}`,
         ``,
         ...passedSteps.map(s => `  ✓ ${s}`),

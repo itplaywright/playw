@@ -1,6 +1,6 @@
 import { auth } from "@/lib/auth"
 import { db } from "@/db"
-import { taskSubmissions, tasks } from "@/db/schema"
+import { taskSubmissions, tasks, tracks } from "@/db/schema"
 import { NextResponse } from "next/server"
 import { eq } from "drizzle-orm"
 import { getUserPermissions } from "@/lib/permissions"
@@ -11,33 +11,44 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
 
-    const permissions = await getUserPermissions(session.user.id, (session.user as any).role)
-
-    if (!permissions.hasMentorReview) {
-        return NextResponse.json({
-            error: "Ручна перевірка коду ментором доступна у тарифах PRO та VIP. У вашому тарифі використовуйте перевірку через 'Запустити тести'.",
-            upgradeRequired: true
-        }, { status: 403 })
-    }
-
     try {
+        const permissions = await getUserPermissions(session.user.id, (session.user as any).role)
+
+        if (!permissions.hasMentorReview) {
+            return NextResponse.json({
+                error: "Ручна перевірка коду ментором доступна у тарифах PRO та VIP. У вашому тарифі використовуйте перевірку через 'Запустити тести'.",
+                upgradeRequired: true
+            }, { status: 403 })
+        }
+
         const { code, taskId } = await req.json()
 
         if (!code || !taskId) {
             return NextResponse.json({ error: "Missing code or taskId" }, { status: 400 })
         }
 
-        // Check if task exists and check track permissions
-        const task = await db.query.tasks.findFirst({
-            where: eq(tasks.id, taskId),
-            with: { track: true }
-        })
+        // Check if task exists and check track permissions using standard SQL join (compatible across all MySQL/MariaDB versions)
+        const [task] = await db
+            .select({
+                id: tasks.id,
+                title: tasks.title,
+                trackId: tasks.trackId,
+                track: {
+                    id: tracks.id,
+                    order: tracks.order,
+                    title: tracks.title
+                }
+            })
+            .from(tasks)
+            .leftJoin(tracks, eq(tasks.trackId, tracks.id))
+            .where(eq(tasks.id, Number(taskId)))
+            .limit(1)
 
         if (!task) {
             return NextResponse.json({ error: "Task not found" }, { status: 404 })
         }
 
-        if (task.track?.order && !permissions.canAccessTrack(task.track.order)) {
+        if (task.track?.order !== undefined && task.track?.order !== null && !permissions.canAccessTrack(task.track.order)) {
             return NextResponse.json({
                 error: "Access Denied: This task belongs to a level locked in your current plan.",
                 upgradeRequired: true
@@ -45,12 +56,14 @@ export async function POST(req: Request) {
         }
 
         // Create submission
-        const [newSubmission] = await db.insert(taskSubmissions).values({
+        const [result] = await db.insert(taskSubmissions).values({
             userId: session.user.id,
-            taskId: taskId,
+            taskId: Number(taskId),
             code: code,
             status: "pending",
-        }).$returningId()
+        })
+
+        const submissionId = (result as any)?.insertId || Date.now()
 
         // Optional: Notify mentor via Telegram if configured
         const botToken = process.env.TELEGRAM_BOT_TOKEN
@@ -77,9 +90,9 @@ export async function POST(req: Request) {
             }
         }
 
-        return NextResponse.json({ success: true, submissionId: newSubmission.id })
-    } catch (error) {
+        return NextResponse.json({ success: true, submissionId })
+    } catch (error: any) {
         console.error("Submission error:", error)
-        return NextResponse.json({ error: "Internal server error" }, { status: 500 })
+        return NextResponse.json({ error: error.message || "Internal server error" }, { status: 500 })
     }
 }

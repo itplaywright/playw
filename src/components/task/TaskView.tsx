@@ -92,12 +92,16 @@ export default function TaskView({ task, isProduction, nextTask, submission, has
     const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0)
     const [answeredQuestions, setAnsweredQuestions] = useState<Record<number, string>>({})
     const [selectedOption, setSelectedOption] = useState<string | null>(null)
+    const isPlaywrightTestTask = Boolean(task.initialCode?.includes("test(") || task.initialCode?.includes("@playwright/test") || code.includes("test("))
+
     const [output, setOutput] = useState(
         task.type === "quiz"
             ? t("quizInstruction")
-            : (isProduction
-                ? t("localRunPrompt")
-                : t("readyPrompt"))
+            : (isPlaywrightTestTask
+                ? (isProduction
+                    ? t("localRunPrompt")
+                    : t("readyPrompt"))
+                : "Натисніть «Запустити код», щоб виконати скрипт та переглянути результат у консолі.")
     )
     const [isRunning, setIsRunning] = useState(false)
     const [questionContent, setQuestionContent] = useState("")
@@ -303,45 +307,48 @@ export default function TaskView({ task, isProduction, nextTask, submission, has
     return (
         <div className="flex flex-col h-screen bg-background overflow-hidden font-sans">
             {/* Header */}
-            <header className="flex-shrink-0 h-14 border-b border-border bg-card/90 backdrop-blur-md flex items-center px-6 gap-6 z-50 shadow-sm">
-                {/* Logo */}
-                <Link href="/dashboard" className="flex items-center gap-2 flex-shrink-0 group opacity-80 hover:opacity-100 transition-opacity">
-                    <div className="w-5 h-5 rounded-md bg-blue-600 flex items-center justify-center shadow-lg shadow-blue-600/20 group-hover:scale-110 transition-transform">
-                        <Terminal className="w-3 h-3 text-white" />
+            <header className="flex-shrink-0 h-14 border-b border-border bg-card/90 backdrop-blur-md flex items-center justify-between px-3 sm:px-6 gap-2 sm:gap-4 z-50 shadow-sm overflow-x-auto custom-scrollbar">
+                {/* Left Section: Logo + Back + Task Title */}
+                <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-shrink">
+                    {/* Logo */}
+                    <Link href="/dashboard" className="flex items-center gap-2 flex-shrink-0 group opacity-80 hover:opacity-100 transition-opacity">
+                        <div className="w-5 h-5 rounded-md bg-blue-600 flex items-center justify-center shadow-lg shadow-blue-600/20 group-hover:scale-110 transition-transform">
+                            <Terminal className="w-3 h-3 text-white" />
+                        </div>
+                        <span className="text-foreground font-bold text-xs tracking-tight hidden md:block">IT Playwright</span>
+                    </Link>
+
+                    <div className="h-4 w-px bg-border flex-shrink-0 mx-1 sm:mx-2" />
+                    
+                    <Link href="/dashboard" className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground transition-all flex-shrink-0 text-[10px] font-bold uppercase tracking-wider group">
+                        <svg className="h-3 w-3 transform group-hover:-translate-x-0.5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                        </svg>
+                        <span className="hidden sm:inline">{t("back")}</span>
+                    </Link>
+
+                    {/* Task title + Next Task */}
+                    <div className="min-w-0 flex items-center gap-2 sm:gap-3 overflow-hidden">
+                        <h1 className="text-foreground text-xs font-bold truncate opacity-90">{task.title}</h1>
+                        {nextTask && (
+                            <>
+                                <div className="h-2 w-px bg-border flex-shrink-0 hidden sm:block" />
+                                <Link
+                                    href={`/tasks/${nextTask.id}`}
+                                    className="hidden lg:flex items-center gap-1.5 text-muted-foreground hover:text-blue-500 dark:hover:text-blue-400 transition-all flex-shrink-0 text-[10px] font-bold uppercase tracking-wider group"
+                                >
+                                    <span className="truncate max-w-[120px] 2xl:max-w-[220px]">{nextTask.title}</span>
+                                    <svg className="h-3 w-3 transform group-hover:translate-x-0.5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                                    </svg>
+                                </Link>
+                            </>
+                        )}
                     </div>
-                    <span className="text-foreground font-bold text-xs tracking-tight hidden sm:block">IT Playwright</span>
-                </Link>
-
-                <div className="h-4 w-px bg-border flex-shrink-0 mx-2" />
-                
-                <Link href="/dashboard" className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground transition-all flex-shrink-0 text-[10px] font-bold uppercase tracking-wider group">
-                    <svg className="h-3 w-3 transform group-hover:-translate-x-0.5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-                    </svg>
-                    <span className="hidden sm:inline">{t("back")}</span>
-                </Link>
-
-                {/* Task title + Next Task */}
-                <div className="flex-1 min-w-0 flex items-center gap-3">
-                    <h1 className="text-foreground text-xs font-bold truncate opacity-90">{task.title}</h1>
-                    {nextTask && (
-                        <>
-                            <div className="h-2 w-px bg-border flex-shrink-0" />
-                            <Link
-                                href={`/tasks/${nextTask.id}`}
-                                className="flex items-center gap-1.5 text-muted-foreground hover:text-blue-500 dark:hover:text-blue-400 transition-all flex-shrink-0 text-[10px] font-bold uppercase tracking-wider group"
-                            >
-                                <span className="hidden sm:inline truncate max-w-[150px]">{nextTask.title}</span>
-                                <svg className="h-3 w-3 transform group-hover:translate-x-0.5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                                </svg>
-                            </Link>
-                        </>
-                    )}
                 </div>
 
-                {/* Action buttons */}
-                <div className="flex items-center gap-2 flex-shrink-0">
+                {/* Right Section: Action buttons */}
+                <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0 flex-nowrap">
                     {task.type === "code" && (
                         <button
                             onClick={() => {
@@ -349,7 +356,7 @@ export default function TaskView({ task, isProduction, nextTask, submission, has
                                     setCode(task.initialCode || "")
                                 }
                             }}
-                            className="px-2.5 py-1 text-[10px] font-bold text-muted-foreground hover:text-foreground transition-colors uppercase tracking-widest"
+                            className="px-2.5 py-1.5 rounded-xl text-[10px] sm:text-xs font-bold text-muted-foreground hover:text-foreground border border-border/50 hover:border-border transition-colors uppercase tracking-wider flex-shrink-0 whitespace-nowrap"
                             title="Скинути код"
                         >
                             {t("reset")}
@@ -359,7 +366,7 @@ export default function TaskView({ task, isProduction, nextTask, submission, has
                         <>
                             <button
                                 onClick={copyToClipboard}
-                                className="px-3 py-1.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all glass-panel text-muted-foreground hover:text-foreground border border-border hover:border-blue-500/30 flex items-center gap-1.5"
+                                className="px-3 py-1.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all glass-panel text-muted-foreground hover:text-foreground border border-border hover:border-blue-500/30 flex items-center gap-1.5 flex-shrink-0 whitespace-nowrap"
                                 title="Скопіювати код у буфер обміну"
                             >
                                 <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -370,14 +377,14 @@ export default function TaskView({ task, isProduction, nextTask, submission, has
                             <button
                                 onClick={handleRun}
                                 disabled={isRunning}
-                                className={`px-4 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all shadow-md flex items-center gap-2 ${isRunning
+                                className={`px-3.5 sm:px-4 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all shadow-md flex items-center gap-2 flex-shrink-0 whitespace-nowrap ${isRunning
                                     ? 'bg-white/5 text-slate-600 cursor-not-allowed'
                                     : 'bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white shadow-emerald-600/25 active:scale-95'
                                     }`}
-                                title="Запустити перевірку тесту (Ctrl + Enter)"
+                                title="Запустити перевірку (Ctrl + Enter)"
                             >
                                 <span>{isRunning ? "⏳" : "▶"}</span>
-                                <span>{isRunning ? t("checking") : t("runTest")}</span>
+                                <span>{isRunning ? t("checking") : (isPlaywrightTestTask ? t("runTest") : (t.has("runCode") ? t("runCode") : "Запустити код"))}</span>
                                 <span className="hidden md:inline-block text-[9px] font-mono px-1.5 py-0.5 rounded bg-black/25 text-white/80">Ctrl+↵</span>
                             </button>
                         </>
@@ -385,7 +392,7 @@ export default function TaskView({ task, isProduction, nextTask, submission, has
                     {totalQuestions > 0 && task.type !== "quiz" && (
                         <button
                             onClick={() => setIsQuizModalOpen(true)}
-                            className="px-3.5 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 hover:bg-emerald-500/20 transition-all flex items-center gap-1.5"
+                            className="px-3 sm:px-3.5 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 hover:bg-emerald-500/20 transition-all flex items-center gap-1.5 flex-shrink-0 whitespace-nowrap"
                         >
                             <span>🧠</span>
                             <span>{t("quiz")}</span>
@@ -393,7 +400,7 @@ export default function TaskView({ task, isProduction, nextTask, submission, has
                     )}
                     <button
                         onClick={() => setIsQuestionModalOpen(true)}
-                        className="px-3.5 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 hover:bg-indigo-500/20 transition-all flex items-center gap-1.5"
+                        className="px-3 sm:px-3.5 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 hover:bg-indigo-500/20 transition-all flex items-center gap-1.5 flex-shrink-0 whitespace-nowrap"
                     >
                         <span>💬</span>
                         <span className="hidden sm:inline">{t("question")}</span>
@@ -402,7 +409,7 @@ export default function TaskView({ task, isProduction, nextTask, submission, has
                         <button
                             onClick={handleCodeReview}
                             disabled={isReviewing}
-                            className={`px-3.5 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all flex items-center gap-1.5 ${isReviewing
+                            className={`px-3 sm:px-3.5 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all flex items-center gap-1.5 flex-shrink-0 whitespace-nowrap ${isReviewing
                                 ? 'bg-white/5 text-slate-600 cursor-not-allowed'
                                 : 'bg-purple-500/10 border border-purple-500/20 text-purple-400 hover:bg-purple-500/20'
                                 }`}
@@ -412,24 +419,24 @@ export default function TaskView({ task, isProduction, nextTask, submission, has
                         </button>
                     )}
                     {task.type === "code" && (
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2 flex-shrink-0">
                             {currentSubmission?.status === "reviewed" ? (
-                                <span className="px-3 py-1 rounded-xl text-xs font-black bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center gap-1.5 shadow-sm">
+                                <span className="px-3 py-1 rounded-xl text-xs font-black bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center gap-1.5 shadow-sm whitespace-nowrap">
                                     <CheckCircle2 className="w-3.5 h-3.5" />
                                     {t("statusReviewed")}
                                 </span>
                             ) : currentSubmission?.status === "pending" ? (
-                                <span className="px-3 py-1 rounded-xl text-xs font-black bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center gap-1.5 shadow-sm">
+                                <span className="px-3 py-1 rounded-xl text-xs font-black bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center gap-1.5 shadow-sm whitespace-nowrap">
                                     <Clock className="w-3.5 h-3.5" />
                                     {t("statusPendingReview")}
                                 </span>
                             ) : currentSubmission?.status === "rejected" ? (
-                                <span className="px-3 py-1 rounded-xl text-xs font-black bg-rose-500/15 border border-rose-500/30 text-rose-400 flex items-center gap-1.5 shadow-sm">
+                                <span className="px-3 py-1 rounded-xl text-xs font-black bg-rose-500/15 border border-rose-500/30 text-rose-400 flex items-center gap-1.5 shadow-sm whitespace-nowrap">
                                     <AlertTriangle className="w-3.5 h-3.5" />
                                     {t("statusNeedsRevisions")}
                                 </span>
                             ) : (
-                                <span className="hidden sm:inline-flex px-2.5 py-1 rounded-lg text-[10px] font-bold bg-secondary/80 border border-border text-muted-foreground items-center gap-1">
+                                <span className="hidden sm:inline-flex px-2.5 py-1 rounded-lg text-[10px] font-bold bg-secondary/80 border border-border text-muted-foreground items-center gap-1 whitespace-nowrap">
                                     🛡️ {t("statusReviewMandatory")}
                                 </span>
                             )}
@@ -439,7 +446,7 @@ export default function TaskView({ task, isProduction, nextTask, submission, has
                         <button
                             onClick={handleSubmitForReview}
                             disabled={isSubmittingReview || currentSubmission?.status === "pending"}
-                            className={`px-4 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all shadow-sm flex items-center gap-1.5 ${
+                            className={`px-3.5 sm:px-4 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all shadow-sm flex items-center gap-1.5 flex-shrink-0 whitespace-nowrap ${
                                 isSubmittingReview || currentSubmission?.status === "pending"
                                     ? 'bg-amber-500/15 border border-amber-500/30 text-amber-400 cursor-not-allowed'
                                     : currentSubmission?.status === "reviewed"
@@ -1017,12 +1024,42 @@ const KEYWORD_HINTS: Record<string, { hint: string, description: string }> = {
 
 function InteractiveKeyword({ keyword, hint, description, syntaxHintLabel }: { keyword: string, hint: string, description: string, syntaxHintLabel?: string }) {
     const [isOpen, setIsOpen] = useState(false);
-    
+    const codeRef = useRef<HTMLElement>(null);
+    const [coords, setCoords] = useState<{ top: number, left: number } | null>(null);
+
+    const updateCoords = () => {
+        if (!codeRef.current) return;
+        const rect = codeRef.current.getBoundingClientRect();
+        const tooltipWidth = 320;
+        let left = rect.left + rect.width / 2 - tooltipWidth / 2;
+        if (left < 16) left = 16;
+        if (typeof window !== "undefined" && left + tooltipWidth > window.innerWidth - 16) {
+            left = window.innerWidth - tooltipWidth - 16;
+        }
+        let top = rect.top - 12;
+        if (top < 160) {
+            top = rect.bottom + 12;
+        }
+        setCoords({ top, left });
+    };
+
+    const handleOpen = () => {
+        updateCoords();
+        setIsOpen(true);
+    };
+
     return (
         <span className="relative inline-block">
             <code 
-                onClick={() => setIsOpen(!isOpen)}
-                onMouseEnter={() => setIsOpen(true)}
+                ref={codeRef}
+                onClick={() => {
+                    if (isOpen) {
+                        setIsOpen(false);
+                    } else {
+                        handleOpen();
+                    }
+                }}
+                onMouseEnter={handleOpen}
                 onMouseLeave={() => setIsOpen(false)}
                 className="bg-blue-500/10 hover:bg-blue-500/20 px-2 py-0.5 rounded border border-blue-500/20 text-blue-400 font-mono cursor-help transition-all group relative"
             >
@@ -1031,12 +1068,18 @@ function InteractiveKeyword({ keyword, hint, description, syntaxHintLabel }: { k
             </code>
             
             <AnimatePresence>
-                {isOpen && (
+                {isOpen && coords && (
                     <motion.div
                         initial={{ opacity: 0, y: 10, scale: 0.95 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                        className="absolute bottom-full mb-3 left-1/2 -translate-x-1/2 z-[500] w-80 p-5 glass-card-premium border border-blue-500/30 rounded-2xl shadow-2xl not-prose flex flex-col gap-4 antialiased"
+                        style={{
+                            position: "fixed",
+                            top: coords.top < (codeRef.current?.getBoundingClientRect().top || 0) ? undefined : coords.top,
+                            bottom: coords.top < (codeRef.current?.getBoundingClientRect().top || 0) && typeof window !== "undefined" ? (window.innerHeight - coords.top) : undefined,
+                            left: coords.left,
+                        }}
+                        className="z-[99999] w-80 p-5 glass-card-premium border border-blue-500/30 rounded-2xl shadow-2xl not-prose flex flex-col gap-4 antialiased pointer-events-none"
                     >
                         <div className="flex items-start gap-4">
                             <div className="flex-shrink-0 p-2.5 rounded-xl bg-blue-500/20 border border-blue-500/20 shadow-inner">
@@ -1055,8 +1098,6 @@ function InteractiveKeyword({ keyword, hint, description, syntaxHintLabel }: { k
                                 {hint}
                             </code>
                         </div>
-                        
-                        <div className="absolute top-full left-1/2 -translate-x-1/2 border-8 border-transparent border-t-white/10" />
                     </motion.div>
                 )}
             </AnimatePresence>

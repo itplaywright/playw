@@ -13,19 +13,17 @@ export async function POST(req: Request) {
         }
 
         const permissions = await getUserPermissions(session.user.id, (session.user as any).role)
-        if (!permissions.hasInterviewAccess) {
-            return NextResponse.json(
-                { error: "Access Denied: Technical Interview requires PRO or VIP subscription", upgradeRequired: true },
-                { status: 403 }
-            )
-        }
+        
+        // Demo users get a 2-question trial; PRO / B2B get 5 questions
+        const isDemoSession = permissions.isDemo || !permissions.hasInterviewAccess
+        const questionsCount = isDemoSession ? 2 : 5
 
         const body = await req.json().catch(() => ({}))
         const roleLevel = (['junior', 'middle', 'senior'].includes(body.roleLevel) ? body.roleLevel : 'junior') as 'junior' | 'middle' | 'senior'
         const stack = body.stack || 'typescript'
 
         const sessionId = crypto.randomUUID()
-        const selectedQuestions = getQuestionsForLevel(roleLevel, 5)
+        const selectedQuestions = getQuestionsForLevel(roleLevel, questionsCount)
 
         // 1. Create session
         await db.insert(interviewSessions).values({
@@ -58,6 +56,7 @@ export async function POST(req: Request) {
             sessionId,
             roleLevel,
             totalQuestions: selectedQuestions.length,
+            isDemoSession,
             currentQuestion: {
                 order: 1,
                 category: firstQuestion.category,

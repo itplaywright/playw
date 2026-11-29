@@ -29,6 +29,8 @@ export default async function InterviewPage({ params }: { params: Promise<{ loca
             userName={session.user.name || "Candidate"}
             initialHistory={pastSessions as any}
             hasInterviewAccess={permissions.hasInterviewAccess}
+            isDemo={permissions.isDemo}
+            hasMentorReview={permissions.hasMentorReview}
         />
     )
 }

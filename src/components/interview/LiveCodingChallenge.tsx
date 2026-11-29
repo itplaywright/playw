@@ -1,11 +1,13 @@
 "use client"
 
 import React, { useState, useEffect, useRef } from "react"
+import { Link } from "@/i18n/routing"
 import {
     Code2, Play, Pause, RotateCcw, CheckCircle2, AlertTriangle,
     Clock, Send, Sparkles, Eye, EyeOff, Copy, Check, ChevronRight,
     Terminal, Layers, ShieldCheck, GripVertical, ChevronDown, ChevronUp,
-    CheckCheck, XCircle, RefreshCw, Cpu, MessageSquare, GraduationCap, X
+    CheckCheck, XCircle, RefreshCw, Cpu, MessageSquare, GraduationCap, X,
+    ArrowRight
 } from "lucide-react"
 import { CODING_CHALLENGES, CodingChallenge } from "@/lib/codingChallengesBank"
 import CodeEditor from "@/components/editor/Monaco"
@@ -14,6 +16,7 @@ import { toast } from "sonner"
 interface Props {
     locale: string
     hasInterviewAccess?: boolean
+    isDemo?: boolean
 }
 
 interface TerminalLog {
@@ -30,7 +33,7 @@ interface InterviewerQA {
     timestamp: string
 }
 
-export default function LiveCodingChallenge({ locale, hasInterviewAccess = true }: Props) {
+export default function LiveCodingChallenge({ locale, hasInterviewAccess = true, isDemo = false }: Props) {
     const [selectedChallengeId, setSelectedChallengeId] = useState<string>(CODING_CHALLENGES[0].id)
     const currentChallenge = CODING_CHALLENGES.find(c => c.id === selectedChallengeId) || CODING_CHALLENGES[0]
 
@@ -226,6 +229,11 @@ export default function LiveCodingChallenge({ locale, hasInterviewAccess = true 
 
     // Send Solution to Platform Mentor
     const sendSolutionToMentor = async () => {
+        if (!hasInterviewAccess || isDemo) {
+            setShowMentorModal(false)
+            toast.error(locale === 'en' ? "Mentor review is available in PRO and B2B plans." : "Перевірка ментором доступна у підписці PRO та B2B.")
+            return
+        }
         setIsSendingToMentor(true)
         try {
             const res = await fetch("/api/interview/send-to-mentor", {
@@ -318,7 +326,7 @@ export default function LiveCodingChallenge({ locale, hasInterviewAccess = true 
 
     // Lead QA Review Submission
     const submitForReview = async () => {
-        if (!hasInterviewAccess) {
+        if (!hasInterviewAccess || isDemo) {
             toast.error(locale === 'en' ? "Code Audit is available in PRO and Team plans. Please upgrade." : "AI-аудит коду доступний у тарифах PRO та B2B. Будь ласка, оновіть тариф.")
             setIsTerminalOpen(true)
             setTerminalLogs(prev => [
@@ -431,6 +439,40 @@ export default function LiveCodingChallenge({ locale, hasInterviewAccess = true 
 
     return (
         <div className="space-y-6">
+            {/* Demo View-Only Banner */}
+            {isDemo && (
+                <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-purple-500/10 via-pink-500/10 to-blue-500/10 border border-purple-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-lg shadow-purple-500/5">
+                    <div className="flex items-center gap-3">
+                        <div className="w-9 h-9 rounded-xl bg-purple-500/20 border border-purple-500/30 flex items-center justify-center text-purple-400 flex-shrink-0">
+                            <Eye className="w-5 h-5" />
+                        </div>
+                        <div>
+                            <div className="flex items-center gap-2 mb-0.5">
+                                <span className="px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 text-[10px] font-black uppercase tracking-wider">
+                                    {locale === 'en' ? "View-Only Mode" : (locale === 'ru' ? "Режим просмотра" : "Режим перегляду")}
+                                </span>
+                                <h4 className="text-sm font-bold text-white">
+                                    {locale === 'en' ? "Live Coding Challenges (Demo Access)" : (locale === 'ru' ? "Лайв-кодинг задачи (Демо-доступ)" : "Завдання Лайв-кодингу (Демо-доступ)")}
+                                </h4>
+                            </div>
+                            <p className="text-xs text-slate-300">
+                                {locale === 'en'
+                                    ? "Explore real interview coding scenarios, review problem statements, and inspect starter code. Automated Lead QA code audit and mentor submission require PRO."
+                                    : (locale === 'ru'
+                                        ? "Изучайте реальные задачи с собеседований и стартовый код. Автоматический AI-аудит решений и отправка ментору доступны в тарифе PRO."
+                                        : "Досліджуйте реальні практичні завдання зі співбесід та стартовий код. Автоматичний AI-аудит рішень від Lead QA та відправка ментору доступні у тарифі PRO.")}
+                            </p>
+                        </div>
+                    </div>
+                    <Link
+                        href="/pricing"
+                        className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white font-black text-xs shadow-md shadow-purple-600/20 whitespace-nowrap text-center transition-all flex items-center justify-center gap-1.5 flex-shrink-0"
+                    >
+                        <span>{locale === 'en' ? "Upgrade to PRO" : (locale === 'ru' ? "Тариф PRO" : "Тариф PRO")}</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                    </Link>
+                </div>
+            )}
             {/* Top Selector Bar: 3 Challenges */}
             <div className="p-4 sm:p-5 rounded-2xl glass-card-premium border border-white/5 space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">

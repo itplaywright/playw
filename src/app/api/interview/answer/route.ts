@@ -2,6 +2,7 @@ import { auth } from "@/lib/auth"
 import { db } from "@/db"
 import { interviewSessions, interviewQuestions } from "@/db/schema"
 import { evaluateStudentAnswer, generateFinalInterviewReport } from "@/lib/interviewAI"
+import { getUserPermissions } from "@/lib/permissions"
 import { eq, and, asc } from "drizzle-orm"
 import { NextResponse } from "next/server"
 
@@ -134,8 +135,12 @@ export async function POST(req: Request) {
             })
             .where(eq(interviewSessions.id, sessionId))
 
+        const permissions = await getUserPermissions(session.user.id, (session.user as any).role)
+        const isDemoSession = permissions.isDemo || !permissions.hasInterviewAccess
+
         return NextResponse.json({
             isFinished: true,
+            isDemoSession,
             evaluation: {
                 score: evaluation.score,
                 evaluationEn: evaluation.evaluationEn,

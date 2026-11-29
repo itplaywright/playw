@@ -57,10 +57,20 @@ interface Props {
     userName: string
     initialHistory: InterviewSessionHistory[]
     hasInterviewAccess?: boolean
+    isDemo?: boolean
+    hasMentorReview?: boolean
 }
 
-export default function InterviewClient({ locale, userName, initialHistory, hasInterviewAccess = true }: Props) {
+export default function InterviewClient({
+    locale,
+    userName,
+    initialHistory,
+    hasInterviewAccess = true,
+    isDemo = false,
+    hasMentorReview = false
+}: Props) {
     const t = useTranslations("Interview")
+    const isDemoUser = Boolean(isDemo || !hasInterviewAccess)
 
     // State machine: 'setup' | 'interviewing' | 'completed'
     const [viewMode, setViewMode] = useState<'setup' | 'interviewing' | 'completed'>('setup')
@@ -69,10 +79,11 @@ export default function InterviewClient({ locale, userName, initialHistory, hasI
     const [sessionId, setSessionId] = useState<string | null>(null)
     const [history, setHistory] = useState<InterviewSessionHistory[]>(initialHistory)
     const [showUpgradeModal, setShowUpgradeModal] = useState(false)
+    const [isDemoSession, setIsDemoSession] = useState<boolean>(isDemoUser)
 
     // Active session state
     const [currentQuestion, setCurrentQuestion] = useState<QuestionData | null>(null)
-    const [totalQuestions, setTotalQuestions] = useState(5)
+    const [totalQuestions, setTotalQuestions] = useState(isDemoUser ? 2 : 5)
     const [questionLang, setQuestionLang] = useState<'en' | 'uk' | 'ru'>('en')
     const [studentAnswer, setStudentAnswer] = useState("")
     const [isSubmitting, setIsSubmitting] = useState(false)
@@ -92,6 +103,12 @@ export default function InterviewClient({ locale, userName, initialHistory, hasI
 
     const sendReportToMentor = async () => {
         if (!finalReport) return
+        if (isDemoSession || !hasMentorReview) {
+            setShowReportModal(false)
+            setShowUpgradeModal(true)
+            toast.error(locale === 'en' ? "Mentor review is available in PRO and B2B plans." : "Перевірка ментором доступна у підписці PRO та B2B.")
+            return
+        }
         setIsSendingReportToMentor(true)
         try {
             const res = await fetch("/api/interview/send-to-mentor", {
@@ -172,11 +189,6 @@ export default function InterviewClient({ locale, userName, initialHistory, hasI
     }
 
     const startInterview = async () => {
-        if (!hasInterviewAccess) {
-            setShowUpgradeModal(true)
-            return
-        }
-
         setIsSubmitting(true)
         try {
             const res = await fetch("/api/interview/start", {
@@ -195,7 +207,8 @@ export default function InterviewClient({ locale, userName, initialHistory, hasI
 
             setSessionId(data.sessionId)
             setCurrentQuestion(data.currentQuestion)
-            setTotalQuestions(data.totalQuestions || 5)
+            setTotalQuestions(data.totalQuestions || (isDemoUser ? 2 : 5))
+            setIsDemoSession(data.isDemoSession ?? isDemoUser)
             setStudentAnswer("")
             setCurrentEvaluation(null)
             setNextQuestionPending(null)
@@ -239,6 +252,9 @@ export default function InterviewClient({ locale, userName, initialHistory, hasI
             setCurrentEvaluation(data.evaluation)
 
             if (data.isFinished) {
+                if (data.isDemoSession !== undefined) {
+                    setIsDemoSession(data.isDemoSession)
+                }
                 setFinalReport(data.finalReport)
                 setAllReviewedQuestions(data.allQuestions || [])
                 setNextQuestionPending(null)
@@ -358,36 +374,45 @@ export default function InterviewClient({ locale, userName, initialHistory, hasI
 
                 {/* 3. LIVE CODING CHALLENGE TAB */}
                 {viewMode === 'setup' && mainTab === 'coding' && (
-                    <LiveCodingChallenge locale={locale} hasInterviewAccess={hasInterviewAccess} />
+                    <LiveCodingChallenge locale={locale} hasInterviewAccess={hasInterviewAccess} isDemo={isDemoUser} />
                 )}
 
                 {/* 2. KNOWLEDGE MATRIX / FLASHCARDS TAB */}
                 {viewMode === 'setup' && mainTab === 'matrix' && (
-                    <KnowledgeMatrix locale={locale} />
+                    <KnowledgeMatrix locale={locale} isDemo={isDemoUser} />
                 )}
 
                 {/* 1. SETUP / HOME SCREEN */}
                 {viewMode === 'setup' && mainTab === 'interview' && (
                     <div className="space-y-8 animate-in fade-in duration-300">
-                        {/* PRO Paywall Banner if restricted */}
-                        {!hasInterviewAccess && (
+                        {/* Demo Trial Banner */}
+                        {isDemoUser && (
                             <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-amber-500/10 via-purple-500/10 to-blue-500/10 border border-amber-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-lg shadow-amber-500/5">
                                 <div className="flex items-center gap-3">
                                     <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-amber-400 flex-shrink-0">
-                                        <Briefcase className="w-5 h-5" />
+                                        <Sparkles className="w-5 h-5" />
                                     </div>
                                     <div>
-                                        <h4 className="text-sm font-bold text-white">
-                                            {locale === 'en' ? "Technical Interview is a PRO Feature" : (locale === 'ru' ? "Техническое собеседование доступно в PRO" : "Технічна співбесіда доступна у тарифі PRO")}
-                                        </h4>
+                                        <div className="flex items-center gap-2 mb-0.5">
+                                            <span className="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-black uppercase tracking-wider">
+                                                {locale === 'en' ? "Demo Trial" : (locale === 'ru' ? "Демо-доступ" : "Демо-доступ")}
+                                            </span>
+                                            <h4 className="text-sm font-bold text-white">
+                                                {locale === 'en' ? "2 Trial Questions & View-Only Mode" : (locale === 'ru' ? "2 пробных вопроса и режим просмотра" : "2 пробних питання та режим перегляду")}
+                                            </h4>
+                                        </div>
                                         <p className="text-xs text-slate-300">
-                                            {locale === 'en' ? "Upgrade your plan to run AI simulations, voice interview, and live coding." : (locale === 'ru' ? "Обновите тариф для AI-симуляций и лайв-кодинга." : "Оновіть тариф для проходження AI-симуляцій, голосових відповідей та лайв-кодингу.")}
+                                            {locale === 'en'
+                                                ? "Test the AI technical interviewer with 2 real questions, explore the Knowledge Matrix, and preview Live Coding tasks. Upgrade to PRO for full 5+ questions and mentor review."
+                                                : (locale === 'ru'
+                                                    ? "Попробуйте AI-собеседование на 2 реальных вопросах, изучайте Матрицу знаний и Лайв-кодинг. Для полных 5+ вопросов и проверки ментором перейдите на PRO."
+                                                    : "Спробуйте AI-співбесіду на 2 реальних питаннях, переглядайте Матрицю знань та Лайв-кодинг. Для повної співбесіди на 5+ питань та перевірки ментором підключіть PRO.")}
                                         </p>
                                     </div>
                                 </div>
                                 <Link
                                     href="/pricing"
-                                    className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-white font-black text-xs shadow-md shadow-amber-500/20 whitespace-nowrap text-center transition-all flex items-center justify-center gap-1.5"
+                                    className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-white font-black text-xs shadow-md shadow-amber-500/20 whitespace-nowrap text-center transition-all flex items-center justify-center gap-1.5 flex-shrink-0"
                                 >
                                     <span>{locale === 'en' ? "Upgrade to PRO" : (locale === 'ru' ? "Перейти к тарифам" : "Перейти до тарифів")}</span>
                                     <ArrowRight className="w-3.5 h-3.5" />
@@ -505,7 +530,14 @@ export default function InterviewClient({ locale, userName, initialHistory, hasI
                             <div className="pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-t border-white/5">
                                 <div className="flex items-center gap-2 text-xs text-slate-400">
                                     <Clock className="w-4 h-4 text-blue-400" />
-                                    <span>5 {locale === 'en' ? "technical questions • ~10-15 minutes" : (locale === 'ru' ? "технических вопросов • ~10-15 минут" : "технічних питань • ~10-15 хвилин")}</span>
+                                    <span>
+                                        {isDemoUser ? "2" : "5"}{" "}
+                                        {locale === 'en'
+                                            ? `technical questions • ~${isDemoUser ? "3-5" : "10-15"} minutes`
+                                            : (locale === 'ru'
+                                                ? `технических вопроса • ~${isDemoUser ? "3-5" : "10-15"} минут`
+                                                : `технічних питання • ~${isDemoUser ? "3-5" : "10-15"} хвилин`)}
+                                    </span>
                                 </div>
                                 <button
                                     type="button"
@@ -514,7 +546,11 @@ export default function InterviewClient({ locale, userName, initialHistory, hasI
                                     className="px-8 py-3.5 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-black text-sm shadow-xl shadow-blue-600/25 transition-all flex items-center justify-center gap-2 hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50"
                                 >
                                     <Sparkles className="w-4 h-4" />
-                                    <span>{locale === 'en' ? "Start Technical Interview" : (locale === 'ru' ? "Начать собеседование" : "Розпочати співбесіду")}</span>
+                                    <span>
+                                        {isDemoUser
+                                            ? (locale === 'en' ? "Start Demo Interview (2 questions)" : (locale === 'ru' ? "Пройти демо-собеседование (2 вопроса)" : "Пройти демо-співбесіду (2 питання)"))
+                                            : (locale === 'en' ? "Start Technical Interview" : (locale === 'ru' ? "Начать собеседование" : "Розпочати співбесіду"))}
+                                    </span>
                                     <ArrowRight className="w-4 h-4" />
                                 </button>
                             </div>
@@ -571,6 +607,11 @@ export default function InterviewClient({ locale, userName, initialHistory, hasI
                                 <span className="text-xs font-bold text-slate-300">
                                     {locale === 'en' ? "Question" : (locale === 'ru' ? "Вопрос" : "Питання")} {currentQuestion.order} {locale === 'en' ? "of" : (locale === 'ru' ? "из" : "з")} {totalQuestions}
                                 </span>
+                                {isDemoSession && (
+                                    <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[10px] font-bold">
+                                        {locale === 'en' ? "Demo (2 Questions)" : (locale === 'ru' ? "Демо (2 вопроса)" : "Демо (2 питання)")}
+                                    </span>
+                                )}
                             </div>
 
                             {/* Progress bar */}
@@ -793,6 +834,35 @@ export default function InterviewClient({ locale, userName, initialHistory, hasI
                 {/* 3. COMPLETED INTERVIEW PERFORMANCE REPORT */}
                 {viewMode === 'completed' && finalReport && (
                     <div className="space-y-8 animate-in fade-in duration-300">
+                        {/* Demo Completion Banner */}
+                        {isDemoSession && (
+                            <div className="p-6 sm:p-7 rounded-3xl bg-gradient-to-r from-amber-500/15 via-orange-500/10 to-purple-500/15 border border-amber-500/30 flex flex-col md:flex-row md:items-center justify-between gap-5 shadow-2xl shadow-amber-500/5">
+                                <div className="space-y-1.5">
+                                    <div className="flex items-center gap-2">
+                                        <span className="px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[10px] font-black uppercase tracking-wider">
+                                            {locale === 'en' ? "Demo Interview Finished" : (locale === 'ru' ? "Демо-собеседование завершено" : "Демо-співбесіду завершено")}
+                                        </span>
+                                    </div>
+                                    <h3 className="text-xl font-black text-white">
+                                        {locale === 'en' ? "You completed 2 trial questions!" : (locale === 'ru' ? "Вы прошли 2 пробных вопроса!" : "Ви успішно пройшли 2 пробних питання!")}
+                                    </h3>
+                                    <p className="text-xs sm:text-sm text-slate-300 max-w-xl leading-relaxed">
+                                        {locale === 'en'
+                                            ? "To unlock the full 5+ question technical mock interview, complete score breakdown, and submission to platform mentor, upgrade to PRO."
+                                            : (locale === 'ru'
+                                                ? "Чтобы разблокировать полную симуляцию на 5+ вопросов, детальный отчет и проверку ментором, перейдите на тариф PRO."
+                                                : "Щоб розблокувати повну симуляцію співбесіди на 5+ питань, детальний скоринг та передачу звіту ментору курсу — перейдіть на тариф PRO.")}
+                                    </p>
+                                </div>
+                                <Link
+                                    href="/pricing"
+                                    className="px-6 py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-white font-black text-xs sm:text-sm shadow-xl shadow-amber-500/20 whitespace-nowrap transition-all flex items-center justify-center gap-2 flex-shrink-0"
+                                >
+                                    <span>{locale === 'en' ? "Unlock Full Interview (PRO)" : (locale === 'ru' ? "Разблокировать PRO" : "Розблокувати повну співбесіду (PRO)")}</span>
+                                    <ArrowRight className="w-4 h-4" />
+                                </Link>
+                            </div>
+                        )}
                         {/* Summary Scorecard */}
                         <div className="p-8 sm:p-10 rounded-3xl glass-card-premium border border-white/10 shadow-2xl relative overflow-hidden">
                             <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">

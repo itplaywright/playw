@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import { auth } from "@/lib/auth"
 import { db } from "@/db"
 import { interviewSessions } from "@/db/schema"
+import { getUserPermissions } from "@/lib/permissions"
 import { eq } from "drizzle-orm"
 
 export async function POST(req: Request) {
@@ -9,6 +10,14 @@ export async function POST(req: Request) {
         const session = await auth()
         if (!session?.user?.id) {
             return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+        }
+
+        const permissions = await getUserPermissions(session.user.id, (session.user as any).role)
+        if (!permissions.hasMentorReview) {
+            return NextResponse.json(
+                { error: "Перевірка ментором доступна у підписці PRO або B2B", upgradeRequired: true },
+                { status: 403 }
+            )
         }
 
         const body = await req.json()
@@ -43,11 +52,15 @@ export async function POST(req: Request) {
             // Technical interview 5-questions report
             const targetSessionId = sessionId || `interview_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`
 
-            const existing = sessionId
-                ? await db.query.interviewSessions.findFirst({
-                    where: eq(interviewSessions.id, sessionId)
-                })
-                : null
+            let existing: any = null
+            if (sessionId) {
+                const [found] = await db
+                    .select()
+                    .from(interviewSessions)
+                    .where(eq(interviewSessions.id, sessionId))
+                    .limit(1)
+                existing = found || null
+            }
 
             if (existing) {
                 await db.update(interviewSessions)

@@ -436,12 +436,12 @@ export default function DashboardClient({
                                     {/* Gamified Stats Widgets & Mentor Accountability */}
                                     <div className="flex items-center gap-2 sm:gap-2.5 flex-wrap">
                                         {/* 1. Streak Widget with Tooltip */}
-                                        <div className="group relative glass-card-premium-v2 px-3 py-2.5 rounded-2xl border border-blue-500/20 hover:border-blue-500/50 flex flex-col items-center justify-center min-w-[85px] sm:min-w-[95px] shadow-sm cursor-help transition-all">
+                                        <div className="group relative hover:z-30 glass-card-premium-v2 px-3 py-2.5 rounded-2xl border border-blue-500/20 hover:border-blue-500/50 flex flex-col items-center justify-center min-w-[85px] sm:min-w-[95px] shadow-sm cursor-help transition-all">
                                             <span className="text-xl sm:text-2xl font-black text-foreground tracking-tighter leading-none mb-1">{displayStreak}</span>
                                             <span className="text-[9px] font-black text-blue-500 dark:text-blue-400 uppercase tracking-wider">🔥 {getStreakText(displayStreak)}</span>
 
                                             {/* Hover Tooltip */}
-                                            <div className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-64 p-3 rounded-xl bg-slate-900/95 backdrop-blur-md border border-white/10 shadow-2xl opacity-0 group-hover:opacity-100 transition-all duration-200 z-50 text-left scale-95 group-hover:scale-100">
+                                            <div className="pointer-events-none absolute top-full left-0 sm:left-1/2 sm:-translate-x-1/2 mt-2 w-64 p-3 rounded-xl bg-slate-900/95 backdrop-blur-md border border-white/10 shadow-2xl opacity-0 group-hover:opacity-100 transition-all duration-200 z-50 text-left scale-95 group-hover:scale-100">
                                                 <p className="text-xs font-black text-white flex items-center gap-1.5 mb-1">
                                                     {t("ruleStreakTitle")}
                                                 </p>
@@ -455,12 +455,12 @@ export default function DashboardClient({
                                         </div>
 
                                         {/* 2. Skills Widget with Tooltip */}
-                                        <div className="group relative glass-card-premium-v2 px-3 py-2.5 rounded-2xl border border-emerald-500/20 hover:border-emerald-500/50 flex flex-col items-center justify-center min-w-[85px] sm:min-w-[95px] shadow-sm cursor-help transition-all">
+                                        <div className="group relative hover:z-30 glass-card-premium-v2 px-3 py-2.5 rounded-2xl border border-emerald-500/20 hover:border-emerald-500/50 flex flex-col items-center justify-center min-w-[85px] sm:min-w-[95px] shadow-sm cursor-help transition-all">
                                             <span className="text-xl sm:text-2xl font-black text-foreground tracking-tighter leading-none mb-1">{displaySkills}</span>
                                             <span className="text-[9px] font-black text-emerald-500 dark:text-emerald-400 uppercase tracking-wider">🧠 {t("skills")}</span>
 
                                             {/* Hover Tooltip */}
-                                            <div className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-64 p-3 rounded-xl bg-slate-900/95 backdrop-blur-md border border-white/10 shadow-2xl opacity-0 group-hover:opacity-100 transition-all duration-200 z-50 text-left scale-95 group-hover:scale-100">
+                                            <div className="pointer-events-none absolute top-full left-0 sm:left-1/2 sm:-translate-x-1/2 mt-2 w-64 p-3 rounded-xl bg-slate-900/95 backdrop-blur-md border border-white/10 shadow-2xl opacity-0 group-hover:opacity-100 transition-all duration-200 z-50 text-left scale-95 group-hover:scale-100">
                                                 <p className="text-xs font-black text-white flex items-center gap-1.5 mb-1">
                                                     {t("ruleSkillsTitle")}
                                                 </p>
@@ -474,12 +474,12 @@ export default function DashboardClient({
                                         </div>
 
                                         {/* 3. Lines of Code Widget with Tooltip */}
-                                        <div className="group relative glass-card-premium-v2 px-3 py-2.5 rounded-2xl border border-purple-500/20 hover:border-purple-500/50 flex flex-col items-center justify-center min-w-[85px] sm:min-w-[95px] shadow-sm cursor-help transition-all">
+                                        <div className="group relative hover:z-30 glass-card-premium-v2 px-3 py-2.5 rounded-2xl border border-purple-500/20 hover:border-purple-500/50 flex flex-col items-center justify-center min-w-[85px] sm:min-w-[95px] shadow-sm cursor-help transition-all">
                                             <span className="text-xl sm:text-2xl font-black text-foreground tracking-tighter leading-none mb-1">{displayLines}</span>
                                             <span className="text-[9px] font-black text-purple-500 dark:text-purple-400 uppercase tracking-wider">⌨️ {t("linesOfCode")}</span>
 
                                             {/* Hover Tooltip */}
-                                            <div className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-64 p-3 rounded-xl bg-slate-900/95 backdrop-blur-md border border-white/10 shadow-2xl opacity-0 group-hover:opacity-100 transition-all duration-200 z-50 text-left scale-95 group-hover:scale-100">
+                                            <div className="pointer-events-none absolute top-full right-0 sm:left-1/2 sm:-translate-x-1/2 mt-2 w-64 p-3 rounded-xl bg-slate-900/95 backdrop-blur-md border border-white/10 shadow-2xl opacity-0 group-hover:opacity-100 transition-all duration-200 z-50 text-left scale-95 group-hover:scale-100">
                                                 <p className="text-xs font-black text-white flex items-center gap-1.5 mb-1">
                                                     {t("ruleLinesTitle")}
                                                 </p>
@@ -493,7 +493,7 @@ export default function DashboardClient({
                                         </div>
 
                                         {/* 4. Mentor Accountability Control Widget */}
-                                        <div className={`group relative glass-card-premium-v2 px-3 py-2.5 rounded-2xl flex flex-col items-center justify-center min-w-[85px] sm:min-w-[100px] shadow-sm cursor-help transition-all ${
+                                        <div className={`group relative hover:z-30 glass-card-premium-v2 px-3 py-2.5 rounded-2xl flex flex-col items-center justify-center min-w-[85px] sm:min-w-[100px] shadow-sm cursor-help transition-all ${
                                             (rejectedCount ?? 0) > 0
                                                 ? 'border-amber-500/50 bg-amber-500/10 shadow-amber-500/10'
                                                 : (pendingReviewCount ?? 0) > 0
@@ -524,7 +524,7 @@ export default function DashboardClient({
                                             </span>
 
                                             {/* Hover Tooltip */}
-                                            <div className="pointer-events-none absolute bottom-full right-0 mb-2 w-64 p-3 rounded-xl bg-slate-900/95 backdrop-blur-md border border-white/10 shadow-2xl opacity-0 group-hover:opacity-100 transition-all duration-200 z-50 text-left scale-95 group-hover:scale-100">
+                                            <div className="pointer-events-none absolute top-full right-0 mt-2 w-64 p-3 rounded-xl bg-slate-900/95 backdrop-blur-md border border-white/10 shadow-2xl opacity-0 group-hover:opacity-100 transition-all duration-200 z-50 text-left scale-95 group-hover:scale-100">
                                                 <p className="text-xs font-black text-white flex items-center gap-1.5 mb-1">
                                                     {t("ruleMentorTitle")}
                                                 </p>

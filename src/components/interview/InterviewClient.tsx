@@ -374,7 +374,12 @@ export default function InterviewClient({
 
                 {/* 3. LIVE CODING CHALLENGE TAB */}
                 {viewMode === 'setup' && mainTab === 'coding' && (
-                    <LiveCodingChallenge locale={locale} hasInterviewAccess={hasInterviewAccess} isDemo={isDemoUser} />
+                    <LiveCodingChallenge
+                        locale={locale}
+                        hasInterviewAccess={hasInterviewAccess}
+                        isDemo={isDemoUser}
+                        hasMentorReview={hasMentorReview}
+                    />
                 )}
 
                 {/* 2. KNOWLEDGE MATRIX / FLASHCARDS TAB */}
@@ -955,7 +960,14 @@ export default function InterviewClient({
                         <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
                             <button
                                 type="button"
-                                onClick={() => setShowReportModal(true)}
+                                onClick={() => {
+                                    if (isDemoSession || !hasMentorReview) {
+                                        setShowUpgradeModal(true)
+                                        toast.error(locale === 'en' ? "Mentor review is available in PRO and B2B plans." : "Перевірка ментором доступна у підписці PRO та B2B.")
+                                        return
+                                    }
+                                    setShowReportModal(true)
+                                }}
                                 className={`px-8 py-3.5 rounded-2xl font-black text-sm transition-all flex items-center gap-2 border shadow-xl ${
                                     hasSentReportToMentor
                                         ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/30"
@@ -963,7 +975,13 @@ export default function InterviewClient({
                                 }`}
                             >
                                 <GraduationCap className="w-4 h-4" />
-                                <span>{hasSentReportToMentor ? (locale === 'en' ? "Report Sent to Mentor ✓" : "Звіт надіслано ментору ✓") : (locale === 'en' ? "Send Report to Platform Mentor" : "Надіслати звіт ментору курсу")}</span>
+                                <span>
+                                    {hasSentReportToMentor
+                                        ? (locale === 'en' ? "Report Sent to Mentor ✓" : "Звіт надіслано ментору ✓")
+                                        : (isDemoSession
+                                            ? (locale === 'en' ? "Send Report to Mentor (PRO)" : "Надіслати звіт ментору (PRO)")
+                                            : (locale === 'en' ? "Send Report to Platform Mentor" : "Надіслати звіт ментору курсу"))}
+                                </span>
                             </button>
 
                             <button

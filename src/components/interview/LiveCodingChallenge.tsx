@@ -7,7 +7,7 @@ import {
     Clock, Send, Sparkles, Eye, EyeOff, Copy, Check, ChevronRight,
     Terminal, Layers, ShieldCheck, GripVertical, ChevronDown, ChevronUp,
     CheckCheck, XCircle, RefreshCw, Cpu, MessageSquare, GraduationCap, X,
-    ArrowRight
+    ArrowRight, Lock
 } from "lucide-react"
 import { CODING_CHALLENGES, CodingChallenge } from "@/lib/codingChallengesBank"
 import CodeEditor from "@/components/editor/Monaco"
@@ -17,6 +17,7 @@ interface Props {
     locale: string
     hasInterviewAccess?: boolean
     isDemo?: boolean
+    hasMentorReview?: boolean
 }
 
 interface TerminalLog {
@@ -33,9 +34,15 @@ interface InterviewerQA {
     timestamp: string
 }
 
-export default function LiveCodingChallenge({ locale, hasInterviewAccess = true, isDemo = false }: Props) {
+export default function LiveCodingChallenge({
+    locale,
+    hasInterviewAccess = true,
+    isDemo = false,
+    hasMentorReview = false
+}: Props) {
     const [selectedChallengeId, setSelectedChallengeId] = useState<string>(CODING_CHALLENGES[0].id)
     const currentChallenge = CODING_CHALLENGES.find(c => c.id === selectedChallengeId) || CODING_CHALLENGES[0]
+    const [showUpgradeModal, setShowUpgradeModal] = useState<boolean>(false)
 
     // Code state
     const [code, setCode] = useState<string>(currentChallenge.starterCode)
@@ -962,25 +969,49 @@ export default function LiveCodingChallenge({ locale, hasInterviewAccess = true,
                                 <button
                                     type="button"
                                     disabled={isSubmitting || isRunningTests}
-                                    onClick={submitForReview}
+                                    onClick={() => {
+                                        if (isDemo || !hasInterviewAccess) {
+                                            setShowUpgradeModal(true)
+                                            toast.error(locale === 'en' ? "AI Code Review is available in PRO and Team plans." : "AI-аудит коду доступний у тарифах PRO та B2B.")
+                                            return
+                                        }
+                                        submitForReview()
+                                    }}
                                     className="flex-1 sm:flex-initial px-5 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-500 hover:to-blue-500 text-white font-bold text-xs shadow-lg shadow-purple-600/25 transition-all flex items-center justify-center gap-2 disabled:opacity-50 hover:scale-[1.02] active:scale-[0.98]"
                                 >
-                                    <Send className="w-3.5 h-3.5" />
-                                    <span>{isSubmitting ? (locale === 'en' ? "Reviewing..." : "Перевірка...") : (locale === 'en' ? "Submit for Lead Review" : (locale === 'ru' ? "Сдать на проверку Lead QA" : "Здати на перевірку Lead QA"))}</span>
+                                    {isDemo ? <Lock className="w-3.5 h-3.5 text-amber-300" /> : <Send className="w-3.5 h-3.5" />}
+                                    <span>
+                                        {isDemo
+                                            ? (locale === 'en' ? "AI Lead Review (PRO)" : "Здати на перевірку Lead QA (PRO)")
+                                            : (isSubmitting ? (locale === 'en' ? "Reviewing..." : "Перевірка...") : (locale === 'en' ? "Submit for Lead Review" : (locale === 'ru' ? "Сдать на проверку Lead QA" : "Здати на перевірку Lead QA")))}
+                                    </span>
                                 </button>
 
                                 {/* Send to Mentor Button */}
                                 <button
                                     type="button"
-                                    onClick={() => setShowMentorModal(true)}
+                                    onClick={() => {
+                                        if (isDemo || !hasInterviewAccess || !hasMentorReview) {
+                                            setShowUpgradeModal(true)
+                                            toast.error(locale === 'en' ? "Mentor review is available in PRO and Team plans." : "Перевірка ментором доступна у підписці PRO та B2B.")
+                                            return
+                                        }
+                                        setShowMentorModal(true)
+                                    }}
                                     className={`px-4 py-2.5 rounded-xl font-bold text-xs transition-all flex items-center justify-center gap-2 border ${
                                         hasSentToMentor
                                             ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/30"
                                             : "bg-indigo-600/20 text-indigo-300 border-indigo-500/30 hover:bg-indigo-600/30"
                                     }`}
                                 >
-                                    <GraduationCap className="w-3.5 h-3.5" />
-                                    <span>{hasSentToMentor ? (locale === 'en' ? "Sent to Mentor ✓" : "Надіслано ментору ✓") : (locale === 'en' ? "Send to Mentor" : "Надіслати ментору")}</span>
+                                    {isDemo ? <Lock className="w-3.5 h-3.5 text-amber-300" /> : <GraduationCap className="w-3.5 h-3.5" />}
+                                    <span>
+                                        {hasSentToMentor
+                                            ? (locale === 'en' ? "Sent to Mentor ✓" : "Надіслано ментору ✓")
+                                            : (isDemo
+                                                ? (locale === 'en' ? "Send to Mentor (PRO)" : "Надіслати ментору (PRO)")
+                                                : (locale === 'en' ? "Send to Mentor" : "Надіслати ментору"))}
+                                    </span>
                                 </button>
                             </div>
                         </div>
@@ -1052,6 +1083,56 @@ export default function LiveCodingChallenge({ locale, hasInterviewAccess = true,
                             >
                                 <Send className="w-3.5 h-3.5" />
                                 <span>{isSendingToMentor ? (locale === 'en' ? "Sending..." : "Надсилання...") : (locale === 'en' ? "Send to Mentor" : "Відправити ментору")}</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Paywall Upgrade Modal */}
+            {showUpgradeModal && (
+                <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in duration-200">
+                    <div className="relative w-full max-w-lg rounded-3xl bg-slate-900 border border-amber-500/30 p-6 sm:p-8 shadow-2xl shadow-amber-500/10 space-y-6">
+                        <button
+                            type="button"
+                            onClick={() => setShowUpgradeModal(false)}
+                            className="absolute top-5 right-5 p-2 rounded-xl text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
+                        >
+                            <X className="w-5 h-5" />
+                        </button>
+
+                        <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center shadow-lg shadow-amber-500/30">
+                            <GraduationCap className="w-6 h-6 text-white" />
+                        </div>
+
+                        <div className="space-y-2">
+                            <span className="px-2.5 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-400 text-[10px] font-black uppercase tracking-wider">
+                                {locale === 'en' ? "PRO Feature" : "Тариф PRO / B2B"}
+                            </span>
+                            <h3 className="text-xl sm:text-2xl font-black text-white tracking-tight">
+                                {locale === 'en' ? "Unlock Personal Mentor Review" : "Розблокуйте перевірку ментором"}
+                            </h3>
+                            <p className="text-sm text-slate-300 leading-relaxed">
+                                {locale === 'en'
+                                    ? "Personal mentor review, feedback on live coding architecture, and automated Lead QA code evaluations are available in PRO and B2B plans."
+                                    : "Детальний ручний фідбек ментора платформи, перевірка архітектури коду та запуск AI-аудиту від Lead QA доступні у тарифах PRO та B2B."}
+                            </p>
+                        </div>
+
+                        <div className="pt-2 flex flex-col sm:flex-row gap-3">
+                            <Link
+                                href="/pricing"
+                                className="flex-1 py-3.5 px-6 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-white font-black text-sm shadow-xl shadow-amber-500/20 text-center transition-all flex items-center justify-center gap-2"
+                            >
+                                <span>{locale === 'en' ? "Upgrade to PRO" : "Перейти до тарифів"}</span>
+                                <ArrowRight className="w-4 h-4" />
+                            </Link>
+                            <button
+                                type="button"
+                                onClick={() => setShowUpgradeModal(false)}
+                                className="py-3.5 px-5 rounded-2xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white font-bold text-sm text-center border border-white/10 transition-colors"
+                            >
+                                {locale === 'en' ? "Close" : "Закрити"}
                             </button>
                         </div>
                     </div>

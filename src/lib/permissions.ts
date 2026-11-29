@@ -178,10 +178,10 @@ export async function getUserPermissions(
         !activeRole ||
         activeRole.name.toLowerCase().includes("demo") ||
         activeRole.name.toLowerCase().includes("демо") ||
-        (activeRole.maxTrackOrder !== null && activeRole.maxTrackOrder <= 2 && !activeRole.hasInterviewAccess)
+        (activeRole.maxTrackOrder !== null && activeRole.maxTrackOrder <= 1 && !activeRole.hasInterviewAccess)
     )
 
-    const maxTrackOrder = hasActiveSubscription ? 10 : (activeRole?.maxTrackOrder ?? 2)
+    const maxTrackOrder = hasActiveSubscription ? 10 : (isDemo ? 1 : (activeRole?.maxTrackOrder ?? 1))
     const hasPracticeAccess = hasActiveSubscription ? true : Boolean(activeRole?.hasPracticeAccess)
     const hasInterviewAccess = hasActiveSubscription ? true : Boolean(activeRole?.hasInterviewAccess)
     const hasMentorReview = hasActiveSubscription ? true : Boolean(activeRole?.hasMentorReview)

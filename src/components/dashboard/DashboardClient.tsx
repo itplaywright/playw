@@ -126,9 +126,14 @@ export default function DashboardClient({
         return match ? parseInt(match[1]) : (order ?? 0)
     }
 
+    const isDemo = !role
+        || role.name?.toLowerCase().includes("демо")
+        || role.name?.toLowerCase().includes("demo")
+        || (role.maxTrackOrder !== null && role.maxTrackOrder <= 1 && !hasInterviewAccess)
+
     const isProTrack = (order: number | null, title?: string) => {
         if (isAdmin) return false
-        const maxOrder = role?.maxTrackOrder ?? 2
+        const maxOrder = isDemo ? 1 : (role?.maxTrackOrder ?? 1)
         return getLevelNum(title ?? "", order) > maxOrder
     }
 

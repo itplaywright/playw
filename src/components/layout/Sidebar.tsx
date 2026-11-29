@@ -65,16 +65,16 @@ export default function Sidebar({
         return match ? parseInt(match[1]) : (order ?? 0)
     }
 
-    const isProTrack = (title: string, order: number | null) => {
-        if (isAdmin) return false
-        const maxOrder = role?.maxTrackOrder ?? 2
-        return getLevelNum(title, order) > maxOrder
-    }
-
     const isDemo = !role
         || role.name?.toLowerCase().includes("демо")
         || role.name?.toLowerCase().includes("demo")
-        || (role.maxTrackOrder !== null && role.maxTrackOrder <= 2 && !(role as any).hasInterviewAccess)
+        || (role.maxTrackOrder !== null && role.maxTrackOrder <= 1 && !(role as any).hasInterviewAccess)
+
+    const isProTrack = (title: string, order: number | null) => {
+        if (isAdmin) return false
+        const maxOrder = isDemo ? 1 : (role?.maxTrackOrder ?? 1)
+        return getLevelNum(title, order) > maxOrder
+    }
 
     return (
         <aside className="w-full h-full bg-secondary/5 flex flex-col z-40">
@@ -197,8 +197,14 @@ export default function Sidebar({
                         <Briefcase className="w-4 h-4 flex-shrink-0" />
                         <span className="truncate tracking-wide">{t("interview")}</span>
                     </div>
-                    {hasInterviewAccess === false && !isAdmin && (
-                        <Lock className="w-3.5 h-3.5 text-amber-500 flex-shrink-0" />
+                    {!isAdmin && !hasInterviewAccess && (
+                        isDemo ? (
+                            <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-500/15 text-amber-500 border border-amber-500/30 flex-shrink-0">
+                                {locale === 'en' ? "Preview" : "Демо"}
+                            </span>
+                        ) : (
+                            <Lock className="w-3.5 h-3.5 text-amber-500 flex-shrink-0" />
+                        )
                     )}
                 </Link>
 

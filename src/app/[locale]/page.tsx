@@ -6,6 +6,7 @@ import { eq, and, asc } from "drizzle-orm"
 import ReactMarkdown from "react-markdown"
 
 import Hero from "@/components/landing/Hero"
+import BrutalValueSection from "@/components/landing/BrutalValueSection"
 import LanguagesBlocks from "@/components/landing/LanguagesBlocks"
 import TargetAudience from "@/components/landing/TargetAudience"
 import HowItWorks from "@/components/landing/HowItWorks"
@@ -13,6 +14,7 @@ import Skills from "@/components/landing/Skills"
 import Curriculum from "@/components/landing/Curriculum"
 import DashboardPreview from "@/components/landing/DashboardPreview"
 import WhyPlaywright from "@/components/landing/WhyPlaywright"
+import Comparison from "@/components/landing/Comparison"
 import FAQ from "@/components/landing/FAQ"
 import CallToAction from "@/components/landing/CallToAction"
 import Footer from "@/components/landing/Footer"
@@ -45,6 +47,7 @@ export default async function Home(props: { params: Promise<{ locale: string }> 
   return (
     <main className="min-h-screen bg-zinc-950 text-white selection:bg-blue-500/30">
       <Hero />
+      <BrutalValueSection />
       {isVisible("landing_languages") && <LanguagesBlocks />}
       {isVisible("landing_audience") && <TargetAudience />}
       {isVisible("landing_how_it_works") && <HowItWorks />}
@@ -53,6 +56,7 @@ export default async function Home(props: { params: Promise<{ locale: string }> 
       {isVisible("landing_curriculum") && <Curriculum />}
       {isVisible("landing_dashboard") && <DashboardPreview />}
       {isVisible("landing_why_playwright") && <WhyPlaywright />}
+      <Comparison />
       
       {/* Custom Blocks rendered here before CTA */}
       {customBlocksData.map(block => (

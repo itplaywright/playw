@@ -2,154 +2,200 @@
 
 import { motion } from "framer-motion"
 import Link from "next/link"
-import { ArrowRight, Terminal, Code2, Cpu } from "lucide-react"
-import { useTranslations } from "next-intl"
+import { ArrowRight, CheckCircle2, Flame, ShieldCheck, Terminal, Sparkles, GitPullRequest } from "lucide-react"
+import { useLocale } from "next-intl"
 
 export default function Hero() {
-    const t = useTranslations('Hero');
+    const locale = useLocale()
+
+    const copy = {
+        uk: {
+            badge: "53 уроки + Jira-проєкт + Демо-співбесіда — БЕЗКОШТОВНО",
+            title1: "Досить дивитись відео.",
+            titleHighlight: "Пиши бойовий код",
+            title2: "і забирай офер AQA.",
+            description:
+                "Manual QA застрягають на $800. Automation QA забирають $2500+. Опануй Playwright на TypeScript, Python або C# через 150+ практичних задач, реальну Jira-дошку, рев'ю Senior ментора та симулятор співбесід.",
+            primaryCta: "Почати безкоштовно зараз",
+            secondaryCta: "Тарифи та програма",
+            microCopy: "⚡ Реєстрація за 15 секунд • Картка не потрібна • Миттєвий старт у браузері",
+            trust1: "Без нудних лекцій",
+            trust2: "Рев'ю живим Senior QA",
+            trust3: "Іменний сертифікат",
+        },
+        en: {
+            badge: "53 Lessons + Jira Project + Mock Interview — FREE DEMO",
+            title1: "Stop Watching Tutorials.",
+            titleHighlight: "Write Production Code",
+            title2: "& Land Your AQA Offer.",
+            description:
+                "Master Playwright in TypeScript, Python, or C# through 150+ hands-on browser challenges, real Jira agile sprints, Senior QA mentor code reviews, and technical interview simulations.",
+            primaryCta: "Start Free Demo Now",
+            secondaryCta: "View Plans",
+            microCopy: "⚡ 15-second signup • No credit card required • Instant browser IDE",
+            trust1: "Zero boring lectures",
+            trust2: "Live Senior QA review",
+            trust3: "Verified certificate",
+        },
+        ru: {
+            badge: "53 урока + Jira-проект + Демо-собеседование — БЕСПЛАТНО",
+            title1: "Хватит смотреть видео.",
+            titleHighlight: "Пиши боевой код",
+            title2: "и забирай оффер AQA.",
+            description:
+                "Manual QA застревают на $800. Automation QA забирают $2500+. Освой Playwright на TypeScript, Python или C# через 150+ практических задач, реальную Jira-доску, ревью Senior ментора и симулятор собеседований.",
+            primaryCta: "Начать бесплатно сейчас",
+            secondaryCta: "Тарифы и программа",
+            microCopy: "⚡ Регистрация за 15 секунд • Карта не нужна • Мгновенный старт в браузере",
+            trust1: "Без скучных лекций",
+            trust2: "Ревью живым Senior QA",
+            trust3: "Именной сертификат",
+        },
+    }[locale === "en" ? "en" : locale === "ru" ? "ru" : "uk"]
 
     return (
-        <section className="relative overflow-hidden pt-32 pb-20 lg:pt-40 lg:pb-32 bg-background min-h-[90vh] flex items-center">
-            {/* Grid Pattern Background */}
-            <div className="absolute inset-0 bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:24px_24px] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)] -z-20" />
-            
-            {/* Background animated gradients */}
-            <div className="absolute top-0 left-1/4 -z-10 h-[600px] w-[600px] rounded-full bg-blue-600/20 blur-[130px] animate-pulse dark:bg-blue-600/30" />
-            <div className="absolute top-1/2 right-0 -z-10 h-[500px] w-[500px] -translate-y-1/2 rounded-full bg-purple-600/20 blur-[120px] dark:bg-purple-600/30" />
-            
-            <div className="container mx-auto px-4">
-                <div className="flex flex-col lg:flex-row items-center gap-12 lg:gap-8">
-                    {/* Text Content */}
+        <section className="relative overflow-hidden pt-24 pb-16 lg:pt-32 lg:pb-24 bg-[#020617] min-h-[88vh] flex items-center">
+            {/* Brutal Grid + Radial Spotlight */}
+            <div className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff08_1px,transparent_1px),linear-gradient(to_bottom,#ffffff08_1px,transparent_1px)] bg-[size:32px_32px] [mask-image:radial-gradient(ellipse_75%_60%_at_50%_0%,#000_70%,transparent_100%)] -z-20" />
+            <div className="absolute -top-24 left-1/4 -z-10 h-[520px] w-[520px] rounded-full bg-blue-600/25 blur-[140px]" />
+            <div className="absolute top-1/3 right-0 -z-10 h-[440px] w-[440px] rounded-full bg-indigo-600/20 blur-[130px]" />
+
+            <div className="container mx-auto px-4 max-w-7xl">
+                <div className="flex flex-col lg:flex-row items-center gap-12 lg:gap-10">
+                    {/* Left Copy */}
                     <motion.div
-                        initial={{ opacity: 0, x: -50 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
+                        initial={{ opacity: 0, y: 24 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
                         className="flex-1 text-center lg:text-left"
                     >
-                        <motion.div 
-                            initial={{ opacity: 0, y: 20 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ delay: 0.1, duration: 0.5 }}
-                            className="mb-8 inline-flex items-center rounded-full border border-blue-500/30 bg-blue-500/10 px-4 py-1.5 text-sm font-medium text-blue-600 backdrop-blur-md shadow-lg shadow-blue-500/10 dark:text-blue-400"
-                        >
-                            <span className="flex items-center gap-2">
-                                <span className="relative flex h-2.5 w-2.5">
-                                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
-                                    <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-blue-500"></span>
-                                </span>
-                                {t('badge')}
-                            </span>
-                        </motion.div>
+                        <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-amber-500/40 bg-amber-500/10 px-4 py-1.5 text-xs sm:text-sm font-black tracking-wide text-amber-300 shadow-lg shadow-amber-500/10">
+                            <Flame className="w-4 h-4 text-amber-400 animate-pulse flex-shrink-0" />
+                            <span>{copy.badge}</span>
+                        </div>
 
-                        <h1 className="mb-8 text-5xl font-extrabold tracking-tight text-foreground sm:text-6xl md:text-7xl leading-[1.1] lg:leading-[1.1]">
-                            {t('title1')} <br className="hidden md:block"/>
-                            <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 animate-gradient-x">
-                                {t('titleHighlight')}
-                            </span> <br className="hidden md:block"/>
-                            {t('title2')}
+                        <h1 className="mb-6 text-4xl sm:text-5xl lg:text-6xl xl:text-[4rem] font-black tracking-tight text-white leading-[1.06]">
+                            {copy.title1} <br className="hidden sm:block" />
+                            <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-cyan-300 to-indigo-400">
+                                {copy.titleHighlight}
+                            </span>{" "}
+                            <br className="hidden sm:block" />
+                            {copy.title2}
                         </h1>
 
-                        <p className="mx-auto lg:mx-0 mb-12 max-w-2xl text-xl text-muted-foreground sm:text-2xl leading-relaxed">
-                            {t('description')}
+                        <p className="mx-auto lg:mx-0 mb-8 max-w-2xl text-base sm:text-lg lg:text-xl text-slate-300 leading-relaxed font-medium">
+                            {copy.description}
                         </p>
 
-                        <div className="flex flex-col items-center lg:items-start justify-center lg:justify-start gap-6 sm:flex-row">
+                        {/* CTA Group */}
+                        <div className="flex flex-col sm:flex-row items-center lg:items-start justify-center lg:justify-start gap-4 mb-4">
                             <Link
                                 href="/register"
-                                className="group relative inline-flex h-14 items-center justify-center overflow-hidden rounded-2xl bg-blue-600 px-10 text-lg font-bold text-white transition-all hover:bg-blue-500 hover:shadow-[0_0_40px_-5px_rgba(37,99,235,0.6)] active:scale-95"
+                                className="w-full sm:w-auto group relative inline-flex h-14 items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-r from-blue-600 via-blue-500 to-indigo-600 px-8 text-base sm:text-lg font-black text-white shadow-[0_0_35px_-5px_rgba(37,99,235,0.75)] transition-all hover:scale-[1.02] hover:shadow-[0_0_50px_-5px_rgba(37,99,235,0.9)] active:scale-95"
                             >
-                                <span className="relative z-10">{t('startLearning')}</span>
-                                <div className="absolute inset-0 bg-gradient-to-r from-blue-600 to-purple-600 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+                                <span className="relative z-10">{copy.primaryCta}</span>
                                 <ArrowRight className="ml-2 h-5 w-5 transition-transform group-hover:translate-x-1 relative z-10" />
                             </Link>
 
                             <Link
-                                href="#curriculum"
-                                className="group inline-flex h-14 items-center justify-center rounded-2xl border-2 border-border bg-background px-10 text-lg font-bold text-foreground transition-all hover:border-blue-500/50 hover:bg-muted/50 active:scale-95"
+                                href="/pricing"
+                                className="w-full sm:w-auto inline-flex h-14 items-center justify-center rounded-2xl border border-white/15 bg-white/[0.04] hover:bg-white/[0.09] px-7 text-base font-bold text-slate-200 hover:text-white transition-all active:scale-95"
                             >
-                                {t('curriculum')}
+                                {copy.secondaryCta}
                             </Link>
+                        </div>
+
+                        <p className="text-xs text-slate-400 font-semibold mb-8">
+                            {copy.microCopy}
+                        </p>
+
+                        {/* Trust Badges */}
+                        <div className="flex flex-wrap items-center justify-center lg:justify-start gap-x-6 gap-y-2 text-xs font-bold text-slate-300">
+                            <span className="flex items-center gap-1.5">
+                                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                                {copy.trust1}
+                            </span>
+                            <span className="flex items-center gap-1.5">
+                                <ShieldCheck className="w-4 h-4 text-blue-400" />
+                                {copy.trust2}
+                            </span>
+                            <span className="flex items-center gap-1.5">
+                                <Sparkles className="w-4 h-4 text-amber-400" />
+                                {copy.trust3}
+                            </span>
                         </div>
                     </motion.div>
 
-                    {/* Visual/3D Element */}
+                    {/* Right Interactive Product Showcase Card */}
                     <motion.div
-                        initial={{ opacity: 0, scale: 0.8, rotateY: 15 }}
-                        animate={{ opacity: 1, scale: 1, rotateY: 0 }}
-                        transition={{ duration: 1, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                        className="flex-1 w-full max-w-2xl lg:max-w-none perspective-1000"
+                        initial={{ opacity: 0, scale: 0.94, y: 20 }}
+                        animate={{ opacity: 1, scale: 1, y: 0 }}
+                        transition={{ duration: 0.7, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
+                        className="flex-1 w-full max-w-xl lg:max-w-none relative"
                     >
-                        <div className="relative rounded-2xl border border-border/50 bg-card/40 backdrop-blur-xl shadow-2xl p-2 transform-gpu hover:-rotate-1 hover:scale-[1.02] transition-all duration-500">
-                            {/* Browser Header */}
-                            <div className="flex items-center gap-2 px-4 py-3 border-b border-border/50 mb-4 bg-muted/30 rounded-t-xl">
-                                <div className="flex gap-1.5">
-                                    <div className="w-3 h-3 rounded-full bg-red-500/80"></div>
-                                    <div className="w-3 h-3 rounded-full bg-yellow-500/80"></div>
-                                    <div className="w-3 h-3 rounded-full bg-green-500/80"></div>
+                        <div className="relative rounded-3xl border border-white/15 bg-[#0B1120]/90 backdrop-blur-2xl shadow-2xl shadow-blue-950/50 overflow-hidden">
+                            {/* Top IDE Bar */}
+                            <div className="flex items-center justify-between px-4 py-3 border-b border-white/10 bg-white/[0.03]">
+                                <div className="flex items-center gap-2">
+                                    <div className="flex gap-1.5">
+                                        <div className="w-3 h-3 rounded-full bg-red-500/80" />
+                                        <div className="w-3 h-3 rounded-full bg-amber-500/80" />
+                                        <div className="w-3 h-3 rounded-full bg-emerald-500/80" />
+                                    </div>
+                                    <span className="ml-2 text-xs font-mono text-slate-400 flex items-center gap-1.5">
+                                        <Terminal className="w-3.5 h-3.5 text-blue-400" />
+                                        checkout.spec.ts
+                                    </span>
                                 </div>
-                                <div className="mx-auto bg-background/50 text-muted-foreground text-xs font-mono px-4 py-1 rounded-md border border-border/50 flex items-center gap-2">
-                                    <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
-                                    playwright.config.ts
+                                <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-[10px] font-black uppercase tracking-wider">
+                                    ● Live Runner
+                                </span>
+                            </div>
+
+                            {/* Code Content */}
+                            <div className="p-5 font-mono text-xs sm:text-sm leading-relaxed text-left overflow-x-auto bg-[#030712]/70">
+                                <div className="text-purple-400">
+                                    import <span className="text-white">{"{ test, expect }"}</span> from <span className="text-emerald-400">&apos;@playwright/test&apos;</span>;
+                                </div>
+                                <div className="mt-3 text-blue-400">
+                                    test<span className="text-white">(</span><span className="text-emerald-400">&apos;E2E: Checkout &amp; Payment Flow&apos;</span><span className="text-white">, </span><span className="text-purple-400">async</span><span className="text-white"> ({"{ page }"}) =&gt; {"{"}</span>
+                                </div>
+                                <div className="pl-5 text-slate-300">
+                                    <span className="text-purple-400">await</span> page.<span className="text-cyan-300">goto</span>(<span className="text-emerald-400">&apos;/checkout&apos;</span>);
+                                </div>
+                                <div className="pl-5 text-slate-300">
+                                    <span className="text-purple-400">await</span> page.<span className="text-cyan-300">getByRole</span>(<span className="text-emerald-400">&apos;button&apos;</span>, {"{ name: "}<span className="text-emerald-400">&apos;Pay Now&apos;</span>{" }"}).<span className="text-cyan-300">click</span>();
+                                </div>
+                                <div className="pl-5 text-slate-300">
+                                    <span className="text-purple-400">await</span> <span className="text-yellow-300">expect</span>(page.<span className="text-cyan-300">getByText</span>(<span className="text-emerald-400">&apos;Order Confirmed&apos;</span>)).<span className="text-cyan-300">toBeVisible</span>();
+                                </div>
+                                <div className="text-white">{"});"}</div>
+                            </div>
+
+                            {/* Terminal + Mentor Review Footer */}
+                            <div className="p-4 border-t border-white/10 bg-white/[0.02] space-y-2.5">
+                                <div className="flex items-center justify-between text-xs font-mono">
+                                    <span className="text-emerald-400 font-bold flex items-center gap-1.5">
+                                        <CheckCircle2 className="w-4 h-4" />
+                                        1 passed (1.4s) • Chromium
+                                    </span>
+                                    <span className="text-slate-500">0 flaky retries</span>
+                                </div>
+                                <div className="p-3 rounded-2xl bg-gradient-to-r from-emerald-500/10 to-blue-500/10 border border-emerald-500/25 flex items-center justify-between gap-3">
+                                    <div className="flex items-center gap-2.5">
+                                        <div className="w-8 h-8 rounded-xl bg-emerald-500/20 flex items-center justify-center text-emerald-400 flex-shrink-0">
+                                            <GitPullRequest className="w-4 h-4" />
+                                        </div>
+                                        <div>
+                                            <p className="text-xs font-black text-white">Senior Mentor Review: Approved ✓</p>
+                                            <p className="text-[11px] text-slate-300">«Чистий POM, надійні user-facing локатори»</p>
+                                        </div>
+                                    </div>
+                                    <span className="px-2 py-1 rounded-lg bg-emerald-500 text-slate-950 text-[10px] font-black uppercase">
+                                        +150 XP
+                                    </span>
                                 </div>
                             </div>
-                            
-                            {/* Code snippet */}
-                            <div className="p-4 font-mono text-sm sm:text-base leading-relaxed overflow-x-auto text-left">
-                                <div className="flex">
-                                    <span className="text-muted-foreground select-none w-8 text-right pr-4">1</span>
-                                    <span className="text-purple-500 dark:text-purple-400">import</span> <span className="text-foreground">{" { "}</span> <span className="text-blue-500 dark:text-blue-400">test</span><span className="text-foreground">, </span><span className="text-blue-500 dark:text-blue-400">expect</span> <span className="text-foreground">{" } "}</span> <span className="text-purple-500 dark:text-purple-400">from</span> <span className="text-green-600 dark:text-green-400">'@playwright/test'</span><span className="text-foreground">;</span>
-                                </div>
-                                <div className="flex mt-2">
-                                    <span className="text-muted-foreground select-none w-8 text-right pr-4">2</span>
-                                </div>
-                                <div className="flex">
-                                    <span className="text-muted-foreground select-none w-8 text-right pr-4">3</span>
-                                    <span className="text-blue-500 dark:text-blue-400">test</span><span className="text-foreground">(</span><span className="text-green-600 dark:text-green-400">'has title'</span><span className="text-foreground">, </span><span className="text-purple-500 dark:text-purple-400">async</span> <span className="text-foreground">{"({ "}</span> <span className="text-orange-500 dark:text-orange-400">page</span> <span className="text-foreground">{" }) => {"}</span>
-                                </div>
-                                <div className="flex">
-                                    <span className="text-muted-foreground select-none w-8 text-right pr-4">4</span>
-                                    <span className="pl-8 text-purple-500 dark:text-purple-400">await</span> <span className="text-orange-500 dark:text-orange-400">page</span><span className="text-foreground">.</span><span className="text-blue-500 dark:text-blue-400">goto</span><span className="text-foreground">(</span><span className="text-green-600 dark:text-green-400">'https://itplatform.com'</span><span className="text-foreground">);</span>
-                                </div>
-                                <div className="flex mt-2">
-                                    <span className="text-muted-foreground select-none w-8 text-right pr-4">5</span>
-                                    <span className="pl-8 text-muted-foreground italic">// Expect a title "to contain" a substring.</span>
-                                </div>
-                                <div className="flex">
-                                    <span className="text-muted-foreground select-none w-8 text-right pr-4">6</span>
-                                    <span className="pl-8 text-purple-500 dark:text-purple-400">await</span> <span className="text-blue-500 dark:text-blue-400">expect</span><span className="text-foreground">(</span><span className="text-orange-500 dark:text-orange-400">page</span><span className="text-foreground">).</span><span className="text-blue-500 dark:text-blue-400">toHaveTitle</span><span className="text-foreground">(</span><span className="text-yellow-600 dark:text-yellow-400">/Playwright/</span><span className="text-foreground">);</span>
-                                </div>
-                                <div className="flex">
-                                    <span className="text-muted-foreground select-none w-8 text-right pr-4">7</span>
-                                    <span className="text-foreground">{"});"}</span>
-                                </div>
-                                
-                                {/* Animated typing cursor */}
-                                <div className="flex mt-2">
-                                    <span className="text-muted-foreground select-none w-8 text-right pr-4">8</span>
-                                    <motion.span 
-                                        animate={{ opacity: [1, 0] }} 
-                                        transition={{ repeat: Infinity, duration: 0.8 }}
-                                        className="w-2.5 h-5 bg-blue-500 ml-1"
-                                    />
-                                </div>
-                            </div>
-                            
-                            {/* Floating decorative elements */}
-                            <motion.div 
-                                animate={{ y: [-10, 10, -10] }}
-                                transition={{ repeat: Infinity, duration: 4, ease: "easeInOut" }}
-                                className="absolute -right-12 -top-12 h-24 w-24 rounded-2xl bg-gradient-to-br from-blue-500 to-cyan-500 flex items-center justify-center shadow-2xl shadow-blue-500/20 rotate-12 hidden md:flex"
-                            >
-                                <Terminal className="text-white w-10 h-10" />
-                            </motion.div>
-                            
-                            <motion.div 
-                                animate={{ y: [10, -10, 10] }}
-                                transition={{ repeat: Infinity, duration: 5, ease: "easeInOut" }}
-                                className="absolute -left-8 -bottom-8 h-20 w-20 rounded-2xl bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center shadow-2xl shadow-purple-500/20 -rotate-12 hidden md:flex"
-                            >
-                                <Code2 className="text-white w-8 h-8" />
-                            </motion.div>
                         </div>
                     </motion.div>
                 </div>

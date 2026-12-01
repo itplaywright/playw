@@ -2,51 +2,87 @@
 
 import { motion } from "framer-motion"
 import { Check, X } from "lucide-react"
-
-const comparisons = [
-    { feature: "Практика в браузері", usual: false, ours: true },
-    { feature: "Реальні сценарії", usual: "Рідко", ours: "Завжди" },
-    { feature: "Миттєва перевірка", usual: false, ours: true },
-    { feature: "Підтримка ментора", usual: "За графіком", ours: "24/7 підтримка" },
-    { feature: "Ціна", usual: "$300 - $1000+", ours: "Доступно кожному" },
-]
+import { useLocale } from "next-intl"
 
 export default function Comparison() {
+    const locale = useLocale()
+
+    const title = locale === "en"
+        ? "Why Engineers Choose Us Over Video Courses"
+        : locale === "ru"
+        ? "Почему выбирают нас, а не обычные видеокурсы"
+        : "Чому обирають нас, а не звичайні відеокурси"
+
+    const colFeature = locale === "en" ? "Feature" : locale === "ru" ? "Что получаете" : "Що отримуєте"
+    const colUsual = locale === "en" ? "Typical Courses" : locale === "ru" ? "Обычные курсы" : "Звичайні курси"
+    const colOurs = "Playwright Platform"
+
+    const rows = locale === "en"
+        ? [
+            { feature: "In-browser live test runner (zero setup)", usual: false, ours: true },
+            { feature: "Real Jira commercial sprint boards", usual: false, ours: true },
+            { feature: "Code review by practicing Senior QA", usual: "Rarely / Generic", ours: "Every task" },
+            { feature: "Technical Mock Interview & Live Coding", usual: false, ours: true },
+            { feature: "Free Demo before paying", usual: "Video preview only", ours: "53 lessons + Jira + Interview" },
+        ]
+        : locale === "ru"
+        ? [
+            { feature: "Запуск тестов прямо в браузере (без настройки)", usual: false, ours: true },
+            { feature: "Реальные коммерческие проекты в Jira", usual: false, ours: true },
+            { feature: "Ревью кода действующим Senior QA", usual: "По расписанию / шаблонно", ours: "Каждая задача" },
+            { feature: "Симулятор собеседований и Live-кодинг", usual: false, ours: true },
+            { feature: "Бесплатный тест-драйв до оплаты", usual: "Только 1 видеоурок", ours: "53 урока + Jira + Интервью" },
+        ]
+        : [
+            { feature: "Запуск тестів прямо в браузері (без налаштування)", usual: false, ours: true },
+            { feature: "Реальні комерційні проєкти в Jira", usual: false, ours: true },
+            { feature: "Рев'ю коду діючим Senior QA", usual: "За графіком / шаблонно", ours: "Кожна задача" },
+            { feature: "Симулятор співбесід та Live-кодинг", usual: false, ours: true },
+            { feature: "Безкоштовний тест-драйв до оплати", usual: "Лише 1 відеоурок", ours: "53 уроки + Jira + Співбесіда" },
+        ]
+
     return (
-        <section className="py-32 bg-background">
-            <div className="container mx-auto px-4">
+        <section className="py-24 bg-[#020617] border-t border-white/5">
+            <div className="container mx-auto px-4 max-w-5xl">
                 <motion.div
                     initial={{ opacity: 0, y: 20 }}
                     whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ once: true }}
-                    className="max-w-4xl mx-auto"
                 >
-                    <h2 className="text-4xl font-extrabold text-center text-foreground mb-16 tracking-tight">Чому ми?</h2>
+                    <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black text-center text-white mb-12 tracking-tight">
+                        {title}
+                    </h2>
 
-                    <div className="overflow-hidden rounded-[2.5rem] border border-border bg-card shadow-2xl">
-                        <table className="w-full text-left">
+                    <div className="overflow-x-auto rounded-3xl border border-white/10 bg-[#0B1120]/90 shadow-2xl">
+                        <table className="w-full text-left border-collapse">
                             <thead>
-                                <tr className="bg-muted/50 border-b border-border">
-                                    <th className="p-8 text-lg font-bold text-foreground">Переваги</th>
-                                    <th className="p-8 text-lg font-bold text-muted-foreground text-center">Звичайні курси</th>
-                                    <th className="p-8 text-xl font-extrabold text-blue-600 text-center dark:text-blue-400">Playwright Platform</th>
+                                <tr className="bg-white/[0.03] border-b border-white/10">
+                                    <th className="p-5 sm:p-6 text-sm font-black uppercase tracking-wider text-slate-300">{colFeature}</th>
+                                    <th className="p-5 sm:p-6 text-sm font-bold text-slate-400 text-center">{colUsual}</th>
+                                    <th className="p-5 sm:p-6 text-base font-black text-blue-400 text-center">{colOurs}</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-border">
-                                {comparisons.map((item, idx) => (
-                                    <tr key={idx} className="hover:bg-muted/30 transition-colors">
-                                        <td className="p-8 font-bold text-foreground">{item.feature}</td>
-                                        <td className="p-8 text-center text-muted-foreground">
+                            <tbody className="divide-y divide-white/10">
+                                {rows.map((item, idx) => (
+                                    <tr key={idx} className="hover:bg-white/[0.02] transition-colors">
+                                        <td className="p-5 sm:p-6 font-bold text-sm sm:text-base text-white">{item.feature}</td>
+                                        <td className="p-5 sm:p-6 text-center text-xs sm:text-sm text-slate-400">
                                             {typeof item.usual === "boolean" ? (
-                                                <X className="h-6 w-6 text-red-500 mx-auto" />
-                                            ) : item.usual}
+                                                <X className="h-5 w-5 text-red-500 mx-auto" />
+                                            ) : (
+                                                item.usual
+                                            )}
                                         </td>
-                                        <td className="p-8 text-center font-bold text-foreground">
+                                        <td className="p-5 sm:p-6 text-center font-bold text-xs sm:text-sm text-emerald-300">
                                             {typeof item.ours === "boolean" ? (
-                                                <div className="h-10 w-10 rounded-full bg-emerald-500/10 flex items-center justify-center mx-auto">
-                                                    <Check className="h-6 w-6 text-emerald-500" />
+                                                <div className="h-8 w-8 rounded-full bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center mx-auto">
+                                                    <Check className="h-4 w-4 text-emerald-400" />
                                                 </div>
-                                            ) : item.ours}
+                                            ) : (
+                                                <span className="px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 inline-block">
+                                                    {item.ours}
+                                                </span>
+                                            )}
                                         </td>
                                     </tr>
                                 ))}

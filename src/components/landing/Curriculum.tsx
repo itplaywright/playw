@@ -1,88 +1,105 @@
 "use client"
 
 import { motion } from "framer-motion"
-import { ChevronRight, Target, Layout, Database, Terminal } from "lucide-react"
-import { useTranslations } from "next-intl"
+import Link from "next/link"
+import { ChevronRight, Target, Layout, Database, Terminal, ArrowRight } from "lucide-react"
+import { useTranslations, useLocale } from "next-intl"
 
 export default function Curriculum() {
-    const t = useTranslations('Curriculum')
+    const t = useTranslations("Curriculum")
+    const locale = useLocale()
 
     const modules = [
         {
-            title: t('module1_title'), icon: Terminal,
-            topics: [t('module1_topic1'), t('module1_topic2'), t('module1_topic3'), t('module1_topic4')],
-            color: "text-blue-500"
+            title: t("module1_title"),
+            icon: Terminal,
+            badge: locale === "en" ? "FREE IN DEMO" : locale === "ru" ? "БЕСПЛАТНО В DEMO" : "БЕЗКОШТОВНО В DEMO",
+            topics: [t("module1_topic1"), t("module1_topic2"), t("module1_topic3"), t("module1_topic4")],
+            color: "text-blue-400",
+            border: "border-blue-500/30",
         },
         {
-            title: t('module2_title'), icon: Layout,
-            topics: [t('module2_topic1'), t('module2_topic2'), t('module2_topic3'), t('module2_topic4')],
-            color: "text-purple-500"
+            title: t("module2_title"),
+            icon: Layout,
+            topics: [t("module2_topic1"), t("module2_topic2"), t("module2_topic3"), t("module2_topic4")],
+            color: "text-purple-400",
+            border: "border-white/10",
         },
         {
-            title: t('module3_title'), icon: Target,
-            topics: [t('module3_topic1'), t('module3_topic2'), t('module3_topic3'), t('module3_topic4')],
-            color: "text-pink-500"
+            title: t("module3_title"),
+            icon: Target,
+            topics: [t("module3_topic1"), t("module3_topic2"), t("module3_topic3"), t("module3_topic4")],
+            color: "text-pink-400",
+            border: "border-white/10",
         },
         {
-            title: t('module4_title'), icon: Database,
-            topics: [t('module4_topic1'), t('module4_topic2'), t('module4_topic3'), t('module4_topic4')],
-            color: "text-emerald-500"
-        }
+            title: t("module4_title"),
+            icon: Database,
+            topics: [t("module4_topic1"), t("module4_topic2"), t("module4_topic3"), t("module4_topic4")],
+            color: "text-emerald-400",
+            border: "border-white/10",
+        },
     ]
 
     return (
-        <section id="curriculum" className="py-32 bg-muted/30">
-            <div className="container mx-auto px-4">
+        <section id="curriculum" className="py-20 bg-[#020617] border-b border-white/5">
+            <div className="container mx-auto px-4 max-w-6xl">
                 <motion.div
-                    initial={{ opacity: 0, y: 30 }}
+                    initial={{ opacity: 0, y: 20 }}
                     whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ once: true }}
-                    transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-                    className="text-center mb-20"
+                    className="text-center mb-14"
                 >
-                    <h2 className="text-4xl font-extrabold text-foreground mb-6 tracking-tight">{t('title')}</h2>
-                    <p className="text-muted-foreground text-xl max-w-2xl mx-auto">{t('subtitle')}</p>
+                    <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white mb-4 tracking-tight">{t("title")}</h2>
+                    <p className="text-slate-400 text-base sm:text-lg max-w-2xl mx-auto">{t("subtitle")}</p>
                 </motion.div>
 
-                <div className="grid gap-8 md:grid-cols-2 max-w-6xl mx-auto">
+                <div className="grid gap-6 md:grid-cols-2 mb-12">
                     {modules.map((module, idx) => (
                         <motion.div
                             key={idx}
-                            initial={{ opacity: 0, x: idx % 2 === 0 ? -30 : 30, y: 20 }}
-                            whileInView={{ opacity: 1, x: 0, y: 0 }}
+                            initial={{ opacity: 0, y: 20 }}
+                            whileInView={{ opacity: 1, y: 0 }}
                             viewport={{ once: true }}
-                            transition={{ delay: idx * 0.12, duration: 0.6, type: "spring", stiffness: 80 }}
-                            whileHover={{ y: -6 }}
-                            className="bg-card border border-border rounded-[2.5rem] p-10 hover:shadow-2xl transition-all duration-500 group"
+                            transition={{ delay: idx * 0.08 }}
+                            className={`bg-[#0B1120]/90 border ${module.border} rounded-3xl p-8 hover:border-blue-500/40 transition-all duration-300 shadow-xl`}
                         >
-                            <div className="flex items-center gap-6 mb-8">
-                                <motion.div
-                                    whileHover={{ scale: 1.15, rotate: 8 }}
-                                    transition={{ type: "spring", stiffness: 300 }}
-                                    className={`h-16 w-16 rounded-2xl bg-muted/50 ${module.color} flex items-center justify-center shadow-sm`}
-                                >
-                                    <module.icon className="h-8 w-8" />
-                                </motion.div>
-                                <h3 className="text-2xl font-bold text-foreground">{module.title}</h3>
+                            <div className="flex items-center justify-between gap-4 mb-6">
+                                <div className="flex items-center gap-4">
+                                    <div className={`h-12 w-12 rounded-2xl bg-white/5 border border-white/10 ${module.color} flex items-center justify-center`}>
+                                        <module.icon className="h-6 w-6" />
+                                    </div>
+                                    <h3 className="text-xl font-black text-white">{module.title}</h3>
+                                </div>
+                                {module.badge && (
+                                    <span className="px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-[10px] font-black uppercase tracking-wider whitespace-nowrap">
+                                        {module.badge}
+                                    </span>
+                                )}
                             </div>
 
-                            <ul className="space-y-4">
+                            <ul className="space-y-3">
                                 {module.topics.map((topic, tIdx) => (
-                                    <motion.li
-                                        key={tIdx}
-                                        initial={{ opacity: 0, x: -15 }}
-                                        whileInView={{ opacity: 1, x: 0 }}
-                                        viewport={{ once: true }}
-                                        transition={{ delay: 0.3 + tIdx * 0.08, duration: 0.4 }}
-                                        className="flex items-center gap-3 text-muted-foreground hover:text-foreground transition-colors"
-                                    >
-                                        <ChevronRight className={`h-5 w-5 ${module.color} shrink-0`} />
+                                    <li key={tIdx} className="flex items-center gap-2.5 text-slate-300 text-sm sm:text-base">
+                                        <ChevronRight className={`h-4 w-4 ${module.color} shrink-0`} />
                                         <span className="font-medium">{topic}</span>
-                                    </motion.li>
+                                    </li>
                                 ))}
                             </ul>
                         </motion.div>
                     ))}
+                </div>
+
+                <div className="flex justify-center">
+                    <Link
+                        href="/register"
+                        className="group inline-flex items-center gap-2 px-7 py-3.5 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-black text-sm shadow-lg shadow-blue-600/25 transition-all hover:scale-[1.02] active:scale-95"
+                    >
+                        <span>
+                            {locale === "en" ? "Try Levels 0–1 Free Now" : locale === "ru" ? "Пройти уровни 0–1 бесплатно" : "Пройти рівні 0–1 безкоштовно"}
+                        </span>
+                        <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+                    </Link>
                 </div>
             </div>
         </section>

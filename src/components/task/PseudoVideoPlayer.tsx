@@ -85,7 +85,7 @@ export default function PseudoVideoPlayer({ videoUrl, initialCode, title }: { vi
                                 </div>
                                 <div>
                                     <h3 className="text-foreground font-black text-sm lg:text-lg tracking-tight">{title}</h3>
-                                    <p className="text-blue-500 text-[10px] font-black uppercase tracking-widest">AI Mentor Explaining</p>
+                                    <p className="text-blue-500 text-[10px] font-black uppercase tracking-widest">Mentor Explaining</p>
                                 </div>
                             </div>
                             <button onClick={() => setIsOpen(false)} className="text-muted-foreground hover:text-foreground p-2 border border-border rounded-xl hover:bg-secondary transition-all bg-card/50 backdrop-blur-sm">

@@ -408,10 +408,10 @@ export default function InterviewClient({
                                         </div>
                                         <p className="text-xs text-slate-300">
                                             {locale === 'en'
-                                                ? "Test the AI technical interviewer with 2 real questions, explore the Knowledge Matrix, and preview Live Coding tasks. Upgrade to PRO for full 5+ questions and mentor review."
+                                                ? "Test the technical interviewer with 2 real questions, explore the Knowledge Matrix, and preview Live Coding tasks. Upgrade to PRO for full 5+ questions and mentor review."
                                                 : (locale === 'ru'
-                                                    ? "Попробуйте AI-собеседование на 2 реальных вопросах, изучайте Матрицу знаний и Лайв-кодинг. Для полных 5+ вопросов и проверки ментором перейдите на PRO."
-                                                    : "Спробуйте AI-співбесіду на 2 реальних питаннях, переглядайте Матрицю знань та Лайв-кодинг. Для повної співбесіди на 5+ питань та перевірки ментором підключіть PRO.")}
+                                                    ? "Попробуйте собеседование на 2 реальных вопросах, изучайте Матрицу знаний и Лайв-кодинг. Для полных 5+ вопросов и проверки ментором перейдите на PRO."
+                                                    : "Спробуйте технічну співбесіду на 2 реальних питаннях, переглядайте Матрицю знань та Лайв-кодинг. Для повної співбесіди на 5+ питань та перевірки ментором підключіть PRO.")}
                                         </p>
                                     </div>
                                 </div>
@@ -1098,10 +1098,10 @@ export default function InterviewClient({
                             </h3>
                             <p className="text-sm text-slate-300 leading-relaxed">
                                 {locale === 'en'
-                                    ? "Full mock interview simulation with AI Lead Architect, voice answering, live coding challenges, and personal readiness reports are available in PRO and Team plans."
+                                    ? "Full mock interview simulation with Lead Architect, voice answering, live coding challenges, and personal readiness reports are available in PRO and Team plans."
                                     : (locale === 'ru'
-                                        ? "Симуляция реального собеседования с AI-лидом, голосовые ответы, лайв-кодинг и персональные отчеты готовности доступны в тарифах PRO и Team."
-                                        : "Симуляція реальної співбесіди з AI-лід архітектором Playwright, голосові відповіді, перевірка лайв-кодингу та персональний звіт готовності доступні у тарифах PRO та B2B (Team).")}
+                                        ? "Симуляция реального собеседования с Lead-архитектором, голосовые ответы, лайв-кодинг и персональные отчеты готовности доступны в тарифах PRO и Team."
+                                        : "Симуляція реальної співбесіди з лід-архітектором Playwright, голосові відповіді, перевірка лайв-кодингу та персональний звіт готовності доступні у тарифах PRO та B2B (Team).")}
                             </p>
                         </div>
 

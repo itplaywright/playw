@@ -334,11 +334,11 @@ export default function LiveCodingChallenge({
     // Lead QA Review Submission
     const submitForReview = async () => {
         if (!hasInterviewAccess || isDemo) {
-            toast.error(locale === 'en' ? "Code Audit is available in PRO and Team plans. Please upgrade." : "AI-аудит коду доступний у тарифах PRO та B2B. Будь ласка, оновіть тариф.")
+            toast.error(locale === 'en' ? "Code Audit is available in PRO and Team plans. Please upgrade." : "Аудит коду доступний у тарифах PRO та B2B. Будь ласка, оновіть тариф.")
             setIsTerminalOpen(true)
             setTerminalLogs(prev => [
                 ...prev,
-                { text: "✘ 403 Forbidden: Upgrade to PRO or B2B to run AI Code Review.", type: "error" }
+                { text: "✘ 403 Forbidden: Upgrade to PRO or B2B to run Code Review.", type: "error" }
             ])
             return
         }
@@ -466,8 +466,8 @@ export default function LiveCodingChallenge({
                                 {locale === 'en'
                                     ? "Explore real interview coding scenarios, review problem statements, and inspect starter code. Automated Lead QA code audit and mentor submission require PRO."
                                     : (locale === 'ru'
-                                        ? "Изучайте реальные задачи с собеседований и стартовый код. Автоматический AI-аудит решений и отправка ментору доступны в тарифе PRO."
-                                        : "Досліджуйте реальні практичні завдання зі співбесід та стартовий код. Автоматичний AI-аудит рішень від Lead QA та відправка ментору доступні у тарифі PRO.")}
+                                        ? "Изучайте реальные задачи с собеседований и стартовый код. Автоматический аудит решений и отправка ментору доступны в тарифе PRO."
+                                        : "Досліджуйте реальні практичні завдання зі співбесід та стартовий код. Автоматичний аудит рішень від Lead QA та відправка ментору доступні у тарифі PRO.")}
                             </p>
                         </div>
                     </div>
@@ -972,7 +972,7 @@ export default function LiveCodingChallenge({
                                     onClick={() => {
                                         if (isDemo || !hasInterviewAccess) {
                                             setShowUpgradeModal(true)
-                                            toast.error(locale === 'en' ? "AI Code Review is available in PRO and Team plans." : "AI-аудит коду доступний у тарифах PRO та B2B.")
+                                            toast.error(locale === 'en' ? "Code Review is available in PRO and Team plans." : "Аудит коду доступний у тарифах PRO та B2B.")
                                             return
                                         }
                                         submitForReview()
@@ -982,7 +982,7 @@ export default function LiveCodingChallenge({
                                     {isDemo ? <Lock className="w-3.5 h-3.5 text-amber-300" /> : <Send className="w-3.5 h-3.5" />}
                                     <span>
                                         {isDemo
-                                            ? (locale === 'en' ? "AI Lead Review (PRO)" : "Здати на перевірку Lead QA (PRO)")
+                                            ? (locale === 'en' ? "Lead QA Review (PRO)" : "Здати на перевірку Lead QA (PRO)")
                                             : (isSubmitting ? (locale === 'en' ? "Reviewing..." : "Перевірка...") : (locale === 'en' ? "Submit for Lead Review" : (locale === 'ru' ? "Сдать на проверку Lead QA" : "Здати на перевірку Lead QA")))}
                                     </span>
                                 </button>
@@ -1115,7 +1115,7 @@ export default function LiveCodingChallenge({
                             <p className="text-sm text-slate-300 leading-relaxed">
                                 {locale === 'en'
                                     ? "Personal mentor review, feedback on live coding architecture, and automated Lead QA code evaluations are available in PRO and B2B plans."
-                                    : "Детальний ручний фідбек ментора платформи, перевірка архітектури коду та запуск AI-аудиту від Lead QA доступні у тарифах PRO та B2B."}
+                                    : "Детальний ручний фідбек ментора платформи, перевірка архітектури коду та автоматичний аудит від Lead QA доступні у тарифах PRO та B2B."}
                             </p>
                         </div>
 

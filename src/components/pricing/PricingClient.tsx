@@ -59,37 +59,36 @@ export default function PricingClient({
         switch (productId) {
             case 1: // Demo
                 return [
-                    { text: locale === 'en' ? "Level 0: TypeScript Basics" : locale === 'ru' ? "Уровень 0: Основы TypeScript" : "Рівень 0: Основи TypeScript", included: true },
+                    { text: locale === 'en' ? "Levels 0–1: TypeScript & Core Playwright" : locale === 'ru' ? "Уровни 0–1: TypeScript и база Playwright" : "Рівні 0–1: TypeScript та основи Playwright", included: true },
                     { text: locale === 'en' ? "In-browser live test runner" : locale === 'ru' ? "Запуск тестов в браузере" : "Вбудований запуск тестів у браузері", included: true },
-                    { text: locale === 'en' ? "15 interactive practice lessons" : locale === 'ru' ? "15 практических уроков" : "15 практичних уроків", included: true },
-                    { text: locale === 'en' ? "Official Playwright theory" : locale === 'ru' ? "Теория Playwright" : "Теорія Playwright та документація", included: true },
-                    { text: locale === 'en' ? "Levels 1–10 (POM, CI/CD, Auth)" : locale === 'ru' ? "Уровни 1–10 (POM, CI/CD, Auth)" : "Рівні 1–10 (POM, CI/CD, Auth)", included: false },
-                    { text: locale === 'en' ? "Real Jira projects & sprints" : locale === 'ru' ? "Реальные Jira проекты" : "Реальні проєкти в Jira", included: false },
-                    { text: locale === 'en' ? "AI Mock Interview simulator" : locale === 'ru' ? "Симулятор собеседований" : "Симулятор співбесід з AI", included: false },
+                    { text: locale === 'en' ? "Jira project board preview (read-only)" : locale === 'ru' ? "Просмотр Jira-доски проекта (без сдачи)" : "Перегляд Jira-дошки проєкту (без здачі ментору)", included: true },
+                    { text: locale === 'en' ? "Demo interview (2 questions) + Matrix & Live Coding preview" : locale === 'ru' ? "Демо-собеседование (2 вопроса) + просмотр матрицы и лайв-кодинга" : "Демо-співбесіда (2 питання) + перегляд матриці та лайв-кодингу", included: true },
+                    { text: locale === 'en' ? "Levels 2–10 (POM, CI/CD, Auth)" : locale === 'ru' ? "Уровни 2–10 (POM, CI/CD, Auth)" : "Рівні 2–10 (POM, CI/CD, Auth)", included: false },
+                    { text: locale === 'en' ? "Submitting Jira project tasks for review" : locale === 'ru' ? "Сдача проектов в Jira на ревью" : "Здача проєктів в Jira на рев'ю", included: false },
+                    { text: locale === 'en' ? "Full technical interview & live coding" : locale === 'ru' ? "Полное техническое собеседование и лайв-кодинг" : "Повна технічна співбесіда та лайв-кодинг", included: false },
                     { text: locale === 'en' ? "Senior Mentor code review" : locale === 'ru' ? "Ревью кода ментором" : "Рев'ю коду діючим ментором", included: false },
                     { text: locale === 'en' ? "Certificate of Completion" : locale === 'ru' ? "Сертификат об окончании" : "Сертифікат про закінчення", included: false },
                 ]
             case 2: // Base
                 return [
-                    { text: locale === 'en' ? "Levels 0–3 (Core Playwright & POM)" : locale === 'ru' ? "Уровни 0–3 (База Playwright и POM)" : "Рівні 0–3 (База Playwright та POM)", included: true },
-                    { text: locale === 'en' ? "60+ hands-on coding tasks" : locale === 'ru' ? "60+ практических задач" : "60+ практичних завдань у браузері", included: true },
-                    { text: locale === 'en' ? "Full access to Jira sprint boards" : locale === 'ru' ? "Доступ к Jira доскам проектов" : "Доступ до Jira дошок проєктів", included: true },
-                    { text: locale === 'en' ? "Instant AI Code Review & hints" : locale === 'ru' ? "AI-ревью кода и подсказки 24/7" : "ШІ-перевірка коду (AI Code Review)", included: true },
-                    { text: locale === 'en' ? "Lifetime access to purchased levels" : locale === 'ru' ? "Пожизненный доступ к уровням 0–3" : "Довічний доступ до рівнів 0–3", included: true },
-                    { text: locale === 'en' ? "Levels 4–10 (Senior Architecture)" : locale === 'ru' ? "Уровни 4–10 (Senior практики)" : "Рівні 4–10 (Senior практики)", included: false },
-                    { text: locale === 'en' ? "AI Mock Interview simulator" : locale === 'ru' ? "Симулятор собеседований" : "Симулятор співбесід з AI", included: false },
-                    { text: locale === 'en' ? "Human Senior Mentor review" : locale === 'ru' ? "Ручная проверка ментором" : "Ручна перевірка ментором", included: false },
-                    { text: locale === 'en' ? "Official Graduate Certificate" : locale === 'ru' ? "Официальный сертификат" : "Офіційний сертифікат платформи", included: false },
+                    { text: locale === 'en' ? "Full access to all 10 Levels (0–10) for 1 user" : locale === 'ru' ? "Полный доступ ко всем 10 уровням для 1 человека" : "Повний доступ до всіх 10 рівнів (для 1 особи)", included: true, highlight: true },
+                    { text: locale === 'en' ? "150+ real-world automation challenges" : locale === 'ru' ? "150+ реальных задач автоматизации" : "150+ реальних завдань автоматизації", included: true },
+                    { text: locale === 'en' ? "Real Jira projects with mentor review" : locale === 'ru' ? "Реальные Jira проекты со сдачей ментору" : "Реальні проєкти в Jira (Agile спринти)", included: true },
+                    { text: locale === 'en' ? "Technical Interview Simulator & Live Coding" : locale === 'ru' ? "Симулятор собеседований и Live-кодинг" : "Симулятор технічних співбесід та лайв-кодинг", included: true, highlight: true },
+                    { text: locale === 'en' ? "Live Senior QA Mentor code reviews" : locale === 'ru' ? "Проверка кода живым Senior ментором" : "Рев'ю коду діючим Senior ментором", included: true, highlight: true },
+                    { text: locale === 'en' ? "Automated code audit & hints 24/7" : locale === 'ru' ? "Автоматический разбор ошибок и подсказки 24/7" : "Автоматичний аудит коду та підказки 24/7", included: true },
+                    { text: locale === 'en' ? "Verified Certificate with unique ID" : locale === 'ru' ? "Именной сертификат с проверкой ID" : "Іменний сертифікат з унікальним ID", included: true },
+                    { text: locale === 'en' ? "Lifetime individual access" : locale === 'ru' ? "Пожизненный индивидуальный доступ" : "Довічний доступ для 1 особи", included: true },
                 ]
             case 3: // Pro
                 return [
                     { text: locale === 'en' ? "Full access to all 10 Levels (0–10)" : locale === 'ru' ? "Полный доступ ко всем 10 уровням" : "Повний доступ до всіх 10 рівнів", included: true, highlight: true },
                     { text: locale === 'en' ? "150+ real-world automation challenges" : locale === 'ru' ? "150+ реальных задач автоматизации" : "150+ реальних завдань автоматизації", included: true },
                     { text: locale === 'en' ? "Real Jira projects with test cases" : locale === 'ru' ? "Реальные Jira проекты и спринты" : "Реальні проєкти в Jira (Agile спринти)", included: true },
-                    { text: locale === 'en' ? "AI Mock Interview Simulator with Live Coding" : locale === 'ru' ? "Симулятор собеседований с Live-кодингом" : "Симулятор співбесід (AI Mock Interview)", included: true, highlight: true },
+                    { text: locale === 'en' ? "Technical Mock Interview Simulator with Live Coding" : locale === 'ru' ? "Симулятор собеседований с Live-кодингом" : "Симулятор співбесід та лайв-кодинг", included: true, highlight: true },
                     { text: locale === 'en' ? "Live Senior QA Mentor code reviews" : locale === 'ru' ? "Проверка кода живым Senior ментором" : "Рев'ю коду діючим Senior ментором", included: true, highlight: true },
                     { text: locale === 'en' ? "Telegram notifications for reviewed code" : locale === 'ru' ? "Telegram уведомления о ревью" : "Telegram сповіщення про перевірку", included: true },
-                    { text: locale === 'en' ? "AI Assistant & code hints 24/7" : locale === 'ru' ? "ШИ-помощник и разбор ошибок 24/7" : "ШІ-помічник та розбір помилок 24/7", included: true },
+                    { text: locale === 'en' ? "Automated error analysis & hints 24/7" : locale === 'ru' ? "Автоматический разбор ошибок 24/7" : "Автоматичний розбір помилок та підказки 24/7", included: true },
                     { text: locale === 'en' ? "Verified Certificate with unique ID" : locale === 'ru' ? "Именной сертификат с проверкой ID" : "Іменний сертифікат з унікальним ID", included: true },
                     { text: locale === 'en' ? "Private Telegram QA community access" : locale === 'ru' ? "Закрытое сообщество автоматизаторов" : "Доступ до закритої спільноти QA", included: true },
                 ]
@@ -147,8 +146,8 @@ export default function PricingClient({
             items: [
                 {
                     name: locale === 'en' ? "Accessible Levels" : locale === 'ru' ? "Доступные уровни" : "Доступні рівні",
-                    demo: "Level 0",
-                    base: "Level 0–3",
+                    demo: locale === 'en' ? "Levels 0–1" : locale === 'ru' ? "Уровни 0–1" : "Рівні 0–1",
+                    base: locale === 'en' ? "All 10 Levels" : locale === 'ru' ? "Все 10 уровней" : "Усі 10 рівнів",
                     pro: locale === 'en' ? "All 10 Levels" : locale === 'ru' ? "Все 10 уровней" : "Усі 10 рівнів",
                     b2b: locale === 'en' ? "All 10 Levels" : locale === 'ru' ? "Все 10 уровней" : "Усі 10 рівнів",
                 },
@@ -158,7 +157,7 @@ export default function PricingClient({
                 },
                 {
                     name: locale === 'en' ? "Number of coding lessons" : locale === 'ru' ? "Количество практических уроков" : "Кількість практичних уроків",
-                    demo: "15", base: "60+", pro: "150+", b2b: "150+"
+                    demo: "53", base: "150+", pro: "150+", b2b: "150+"
                 },
                 {
                     name: locale === 'en' ? "Stacks: TypeScript, Python, C#" : locale === 'ru' ? "Стеки: TypeScript, Python, C#" : "Стеки: TypeScript, Python, C#",
@@ -170,7 +169,7 @@ export default function PricingClient({
                 },
                 {
                     name: locale === 'en' ? "CI/CD & Advanced Auth Sessions" : locale === 'ru' ? "CI/CD и продвинутая авторизация" : "CI/CD та просунуті Auth-сесії",
-                    demo: false, base: false, pro: true, b2b: true
+                    demo: false, base: true, pro: true, b2b: true
                 }
             ]
         },
@@ -179,7 +178,7 @@ export default function PricingClient({
             items: [
                 {
                     name: locale === 'en' ? "Real Jira Projects & Boards" : locale === 'ru' ? "Реальные проекты в Jira" : "Реальні проєкти в Jira",
-                    demo: false, base: true, pro: true, b2b: true
+                    demo: locale === 'en' ? "Preview" : locale === 'ru' ? "Просмотр" : "Перегляд", base: true, pro: true, b2b: true
                 },
                 {
                     name: locale === 'en' ? "Agile Sprints & Test Runs" : locale === 'ru' ? "Agile спринты и тест-раны" : "Agile спринти та тест-рани",
@@ -203,16 +202,16 @@ export default function PricingClient({
                     demo: true, base: true, pro: true, b2b: true
                 },
                 {
-                    name: locale === 'en' ? "Instant AI Code Review (24/7)" : locale === 'ru' ? "ШИ-проверка кода 24/7" : "ШІ-перевірка коду (AI Code Review)",
+                    name: locale === 'en' ? "Automated Code Audit (24/7)" : locale === 'ru' ? "Автоматический аудит кода 24/7" : "Автоматичний аудит коду 24/7",
                     demo: false, base: true, pro: true, b2b: true
                 },
                 {
                     name: locale === 'en' ? "Human Senior Mentor code review" : locale === 'ru' ? "Ручная проверка Senior ментором" : "Ручна перевірка Senior ментором",
-                    demo: false, base: false, pro: true, b2b: locale === 'en' ? "Priority (<12h)" : locale === 'ru' ? "Приоритет (<12ч)" : "Пріоритет (<12 год)"
+                    demo: false, base: true, pro: true, b2b: locale === 'en' ? "Priority (<12h)" : locale === 'ru' ? "Приоритет (<12ч)" : "Пріоритет (<12 год)"
                 },
                 {
                     name: locale === 'en' ? "Instant Telegram review alerts" : locale === 'ru' ? "Уведомления в Telegram" : "Сповіщення в Telegram про перевірку",
-                    demo: false, base: false, pro: true, b2b: true
+                    demo: false, base: true, pro: true, b2b: true
                 }
             ]
         },
@@ -220,16 +219,16 @@ export default function PricingClient({
             category: t("categoryCareer"),
             items: [
                 {
-                    name: locale === 'en' ? "AI Mock Interview Simulator" : locale === 'ru' ? "Симулятор собеседований (AI)" : "Симулятор співбесід (AI Mock Interview)",
-                    demo: false, base: false, pro: true, b2b: true
+                    name: locale === 'en' ? "Technical Mock Interview Simulator" : locale === 'ru' ? "Симулятор технических собеседований" : "Симулятор технічних співбесід",
+                    demo: locale === 'en' ? "2 questions" : locale === 'ru' ? "2 вопроса" : "2 питання", base: true, pro: true, b2b: true
                 },
                 {
                     name: locale === 'en' ? "Timed Live Coding Challenges" : locale === 'ru' ? "Live-кодинг на время" : "Лайв-кодинг на час",
-                    demo: false, base: false, pro: true, b2b: true
+                    demo: locale === 'en' ? "Preview" : locale === 'ru' ? "Просмотр" : "Перегляд", base: true, pro: true, b2b: true
                 },
                 {
                     name: locale === 'en' ? "Official Graduate Certificate" : locale === 'ru' ? "Именной сертификат с верификацией" : "Іменний верифікований сертифікат",
-                    demo: false, base: false, pro: true, b2b: true
+                    demo: false, base: true, pro: true, b2b: true
                 },
                 {
                     name: locale === 'en' ? "Team Lead Management Analytics" : locale === 'ru' ? "Аналитика прогресса для тимлида" : "Аналітика для тімліда",
@@ -266,12 +265,12 @@ export default function PricingClient({
                "Так, на 100%! Жодних прихованих умов чи штрафів. Ви можете скасувати підписку в 1 клік прямо в особистому кабінеті в будь-який момент. Доступ до всіх можливостей залишиться до кінця вже оплаченого місяця."
         },
         {
-            q: locale === 'en' ? "What is the AI Mock Interview simulator?" :
-               locale === 'ru' ? "Что такое симулятор собеседований с AI?" :
-               "Що таке симулятор співбесід з AI?",
-            a: locale === 'en' ? "It is an interactive technical interview trainer. An AI interviewer asks real-world Playwright, TypeScript, architecture, and framework questions tailored to your level, tests your live coding skills under pressure, and provides a readiness score." :
-               locale === 'ru' ? "Это интерактивный симулятор технического интервью. AI-интервьюер задает реальные вопросы по Playwright, тестирует архитектурные подходы и оценивает live-кодинг с подробным разбором ошибок." :
-               "Це повноцінний тренажер технічного інтерв'ю. ШІ-інтерв'юер проводить співбесіду за реальними питаннями IT-компаній (теорія Playwright, POM, фреймворки, асинхронність), дає задачу на лайв-кодинг і формує детальний звіт готовності до оферу."
+            q: locale === 'en' ? "What is the Technical Interview simulator?" :
+               locale === 'ru' ? "Что такое симулятор технических собеседований?" :
+               "Що таке симулятор технічних співбесід?",
+            a: locale === 'en' ? "It is an interactive technical interview trainer. A virtual Lead QA interviewer asks real-world Playwright, TypeScript, architecture, and framework questions tailored to your level, tests your live coding skills under pressure, and provides a readiness score." :
+               locale === 'ru' ? "Это интерактивный симулятор технического интервью. Виртуальный Lead QA интервьюер задает реальные вопросы по Playwright, тестирует архитектурные подходы и оценивает live-кодинг с подробным разбором ошибок." :
+               "Це повноцінний тренажер технічного інтерв'ю. Інтерактивний інтерв'юер проводить співбесіду за реальними питаннями IT-компаній (теорія Playwright, POM, фреймворки, асинхронність), дає задачу на лайв-кодинг і формує детальний звіт готовності до оферу."
         },
         {
             q: locale === 'en' ? "Do I get an official certificate upon completion?" :

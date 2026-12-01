@@ -5,6 +5,7 @@ import { eq, asc, and, or } from "drizzle-orm"
 import { alias } from "drizzle-orm/mysql-core"
 import { notFound, redirect } from "next/navigation"
 import ProjectBoardContent from "@/components/projects/ProjectBoardContent"
+import { getUserPermissions } from "@/lib/permissions"
 
 export default async function ProjectBoardPage({ params }: { params: Promise<{ id: string, locale: string }> }) {
     const session = await auth()
@@ -152,6 +153,9 @@ export default async function ProjectBoardPage({ params }: { params: Promise<{ i
         return false
     })
 
+    const permissions = await getUserPermissions(session.user.id!, (session.user as any).role)
+    const isDemo = permissions.isDemo || !permissions.hasPracticeAccess
+
     return (
         <ProjectBoardContent
             board={board}
@@ -161,7 +165,10 @@ export default async function ProjectBoardPage({ params }: { params: Promise<{ i
             roles={allRolesList as any}
             userLanguage={userLanguage}
             currentUserId={session.user.id}
-            canManageTasks={true}
+            canManageTasks={isAdmin || (!isDemo && permissions.hasPracticeAccess)}
+            isDemo={isDemo}
+            hasPracticeAccess={permissions.hasPracticeAccess}
+            hasMentorReview={permissions.hasMentorReview}
         />
     )
 }

@@ -63,6 +63,9 @@ interface Props {
     selectedRoleFilter?: string
     currentUserId?: string
     canManageTasks?: boolean
+    isDemo?: boolean
+    hasPracticeAccess?: boolean
+    hasMentorReview?: boolean
 }
 
 export default function KanbanBoard({
@@ -77,7 +80,10 @@ export default function KanbanBoard({
     selectedPriority = "all",
     selectedRoleFilter = "all",
     currentUserId,
-    canManageTasks = true
+    canManageTasks = true,
+    isDemo = false,
+    hasPracticeAccess = true,
+    hasMentorReview = false
 }: Props) {
     const t = useTranslations("Projects")
     const [tasks, setTasks] = useState<Task[]>(initialTasks)
@@ -333,7 +339,7 @@ export default function KanbanBoard({
                                 column={col}
                                 tasks={filteredTasks.filter((t) => t.columnId === col.id)}
                                 isAdmin={isAdmin}
-                                canManageTasks={canManageTasks}
+                                canManageTasks={isAdmin || (canManageTasks && !isDemo)}
                                 currentUserId={currentUserId}
                                 onEditTask={(t) => {
                                     setEditingTask(t)
@@ -434,6 +440,9 @@ export default function KanbanBoard({
                     isAdmin={isAdmin}
                     currentUserId={currentUserId}
                     canManageTasks={canManageTasks}
+                    isDemo={isDemo}
+                    hasPracticeAccess={hasPracticeAccess}
+                    hasMentorReview={hasMentorReview}
                     onMoveToColumn={(colId) => {
                         if (editingTask) {
                             handleTaskMove(editingTask.id, colId)

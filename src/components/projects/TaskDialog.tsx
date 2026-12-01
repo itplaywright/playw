@@ -6,8 +6,9 @@ import { toast } from "sonner"
 import {
     Plus, X, User, AlertCircle, Code2, Copy, Check,
     CheckCircle2, ArrowRight, ShieldAlert, Sparkles, Terminal,
-    Send, Clock, ExternalLink, GitPullRequest, MessageSquare, Globe, Pencil
+    Send, Clock, ExternalLink, GitPullRequest, MessageSquare, Globe, Pencil, Lock
 } from "lucide-react"
+import { Link } from "@/i18n/routing"
 import { getTaskHelper } from "@/lib/projectTaskSnippets"
 import { useTranslations, useLocale } from "next-intl"
 
@@ -50,6 +51,9 @@ interface Props {
     isAdmin?: boolean
     canManageTasks?: boolean
     currentUserId?: string
+    isDemo?: boolean
+    hasPracticeAccess?: boolean
+    hasMentorReview?: boolean
     onMoveToColumn?: (colId: number) => void
     onSuccess?: () => void
     onClose: () => void
@@ -66,10 +70,14 @@ export default function TaskDialog({
     isAdmin = false,
     canManageTasks = true,
     currentUserId,
+    isDemo = false,
+    hasPracticeAccess = true,
+    hasMentorReview = false,
     onMoveToColumn,
     onSuccess,
     onClose
 }: Props) {
+    const canEditTask = isAdmin || (canManageTasks && !isDemo && !!currentUserId && (task as any)?.creatorId === currentUserId)
     const t = useTranslations("Projects")
     const locale = useLocale()
     const [mounted, setMounted] = useState(false)
@@ -301,7 +309,7 @@ export default function TaskDialog({
                     </div>
 
                     <div className="flex items-center gap-2">
-                        {currentMode === 'view' && (isAdmin || canManageTasks) && task && (
+                        {currentMode === 'view' && canEditTask && task && (
                             <button
                                 type="button"
                                 onClick={() => setCurrentMode('edit')}
@@ -536,7 +544,35 @@ export default function TaskDialog({
                             {/* TAB 3: SUBMIT TO MENTOR */}
                             {activeTab === 'submit' && (
                                 <div className="space-y-4">
-                                    {/* Existing Status Banner if present */}
+                                    {(isDemo || !hasPracticeAccess) && !isAdmin ? (
+                                        <div className="p-6 rounded-2xl bg-gradient-to-br from-amber-500/15 via-orange-500/10 to-transparent border border-amber-500/30 text-center space-y-4">
+                                            <div className="w-12 h-12 rounded-2xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-amber-400 mx-auto">
+                                                <Lock className="w-6 h-6" />
+                                            </div>
+                                            <div className="space-y-1.5">
+                                                <span className="px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-500/30 text-amber-300 text-[10px] font-black uppercase tracking-wider">
+                                                    {locale === 'en' ? "Demo Mode Restriction" : "Обмеження демо-режиму"}
+                                                </span>
+                                                <h3 className="text-base font-black text-white">
+                                                    {locale === 'en' ? "Mentor Code Review is locked in Demo" : "Відправка рішення ментору недоступна у демо"}
+                                                </h3>
+                                                <p className="text-xs text-slate-300 max-w-md mx-auto leading-relaxed">
+                                                    {locale === 'en'
+                                                        ? "In Demo mode, you can explore the Jira tasks and starter code. Submitting Pull Requests and receiving manual code review from a mentor requires a Base, PRO, or B2B plan."
+                                                        : "У демо-версії ви можете ознайомитися з описом задач та стартовим кодом. Здача Pull Request на ручну перевірку ментору та отримання фідбеку доступні у тарифах Base, PRO та B2B."}
+                                                </p>
+                                            </div>
+                                            <Link
+                                                href="/pricing"
+                                                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg shadow-amber-500/20 transition-all"
+                                            >
+                                                <span>{locale === 'en' ? "View Plans" : "Переглянути тарифи"}</span>
+                                                <ArrowRight className="w-4 h-4" />
+                                            </Link>
+                                        </div>
+                                    ) : (
+                                        <>
+                                            {/* Existing Status Banner if present */}
                                     {mySubmission && (
                                         <div className={`p-4 rounded-2xl border ${
                                             mySubmission.status === 'reviewed'
@@ -626,6 +662,8 @@ export default function TaskDialog({
                                             <span>{isSubmittingReview ? (isJiraMode ? "Sending..." : t("sending")) : (isJiraMode ? "Submit to Mentor" : t("submitToMentorBtn"))}</span>
                                         </button>
                                     </form>
+                                        </>
+                                    )}
                                 </div>
                             )}
 

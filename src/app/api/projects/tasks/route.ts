@@ -4,6 +4,7 @@ import { projectTasks, users as usersTable, projectBoardUsers, projectBoardRoles
 import { NextResponse } from "next/server"
 import { eq, and, asc } from "drizzle-orm"
 import { alias } from "drizzle-orm/mysql-core"
+import { getUserPermissions } from "@/lib/permissions"
 
 export async function GET(req: Request) {
     const session = await auth()
@@ -125,6 +126,11 @@ export async function POST(req: Request) {
         const isAdmin = (session.user as any).role === "admin"
 
         if (!isAdmin) {
+            const permissions = await getUserPermissions(session.user.id!, (session.user as any).role)
+            if (permissions.isDemo || !permissions.hasPracticeAccess) {
+                return NextResponse.json({ error: "Demo users cannot create project tasks. Upgrade to Base or PRO." }, { status: 403 })
+            }
+
             const userRecord = await db.query.users.findFirst({
                 where: eq(usersTable.id, session.user.id!)
             })

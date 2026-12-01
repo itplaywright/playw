@@ -23,9 +23,24 @@ interface Props {
     userLanguage?: string
     currentUserId?: string
     canManageTasks?: boolean
+    isDemo?: boolean
+    hasPracticeAccess?: boolean
+    hasMentorReview?: boolean
 }
 
-export default function ProjectBoardContent({ board, initialTasks, isAdmin, users, roles, userLanguage, currentUserId, canManageTasks = true }: Props) {
+export default function ProjectBoardContent({
+    board,
+    initialTasks,
+    isAdmin,
+    users,
+    roles,
+    userLanguage,
+    currentUserId,
+    canManageTasks = true,
+    isDemo = false,
+    hasPracticeAccess = true,
+    hasMentorReview = false
+}: Props) {
     const t = useTranslations("Projects")
     const locale = useLocale()
     const localizedBoardTitle = locale === 'en' ? (board.titleEn || board.title_en || board.title) : (locale === 'ru' ? (board.titleRu || board.title_ru || board.title) : board.title)
@@ -153,6 +168,39 @@ export default function ProjectBoardContent({ board, initialTasks, isAdmin, user
                     )}
                 </div>
             </header>
+
+            {/* Demo Limitation Notice Banner */}
+            {isDemo && (
+                <div className="bg-gradient-to-r from-amber-500/15 via-orange-500/10 to-transparent border-b border-amber-500/30 px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="w-7 h-7 rounded-lg bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-amber-400 flex-shrink-0">
+                            <Sparkles className="w-4 h-4" />
+                        </div>
+                        <div className="min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap">
+                                <span className="px-2 py-0.5 rounded-md bg-amber-500/20 border border-amber-500/30 text-amber-300 font-black text-[10px] uppercase tracking-wider">
+                                    {locale === 'en' ? "Demo Mode" : "Демо-режим"}
+                                </span>
+                                <span className="font-bold text-white text-xs">
+                                    {locale === 'en' ? "Preview Access & Project Limitations" : "Обмеження демо-режиму в проєкті"}
+                                </span>
+                            </div>
+                            <p className="text-slate-300 text-[11px] mt-0.5 leading-snug">
+                                {locale === 'en'
+                                    ? "You have preview access to Jira task specifications, architecture, and starter code. Submitting solutions for review, pull request evaluations, and certificates require a Base, PRO, or B2B subscription."
+                                    : "Вам доступний перегляд Jira-дошки, описів завдань та стартового коду. Відправка рішень ментору на код-рев'ю, перевірка pull request та зарахування до сертифіката доступні у тарифах Base, PRO та B2B."}
+                            </p>
+                        </div>
+                    </div>
+                    <Link
+                        href="/pricing"
+                        className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-slate-950 font-black text-xs uppercase tracking-wider transition-all shadow-md shadow-amber-500/20 flex items-center gap-1.5 flex-shrink-0 active:scale-95"
+                    >
+                        <span>{locale === 'en' ? "Upgrade Plan" : "Отримати повний доступ"}</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                    </Link>
+                </div>
+            )}
 
             {/* Context Explainer Banner (Admin vs Student) */}
             {isAdmin ? (
@@ -294,6 +342,9 @@ export default function ProjectBoardContent({ board, initialTasks, isAdmin, user
                     selectedRoleFilter={selectedRoleFilter}
                     currentUserId={currentUserId}
                     canManageTasks={canManageTasks}
+                    isDemo={isDemo}
+                    hasPracticeAccess={hasPracticeAccess}
+                    hasMentorReview={hasMentorReview}
                 />
             </main>
 
@@ -521,6 +572,9 @@ export default function ProjectBoardContent({ board, initialTasks, isAdmin, user
                     isAdmin={isAdmin}
                     canManageTasks={canManageTasks}
                     currentUserId={currentUserId}
+                    isDemo={isDemo}
+                    hasPracticeAccess={hasPracticeAccess}
+                    hasMentorReview={hasMentorReview}
                     onClose={() => setShowAddDialog(false)}
                     onSuccess={() => {
                         setShowAddDialog(false)

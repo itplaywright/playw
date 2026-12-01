@@ -27,6 +27,12 @@ export async function PATCH(
     }
 
     const isAdmin = (session.user as any).role === "admin"
+    const isCreator = task.creatorId === session.user.id
+
+    if (!isAdmin && !isCreator) {
+        return NextResponse.json({ error: "Forbidden: Only admin or the task creator can edit this task" }, { status: 403 })
+    }
+
     const updatePayload: Record<string, any> = {
         ...data,
         updatedAt: new Date()
@@ -35,11 +41,7 @@ export async function PATCH(
     // Security: Non-admin users cannot alter targetRoleIds or assign tasks to other students
     if (!isAdmin) {
         delete updatePayload.targetRoleIds
-        if (task.creatorId === session.user.id) {
-            updatePayload.assigneeId = session.user.id
-        } else {
-            delete updatePayload.assigneeId
-        }
+        updatePayload.assigneeId = session.user.id
     }
 
     try {

@@ -149,18 +149,17 @@ export async function POST(req: Request) {
                     : `${guestName?.trim() || "Гість"}${guestContact?.trim() ? ` | ${guestContact.trim()}` : ""}`
 
                 const tgText =
-                    `💬 *Нове повідомлення у чаті* #chat_${conv.id}\n` +
-                    `👤 *Від:* ${who}\n\n` +
+                    `💬 Нове повідомлення у чаті #chat_${conv.id}\n` +
+                    `👤 Від: ${who}\n\n` +
                     `${trimmedContent}\n\n` +
-                    `_Відповідайте (Reply) на це повідомлення прямо тут або в Адмін-панелі -> Чат._`
+                    `Відповідайте (Reply) на це повідомлення прямо тут або в Адмін-панелі -> Чат.`
 
                 const tgRes = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({
                         chat_id: adminChatId,
-                        text: tgText,
-                        parse_mode: "Markdown"
+                        text: tgText
                     })
                 })
 
@@ -172,6 +171,9 @@ export async function POST(req: Request) {
                             .set({ telegramMessageId })
                             .where(eq(supportMessages.id, msgInsert.insertId))
                     }
+                } else {
+                    const errBody = await tgRes.text()
+                    console.error("Telegram sendMessage failed:", tgRes.status, errBody)
                 }
             } catch (tgErr) {
                 console.error("Failed to notify admin on Telegram:", tgErr)

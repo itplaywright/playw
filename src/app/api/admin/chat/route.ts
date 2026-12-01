@@ -52,3 +52,18 @@ export async function GET() {
         return NextResponse.json({ error: "Failed to fetch conversations" }, { status: 500 })
     }
 }
+
+export async function DELETE() {
+    const session = await auth()
+    if ((session?.user as any)?.role !== "admin") {
+        return NextResponse.json({ error: "Forbidden" }, { status: 403 })
+    }
+
+    try {
+        await db.delete(supportConversations)
+        return NextResponse.json({ success: true })
+    } catch (error) {
+        console.error("DELETE /api/admin/chat error:", error)
+        return NextResponse.json({ error: "Failed to clear conversations" }, { status: 500 })
+    }
+}

@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect, useRef, useCallback } from "react"
-import { MessagesSquare, Send, Loader2, User, Clock, RefreshCw } from "lucide-react"
+import { MessagesSquare, Send, Loader2, User, Clock, RefreshCw, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 
 interface Conversation {
@@ -111,6 +111,43 @@ export default function AdminChatPage() {
 
     const selectedConv = conversations.find(c => c.id === selectedId)
 
+    const handleDeleteConversation = async (id: number, e?: React.MouseEvent) => {
+        e?.stopPropagation()
+        if (!confirm("Видалити цей чат разом з усією історією повідомлень?")) return
+        try {
+            const res = await fetch(`/api/admin/chat/${id}`, { method: "DELETE" })
+            if (res.ok) {
+                setConversations(prev => prev.filter(c => c.id !== id))
+                if (selectedId === id) {
+                    setSelectedId(null)
+                    setMessages([])
+                }
+                toast.success("Чат видалено")
+            } else {
+                toast.error("Не вдалося видалити чат")
+            }
+        } catch {
+            toast.error("Помилка мережі")
+        }
+    }
+
+    const handleClearAll = async () => {
+        if (!confirm("Видалити ВСІ чати підтримки з бази даних?")) return
+        try {
+            const res = await fetch("/api/admin/chat", { method: "DELETE" })
+            if (res.ok) {
+                setConversations([])
+                setSelectedId(null)
+                setMessages([])
+                toast.success("Усі чати очищено")
+            } else {
+                toast.error("Не вдалося очистити чати")
+            }
+        } catch {
+            toast.error("Помилка мережі")
+        }
+    }
+
     return (
         <div className="max-w-6xl mx-auto h-[calc(100vh-7rem)] flex flex-col">
             <div className="flex items-center justify-between mb-4">
@@ -123,16 +160,27 @@ export default function AdminChatPage() {
                         Повідомлення від студентів і гостей (також дублюються в Telegram — можна відповідати через Reply).
                     </p>
                 </div>
-                <button
-                    onClick={() => {
-                        fetchConversations()
-                        if (selectedId) fetchMessages(selectedId)
-                    }}
-                    className="px-3 py-2 rounded-xl bg-secondary hover:bg-secondary/80 text-xs font-bold flex items-center gap-1.5 transition-colors"
-                >
-                    <RefreshCw className="w-3.5 h-3.5" />
-                    <span>Оновити</span>
-                </button>
+                <div className="flex items-center gap-2">
+                    {conversations.length > 0 && (
+                        <button
+                            onClick={handleClearAll}
+                            className="px-3 py-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-500 border border-red-500/20 text-xs font-bold flex items-center gap-1.5 transition-colors"
+                        >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            <span>Очистити всі</span>
+                        </button>
+                    )}
+                    <button
+                        onClick={() => {
+                            fetchConversations()
+                            if (selectedId) fetchMessages(selectedId)
+                        }}
+                        className="px-3 py-2 rounded-xl bg-secondary hover:bg-secondary/80 text-xs font-bold flex items-center gap-1.5 transition-colors"
+                    >
+                        <RefreshCw className="w-3.5 h-3.5" />
+                        <span>Оновити</span>
+                    </button>
+                </div>
             </div>
 
             <div className="flex-1 grid grid-cols-1 md:grid-cols-12 gap-4 min-h-0">
@@ -203,7 +251,16 @@ export default function AdminChatPage() {
                                         {selectedConv.userEmail || selectedConv.guestContact || `Чат #${selectedConv.id}`}
                                     </p>
                                 </div>
-                                <span className="text-[11px] font-mono text-muted-foreground">#{selectedConv.id}</span>
+                                <div className="flex items-center gap-2">
+                                    <span className="text-[11px] font-mono text-muted-foreground">#{selectedConv.id}</span>
+                                    <button
+                                        onClick={() => handleDeleteConversation(selectedConv.id)}
+                                        className="p-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-500 transition-colors"
+                                        title="Видалити чат"
+                                    >
+                                        <Trash2 className="w-4 h-4" />
+                                    </button>
+                                </div>
                             </div>
 
                             <div className="flex-1 overflow-y-auto p-4 space-y-3">

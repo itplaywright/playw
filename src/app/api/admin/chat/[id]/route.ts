@@ -116,3 +116,27 @@ export async function POST(
         return NextResponse.json({ error: "Failed to send reply" }, { status: 500 })
     }
 }
+
+export async function DELETE(
+    _req: Request,
+    { params }: { params: Promise<{ id: string }> }
+) {
+    const session = await auth()
+    if ((session?.user as any)?.role !== "admin") {
+        return NextResponse.json({ error: "Forbidden" }, { status: 403 })
+    }
+
+    const { id } = await params
+    const convId = parseInt(id)
+    if (isNaN(convId)) {
+        return NextResponse.json({ error: "Invalid ID" }, { status: 400 })
+    }
+
+    try {
+        await db.delete(supportConversations).where(eq(supportConversations.id, convId))
+        return NextResponse.json({ success: true })
+    } catch (error) {
+        console.error("DELETE /api/admin/chat/[id] error:", error)
+        return NextResponse.json({ error: "Failed to delete conversation" }, { status: 500 })
+    }
+}

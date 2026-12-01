@@ -8,6 +8,7 @@ import Footer from "@/components/layout/Footer";
 import { Toaster } from "sonner";
 import { auth } from "@/lib/auth";
 import GlobalMentorNotification from "@/components/notifications/GlobalMentorNotification";
+import SupportChatWidget from "@/components/chat/SupportChatWidget";
 import { ThemeProvider } from "@/components/theme-provider";
 import { getMessages, getTranslations } from "next-intl/server";
 import { NextIntlClientProvider } from "next-intl";
@@ -58,6 +59,7 @@ export default async function RootLayout(props: {
             <Footer />
             <Toaster />
             {session?.user && <GlobalMentorNotification />}
+            <SupportChatWidget user={session?.user} />
           </ThemeProvider>
         </NextIntlClientProvider>
       </body>

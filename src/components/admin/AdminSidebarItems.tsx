@@ -8,6 +8,7 @@ import {
     Layers,
     BookOpen,
     MessageCircle,
+    MessagesSquare,
     Users,
     History,
     Send
@@ -18,6 +19,7 @@ const IconMap: Record<string, any> = {
     Layers,
     BookOpen,
     MessageCircle,
+    MessagesSquare,
     Users,
     History,
     Send
@@ -34,9 +36,10 @@ export default function AdminSidebarItems({ navigation }: { navigation: any[] })
 
     const fetchCounts = async () => {
         try {
-            const [qRes, sRes] = await Promise.all([
+            const [qRes, sRes, cRes] = await Promise.all([
                 fetch("/api/admin/questions/unread-count"),
-                fetch("/api/admin/submissions/unread-count")
+                fetch("/api/admin/submissions/unread-count"),
+                fetch("/api/admin/chat/unread-count")
             ])
             
             const counts: Record<string, number> = {}
@@ -48,6 +51,10 @@ export default function AdminSidebarItems({ navigation }: { navigation: any[] })
             if (sRes.ok) {
                 const data = await sRes.json()
                 counts["/admin/submissions"] = data.count
+            }
+            if (cRes.ok) {
+                const data = await cRes.json()
+                counts["/admin/chat"] = data.count
             }
             
             setCounts(counts)

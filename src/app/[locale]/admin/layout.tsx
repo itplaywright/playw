@@ -34,6 +34,7 @@ export default async function AdminLayout({
         { name: "Завдання", href: "/admin/tasks", icon: "BookOpen" },
         { name: "Рев'ю коду", href: "/admin/submissions", icon: "Send" },
         { name: "Питання", href: "/admin/questions", icon: "MessageCircle" },
+        { name: "Чат підтримки", href: "/admin/chat", icon: "MessagesSquare" },
         { name: "Користувачі", href: "/admin/users", icon: "Users" },
         { name: "Спроби", href: "/admin/attempts", icon: "History" },
     ]

@@ -582,3 +582,43 @@ export const interviewQuestionRelations = relations(interviewQuestions, ({ one }
         references: [interviewSessions.id],
     }),
 }))
+
+export const supportConversations = mysqlTable("support_conversations", {
+    id: int("id").primaryKey().autoincrement(),
+    userId: varchar("user_id", { length: 255 }).references(() => users.id, { onDelete: "cascade" }),
+    guestToken: varchar("guest_token", { length: 100 }),
+    guestName: varchar("guest_name", { length: 255 }),
+    guestContact: varchar("guest_contact", { length: 255 }),
+    status: mysqlEnum("status", ["open", "closed"]).default("open").notNull(),
+    unreadByUser: boolean("unread_by_user").default(false).notNull(),
+    unreadByAdmin: boolean("unread_by_admin").default(true).notNull(),
+    lastMessageAt: timestamp("last_message_at").defaultNow().notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+})
+
+export const supportMessages = mysqlTable("support_messages", {
+    id: int("id").primaryKey().autoincrement(),
+    conversationId: int("conversation_id")
+        .notNull()
+        .references(() => supportConversations.id, { onDelete: "cascade" }),
+    senderType: mysqlEnum("sender_type", ["user", "admin"]).notNull(),
+    senderName: varchar("sender_name", { length: 255 }),
+    content: text("content").notNull(),
+    telegramMessageId: int("telegram_message_id"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+})
+
+export const supportConversationRelations = relations(supportConversations, ({ one, many }) => ({
+    user: one(users, {
+        fields: [supportConversations.userId],
+        references: [users.id],
+    }),
+    messages: many(supportMessages),
+}))
+
+export const supportMessageRelations = relations(supportMessages, ({ one }) => ({
+    conversation: one(supportConversations, {
+        fields: [supportMessages.conversationId],
+        references: [supportConversations.id],
+    }),
+}))

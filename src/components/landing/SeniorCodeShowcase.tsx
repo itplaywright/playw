@@ -163,7 +163,7 @@ setup('authenticate via API & persist storageState', async ({ request }) => {
         : "На платформі ти пишеш реальну архітектуру, яку вимагають на технічних співбесідах та в production-командах."
 
     return (
-        <section className="py-20 bg-[#020617] border-b border-white/5 relative overflow-hidden">
+        <section id="code-standards" className="py-20 bg-[#020617] border-b border-white/5 relative overflow-hidden">
             <div className="container mx-auto px-4 max-w-7xl">
                 <motion.div
                     initial={{ opacity: 0, y: 20 }}

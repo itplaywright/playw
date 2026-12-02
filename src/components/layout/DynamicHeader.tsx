@@ -238,7 +238,7 @@ export default function DynamicHeader({ user }: { user?: any }) {
                         </Link>
 
                         {/* Landing menu items */}
-                        <nav className="hidden md:flex items-center gap-1">
+                        <nav className="hidden lg:flex items-center gap-1">
                             {menuItems.map((item: MenuItem) => {
                                 const finalUrl = item.url.startsWith('#') ? `/${item.url}` : item.url
                                 return item.type === "external" ? (
@@ -247,7 +247,7 @@ export default function DynamicHeader({ user }: { user?: any }) {
                                         href={finalUrl}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="px-4 py-2 text-sm font-medium text-muted-foreground hover:text-foreground rounded-lg hover:bg-muted/50 transition-all"
+                                        className="px-3.5 py-2 text-sm font-medium text-muted-foreground hover:text-foreground rounded-lg hover:bg-muted/50 transition-all whitespace-nowrap"
                                     >
                                         {getMenuTitle(item)}
                                     </a>
@@ -255,7 +255,7 @@ export default function DynamicHeader({ user }: { user?: any }) {
                                     <Link
                                         key={item.id}
                                         href={finalUrl as any}
-                                        className="px-4 py-2 text-sm font-medium text-muted-foreground hover:text-foreground rounded-lg hover:bg-muted/50 transition-all"
+                                        className="px-3.5 py-2 text-sm font-medium text-muted-foreground hover:text-foreground rounded-lg hover:bg-muted/50 transition-all whitespace-nowrap"
                                     >
                                         {getMenuTitle(item)}
                                     </Link>
@@ -265,24 +265,24 @@ export default function DynamicHeader({ user }: { user?: any }) {
 
                         {/* Right side */}
                         <div className="flex items-center gap-2">
-                            <div className="hidden md:flex items-center gap-2">
+                            <div className="hidden lg:flex items-center gap-2">
                                 <LanguageSwitcher activeLocales={activeLocales} />
                                 <ThemeToggle />
                                 <div className="h-5 w-px bg-border mx-1" />
                                 <Link
                                     href="/login"
-                                    className="px-4 py-2 text-sm font-semibold text-muted-foreground hover:text-foreground rounded-lg hover:bg-muted/50 transition-all"
+                                    className="px-4 py-2 text-sm font-semibold text-muted-foreground hover:text-foreground rounded-lg hover:bg-muted/50 transition-all whitespace-nowrap"
                                 >
                                     {t('login')}
                                 </Link>
                                 <Link
                                     href="/register"
-                                    className="px-5 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-500 rounded-lg transition-all shadow-md shadow-blue-600/25 hover:shadow-blue-500/40 active:scale-[0.98]"
+                                    className="px-5 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-500 rounded-lg transition-all shadow-md shadow-blue-600/25 hover:shadow-blue-500/40 active:scale-[0.98] whitespace-nowrap"
                                 >
                                     {t('register')}
                                 </Link>
                             </div>
-                            <div className="md:hidden flex items-center gap-2">
+                            <div className="lg:hidden flex items-center gap-2">
                                 <LanguageSwitcher activeLocales={activeLocales} />
                                 <ThemeToggle />
                                 <button
@@ -298,7 +298,7 @@ export default function DynamicHeader({ user }: { user?: any }) {
 
                 {/* Mobile menu (guest) */}
                 {mobileMenuOpen && (
-                    <div className="md:hidden border-t border-border bg-background/95 backdrop-blur-xl animate-in slide-in-from-top-2 duration-200">
+                    <div className="lg:hidden border-t border-border bg-background/95 backdrop-blur-xl animate-in slide-in-from-top-2 duration-200">
                         <div className="px-4 py-4 space-y-1">
                             {menuItems.map((item: MenuItem) => {
                                 const finalUrl = item.url.startsWith('#') ? `/${item.url}` : item.url

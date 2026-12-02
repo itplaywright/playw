@@ -23,7 +23,7 @@ export default async function Footer() {
     const platformName = config.header_platform_name || "Playwright Platform"
 
     const telegram = config.footer_telegram || "https://t.me/playwrightfortestbot"
-    const email = config.footer_email || "docs@itplatform.com"
+    const email = config.footer_email || ""
     const github = config.footer_github || ""
     const twitter = config.footer_twitter || ""
 

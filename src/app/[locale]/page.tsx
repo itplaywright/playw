@@ -16,7 +16,6 @@ import Curriculum from "@/components/landing/Curriculum"
 import DashboardPreview from "@/components/landing/DashboardPreview"
 import WhyPlaywright from "@/components/landing/WhyPlaywright"
 import Comparison from "@/components/landing/Comparison"
-import MentorAndReviewsSection from "@/components/landing/MentorAndReviewsSection"
 import PricingPreview from "@/components/landing/PricingPreview"
 import FAQ from "@/components/landing/FAQ"
 import CallToAction from "@/components/landing/CallToAction"
@@ -60,7 +59,6 @@ export default async function Home(props: { params: Promise<{ locale: string }> 
       {isVisible("landing_dashboard") && <DashboardPreview />}
       {isVisible("landing_why_playwright") && <WhyPlaywright />}
       <Comparison />
-      <MentorAndReviewsSection />
       <PricingPreview />
       
       {/* Custom Blocks rendered here before CTA */}

@@ -25,21 +25,27 @@ export default async function PoliciesPage() {
                 </div>
 
                 <div className="rounded-3xl border border-white/10 bg-[#0B1120] p-6 sm:p-8 space-y-6 text-sm leading-relaxed text-slate-300">
-                    <p className="text-xs text-slate-500">Last updated: December 2026</p>
+                    <p className="text-xs text-slate-500">
+                        {isEn ? "Last updated: December 2026" : isRu ? "Последнее обновление: Декабрь 2026" : "Останнє оновлення: Грудень 2026"}
+                    </p>
 
                     <section className="space-y-2">
-                        <h2 className="text-base font-bold text-white">1. Refund Policy</h2>
+                        <h2 className="text-base font-bold text-white">
+                            {isEn ? "1. Refund Policy" : isRu ? "1. Политика возврата средств" : "1. Політика повернення коштів"}
+                        </h2>
                         <p>
                             {isEn
-                                ? "Because a free Demo (Levels 0–1, 53 lessons, project preview, and demo interview) is available without a credit card before purchase, paid plans (Base, Pro) are eligible for a full refund within 7 calendar days if less than 20% of paid-level tasks have been submitted. Contact docs@itplatform.com with your order details."
+                                ? "Because a free Demo (Levels 0–1, 53 lessons, project preview, and demo interview) is available without a credit card before purchase, paid plans (Base, Pro) are eligible for a full refund within 7 calendar days if less than 20% of paid-level tasks have been submitted. Contact us via the Support Chat on the platform or our official Telegram bot with your order details."
                                 : isRu
-                                ? "Поскольку до оплаты доступно бесплатное Demo (уровни 0–1, 53 урока), возврат средств за тарифы Base и Pro возможен в течение 7 календарных дней при условии, что пройдено менее 20% платных заданий. Обращайтесь на docs@itplatform.com."
-                                : "Оскільки до оплати доступне безкоштовне Demo (рівні 0–1, 53 уроки), повернення коштів за тарифи Base та Pro можливе протягом 7 календарних днів за умови, що пройдено менше 20% платних завдань. Звертайтеся на docs@itplatform.com."}
+                                ? "Поскольку до оплаты доступно бесплатное Demo (уровни 0–1, 53 урока), возврат средств за тарифы Base и Pro возможен в течение 7 календарных дней при условии, что пройдено менее 20% платных заданий. Обращайтесь через чат поддержки на сайте или официальный Telegram-бот."
+                                : "Оскільки до оплати доступне безкоштовне Demo (рівні 0–1, 53 уроки), повернення коштів за тарифи Base та Pro можливе протягом 7 календарних днів за умови, що пройдено менше 20% платних завдань. Звертайтеся через чат підтримки на сайті або офіційний Telegram-бот."}
                         </p>
                     </section>
 
                     <section className="space-y-2">
-                        <h2 className="text-base font-bold text-white">2. Mentor Review SLA</h2>
+                        <h2 className="text-base font-bold text-white">
+                            {isEn ? "2. Mentor Review SLA" : isRu ? "2. Сроки проверки ментором (SLA)" : "2. Терміни перевірки ментором (SLA)"}
+                        </h2>
                         <p>
                             {isEn
                                 ? "Code submissions on Base and Pro plans are reviewed by practicing Senior QA mentors within 24–48 business hours. B2B Team plans include priority review within 12 hours."
@@ -50,7 +56,9 @@ export default async function PoliciesPage() {
                     </section>
 
                     <section className="space-y-2">
-                        <h2 className="text-base font-bold text-white">3. Acceptable Use</h2>
+                        <h2 className="text-base font-bold text-white">
+                            {isEn ? "3. Acceptable Use" : isRu ? "3. Правила использования" : "3. Правила використання"}
+                        </h2>
                         <p>
                             {isEn
                                 ? "Automated scraping, attempting to bypass sandbox restrictions, or abusing test runner infrastructure is strictly prohibited and results in account suspension."

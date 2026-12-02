@@ -77,20 +77,20 @@ export default function Curriculum() {
             color: "text-purple-400",
             topics: locale === "en"
                 ? [
-                    "StorageState auth reuse across parallel workers (0ms login)",
+                    "StorageState auth reuse across parallel workers (no UI login)",
                     "page.route() mocking, 429/500 error recovery & HAR replay",
                     "Handling Shadow DOM, iframes, file uploads & WebSockets",
                     "Real Jira commercial sprints with Pull Request mentor review",
                 ]
                 : locale === "ru"
                 ? [
-                    "StorageState авторизация для параллельных воркеров (0ms логин)",
+                    "StorageState авторизация для параллельных воркеров (без UI-логина)",
                     "Мокирование page.route(), эмуляция 429/500 и HAR replay",
                     "Работа с Shadow DOM, iframes, загрузкой файлов и WebSockets",
                     "Реальные спринты в Jira и ревью Pull Request ментором",
                 ]
                 : [
-                    "StorageState авторизація для паралельних воркерів (0ms логін)",
+                    "StorageState авторизація для паралельних воркерів (без UI-логіну)",
                     "Мокування page.route(), емуляція 429/500 та HAR replay",
                     "Робота з Shadow DOM, iframes, завантаженням файлів і WebSockets",
                     "Реальні спринти в Jira та рев'ю Pull Request ментором",

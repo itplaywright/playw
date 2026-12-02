@@ -25,10 +25,14 @@ export default async function TermsPage() {
                 </div>
 
                 <div className="rounded-3xl border border-white/10 bg-[#0B1120] p-6 sm:p-8 space-y-6 text-sm leading-relaxed text-slate-300">
-                    <p className="text-xs text-slate-500">Last updated: December 2026</p>
+                    <p className="text-xs text-slate-500">
+                        {isEn ? "Last updated: December 2026" : isRu ? "Последнее обновление: Декабрь 2026" : "Останнє оновлення: Грудень 2026"}
+                    </p>
 
                     <section className="space-y-2">
-                        <h2 className="text-base font-bold text-white">1. Platform Access & Accounts</h2>
+                        <h2 className="text-base font-bold text-white">
+                            {isEn ? "1. Platform Access & Accounts" : isRu ? "1. Доступ и аккаунты" : "1. Доступ до платформи та акаунти"}
+                        </h2>
                         <p>
                             {isEn
                                 ? "Individual plans (Demo, Base, Pro) grant access strictly to a single user account. Account sharing across multiple individuals is prohibited. Team usage requires a B2B Team License."
@@ -39,7 +43,9 @@ export default async function TermsPage() {
                     </section>
 
                     <section className="space-y-2">
-                        <h2 className="text-base font-bold text-white">2. Intellectual Property</h2>
+                        <h2 className="text-base font-bold text-white">
+                            {isEn ? "2. Intellectual Property" : isRu ? "2. Интеллектуальная собственность" : "2. Інтелектуальна власність"}
+                        </h2>
                         <p>
                             {isEn
                                 ? "All curriculum materials, tasks, Jira project specifications, and interactive challenges are the intellectual property of Playwright Platform. Code you write in your solutions remains yours and may be used in your personal GitHub portfolio."
@@ -50,7 +56,9 @@ export default async function TermsPage() {
                     </section>
 
                     <section className="space-y-2">
-                        <h2 className="text-base font-bold text-white">3. Subscriptions & Cancellation</h2>
+                        <h2 className="text-base font-bold text-white">
+                            {isEn ? "3. Subscriptions & Cancellation" : isRu ? "3. Подписки и отмена" : "3. Підписки та скасування"}
+                        </h2>
                         <p>
                             {isEn
                                 ? "Pro subscriptions renew monthly and can be cancelled anytime from your personal cabinet. Access remains active until the end of the paid billing period."

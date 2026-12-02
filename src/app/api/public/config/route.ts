@@ -28,7 +28,7 @@ export async function GET() {
             footer_desc_uk: settingsMap.footer_desc_uk ?? "",
             footer_desc_en: settingsMap.footer_desc_en ?? "",
             footer_desc_ru: settingsMap.footer_desc_ru ?? "",
-            footer_email: settingsMap.footer_email ?? "docs@itplatform.com",
+            footer_email: settingsMap.footer_email ?? "",
             footer_telegram: settingsMap.footer_telegram ?? "https://t.me/playwrightfortestbot",
             footer_github: settingsMap.footer_github ?? "",
             footer_twitter: settingsMap.footer_twitter ?? "",

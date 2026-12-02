@@ -13,13 +13,14 @@ export default function PricingPreview() {
             name: "Demo",
             price: locale === "en" ? "Free" : locale === "ru" ? "Бесплатно" : "Безкоштовно",
             period: locale === "en" ? "forever" : locale === "ru" ? "навсегда" : "назавжди",
+            why: locale === "en" ? "Test the browser IDE before paying" : locale === "ru" ? "Протестируйте IDE до оплаты" : "Протестуйте IDE до оплати",
             icon: Terminal,
             border: "border-white/10",
             features: locale === "en"
-                ? ["Levels 0–1 (53 lessons)", "Jira board preview", "Demo interview (2 questions)"]
+                ? ["Levels 0–1 (53 lessons)", "Jira board preview (read-only)", "Demo interview (2 questions)"]
                 : locale === "ru"
-                ? ["Уровни 0–1 (53 урока)", "Просмотр Jira-доски", "Демо-интервью (2 вопроса)"]
-                : ["Рівні 0–1 (53 уроки)", "Перегляд Jira-дошки", "Демо-співбесіда (2 питання)"],
+                ? ["Уровни 0–1 (53 урока)", "Просмотр Jira-доски (без сдачи)", "Демо-интервью (2 вопроса)"]
+                : ["Рівні 0–1 (53 уроки)", "Перегляд Jira-дошки (без здачі)", "Демо-співбесіда (2 питання)"],
             cta: locale === "en" ? "Start Free" : locale === "ru" ? "Начать бесплатно" : "Почати безкоштовно",
             href: "/register",
             highlight: false,
@@ -28,47 +29,50 @@ export default function PricingPreview() {
             id: "base",
             name: locale === "en" ? "Base Course" : "Курс Base",
             price: "6 000 ₴",
-            period: locale === "en" ? "one-time (1 user)" : locale === "ru" ? "разово (1 чел.)" : "разово (1 особа)",
+            period: locale === "en" ? "one-time • lifetime (1 user)" : locale === "ru" ? "разово • навсегда (1 чел.)" : "разово • назавжди (1 особа)",
+            why: locale === "en" ? "Pays off from month 4 • No recurring bills" : locale === "ru" ? "Окупается с 4-го месяца • Без подписок" : "Окупається з 4-го місяця • Без підписок",
             icon: Shield,
-            border: "border-blue-500/30",
+            border: "border-blue-500/40",
             features: locale === "en"
-                ? ["All 10 levels (150+ tasks)", "Jira sprints + Mentor review", "Interview simulator + Certificate"]
+                ? ["Lifetime access to all 10 levels (150+ tasks)", "Jira sprints + Mentor PR review (up to 30 PRs)", "Interview simulator + Verified Certificate"]
                 : locale === "ru"
-                ? ["Все 10 уровней (150+ задач)", "Jira + ревью ментором", "Симулятор интервью + сертификат"]
-                : ["Усі 10 рівнів (150+ задач)", "Jira + рев'ю ментором", "Співбесіда + сертифікат"],
-            cta: locale === "en" ? "Choose Base" : locale === "ru" ? "Выбрать Base" : "Обрати Base",
-            href: "/pricing",
+                ? ["Пожизненный доступ ко всем 10 уровням", "Jira-спринты + ревью ментором (до 30 PR)", "Симулятор интервью + Сертификат"]
+                : ["Довічний доступ до всіх 10 рівнів", "Jira-спринти + рев'ю ментором (до 30 PR)", "Симулятор співбесіди + Сертифікат"],
+            cta: locale === "en" ? "Buy Base (Lifetime)" : locale === "ru" ? "Купить Base (Навсегда)" : "Купити Base (Назавжди)",
+            href: "/checkout?productId=2",
             highlight: false,
         },
         {
             id: "pro",
             name: locale === "en" ? "Pro Subscription" : locale === "ru" ? "Подписка Pro" : "Підписка Pro",
             price: "2 000 ₴",
-            period: locale === "en" ? "/ month" : locale === "ru" ? "/ месяц" : "/ місяць",
+            period: locale === "en" ? "/ month • cancel anytime" : locale === "ru" ? "/ месяц • отмена в 1 клик" : "/ місяць • скасування в 1 клік",
+            why: locale === "en" ? "Best for 1–2 month intensive prep" : locale === "ru" ? "Выгодно для интенсива на 1–2 месяца" : "Вигідно для інтенсиву на 1–2 місяці",
             icon: Crown,
             border: "border-amber-500/50",
             features: locale === "en"
-                ? ["All 10 levels & Jira sprints", "Senior Mentor PR reviews", "Live Coding + Certificate"]
+                ? ["All 10 levels & Jira sprints while active", "Unlimited Mentor PR reviews + TG alerts", "Live Coding + Mock Interview + Certificate"]
                 : locale === "ru"
-                ? ["Все 10 уровней и Jira", "Ревью PR от Senior ментора", "Live Coding + сертификат"]
-                : ["Усі 10 рівнів та Jira", "Рев'ю PR від Senior ментора", "Live Coding + сертифікат"],
-            cta: locale === "en" ? "Choose Pro" : locale === "ru" ? "Выбрать Pro" : "Обрати Pro",
-            href: "/pricing",
+                ? ["Все 10 уровней и Jira на время подписки", "Безлимитное ревью PR + TG уведомления", "Live Coding + Интервью + Сертификат"]
+                : ["Усі 10 рівнів та Jira на час підписки", "Безлімітне рев'ю PR + TG сповіщення", "Live Coding + Співбесіда + Сертифікат"],
+            cta: locale === "en" ? "Subscribe Pro" : locale === "ru" ? "Оформить Pro" : "Оформити Pro",
+            href: "/checkout?productId=3",
             highlight: true,
         },
         {
             id: "b2b",
             name: locale === "en" ? "B2B Team" : locale === "ru" ? "B2B Лицензия" : "B2B Ліцензія",
             price: "20 000 ₴",
-            period: locale === "en" ? "/ month (up to 10)" : locale === "ru" ? "/ мес. (до 10 чел.)" : "/ міс. (до 10 осіб)",
+            period: locale === "en" ? "/ month (up to 10 seats)" : locale === "ru" ? "/ мес. (до 10 мест)" : "/ міс. (до 10 місць)",
+            why: locale === "en" ? "Corporate invoicing & Team Lead analytics" : locale === "ru" ? "Безналичный расчёт и аналитика команды" : "Безготівковий розрахунок та аналітика",
             icon: Users,
             border: "border-purple-500/30",
             features: locale === "en"
-                ? ["Up to 10 QA engineers", "Team Lead analytics", "Priority <12h mentor review"]
+                ? ["Up to 10 QA engineers", "Team Lead progress dashboard", "Priority <12h mentor review SLA"]
                 : locale === "ru"
-                ? ["До 10 QA-инженеров", "Аналитика для тимлида", "Приоритетное ревью <12ч"]
-                : ["До 10 QA-інженерів", "Аналітика для тімліда", "Пріоритетне рев'ю <12 год"],
-            cta: locale === "en" ? "Team Details" : locale === "ru" ? "Для команд" : "Для команд",
+                ? ["До 10 QA-инженеров", "Панель аналитики для тимлида", "Приоритетное ревью <12ч"]
+                : ["До 10 QA-інженерів", "Панель аналітики для тімліда", "Пріоритетне рев'ю <12 год"],
+            cta: locale === "en" ? "For Teams" : locale === "ru" ? "Для команд" : "Для команд",
             href: "/pricing",
             highlight: false,
         },
@@ -76,15 +80,15 @@ export default function PricingPreview() {
 
     const heading = locale === "en" ? "Transparent Plans" : locale === "ru" ? "Прозрачные тарифы" : "Прозорі тарифи"
     const subheading = locale === "en"
-        ? "Start with 53 free lessons in Demo, or unlock full mentorship and Jira projects."
+        ? "Choose monthly flexibility (Pro) for fast 1–2 month prep, or lifetime individual access (Base) with no recurring payments."
         : locale === "ru"
-        ? "Начните с 53 бесплатных уроков в Demo или откройте полное менторство и Jira-проекты."
-        : "Почніть із 53 безкоштовних уроків у Demo або відкрийте повне менторство та Jira-проєкти."
+        ? "Выбирайте гибкую подписку Pro для быстрого интенсива на 1–2 месяца или разовый доступ Base навсегда без ежемесячных списаний."
+        : "Обирайте гнучку підписку Pro для швидкого інтенсиву на 1–2 місяці або разовий доступ Base назавжди без щомісячних списань."
 
     return (
         <section id="pricing-preview" className="py-20 bg-[#020617] border-b border-white/5">
             <div className="container mx-auto px-4 max-w-7xl">
-                <div className="text-center max-w-2xl mx-auto mb-12">
+                <div className="text-center max-w-3xl mx-auto mb-12">
                     <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white tracking-tight mb-3">{heading}</h2>
                     <p className="text-sm sm:text-base text-slate-400">{subheading}</p>
                 </div>
@@ -100,13 +104,16 @@ export default function PricingPreview() {
                                 }`}
                             >
                                 <div>
-                                    <div className="flex items-center justify-between mb-4">
+                                    <div className="flex items-center justify-between mb-3">
                                         <span className="text-base font-black text-white">{p.name}</span>
                                         <Icon className={`w-5 h-5 ${p.highlight ? "text-amber-400" : "text-blue-400"}`} />
                                     </div>
-                                    <div className="mb-5">
+                                    <div className="mb-3">
                                         <div className="text-2xl sm:text-3xl font-black text-white">{p.price}</div>
                                         <div className="text-xs text-slate-400 font-semibold mt-0.5">{p.period}</div>
+                                    </div>
+                                    <div className="mb-5 px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/10 text-[11px] font-bold text-blue-300">
+                                        {p.why}
                                     </div>
                                     <ul className="space-y-2.5 mb-6">
                                         {p.features.map((f, i) => (

@@ -68,8 +68,9 @@ export default function Comparison() {
                                         <td className="p-4 sm:p-6 font-bold text-xs sm:text-base text-white">{item.feature}</td>
                                         <td className="p-4 sm:p-6 text-center text-xs sm:text-sm text-slate-400">
                                             {typeof item.usual === "boolean" ? (
-                                                <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-red-500/15 border border-red-500/30 text-red-400">
-                                                    <X className="h-4 w-4" strokeWidth={2.5} />
+                                                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-500/15 border border-red-500/30 text-red-300 font-bold text-xs">
+                                                    <X className="h-3.5 w-3.5" strokeWidth={2.5} />
+                                                    <span>{locale === "en" ? "No" : locale === "ru" ? "Нет" : "Ні"}</span>
                                                 </span>
                                             ) : (
                                                 item.usual
@@ -77,8 +78,9 @@ export default function Comparison() {
                                         </td>
                                         <td className="p-4 sm:p-6 text-center font-bold text-xs sm:text-sm text-emerald-300">
                                             {typeof item.ours === "boolean" ? (
-                                                <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300">
-                                                    <Check className="h-4 w-4" strokeWidth={2.75} />
+                                                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-bold text-xs">
+                                                    <Check className="h-3.5 w-3.5" strokeWidth={2.75} />
+                                                    <span>{locale === "en" ? "Yes" : locale === "ru" ? "Есть" : "Є"}</span>
                                                 </span>
                                             ) : (
                                                 <span className="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 inline-block whitespace-nowrap">

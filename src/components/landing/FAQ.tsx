@@ -7,7 +7,7 @@ import { useTranslations } from "next-intl"
 
 export default function FAQ() {
     const t = useTranslations("FAQ")
-    const [openIdx, setOpenIdx] = useState<number | null>(null)
+    const [openIdx, setOpenIdx] = useState<number | null>(0)
 
     const faqs = [
         { q: t("q1"), a: t("a1") },

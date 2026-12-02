@@ -13,7 +13,7 @@ export default function LanguagesBlocks() {
         {
             id: "typescript",
             name: "TypeScript",
-            tag: locale === "en" ? "80%+ of market" : locale === "ru" ? "80%+ рынка" : "80%+ ринку",
+            tag: locale === "en" ? "Primary Stack" : locale === "ru" ? "Основной стек" : "Основний стек",
             icon: <Terminal className="w-7 h-7" />,
             gradient: "from-blue-500 to-cyan-500",
             border: "border-blue-500/25 hover:border-blue-400/60",

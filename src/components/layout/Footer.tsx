@@ -132,17 +132,13 @@ export default async function Footer() {
                                     <Twitter className="w-5 h-5" />
                                 </a>
                             )}
-                            {telegram && (
-                                <a
-                                    href={telegram}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="w-10 h-10 rounded-xl bg-blue-500/10 hover:bg-blue-500/20 flex items-center justify-center text-blue-400 hover:text-blue-300 transition-all border border-blue-500/25"
-                                    aria-label="Telegram"
-                                >
-                                    <MessageSquare className="w-5 h-5" />
-                                </a>
-                            )}
+                            <Link
+                                href="/register"
+                                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-500/10 hover:bg-blue-500/20 text-blue-300 hover:text-white text-xs font-bold transition-all border border-blue-500/25"
+                            >
+                                <span>{locale === "en" ? "Join QA Community" : locale === "ru" ? "Присоединиться к QA" : "Приєднатися до QA"}</span>
+                                <ArrowUpRight className="w-3.5 h-3.5" />
+                            </Link>
                         </div>
                     </div>
                 </div>
@@ -152,10 +148,10 @@ export default async function Footer() {
                     <div className="text-slate-500 text-[11px] font-bold uppercase tracking-widest">
                         &copy; {currentYear} {platformName}. {t("rights")}
                     </div>
-                    <div className="flex flex-wrap justify-center gap-6 text-[11px] text-slate-500 uppercase tracking-widest font-bold">
-                        <Link href="/pricing" className="hover:text-white transition-colors">POLICIES</Link>
-                        <Link href="/pricing" className="hover:text-white transition-colors">TERMS</Link>
-                        <Link href="/pricing" className="hover:text-white transition-colors">PRIVACY</Link>
+                    <div className="flex flex-wrap justify-center gap-6 text-[11px] text-slate-400 uppercase tracking-widest font-bold">
+                        <Link href="/legal/policies" className="hover:text-white transition-colors">POLICIES</Link>
+                        <Link href="/legal/terms" className="hover:text-white transition-colors">TERMS</Link>
+                        <Link href="/legal/privacy" className="hover:text-white transition-colors">PRIVACY</Link>
                     </div>
                 </div>
             </div>

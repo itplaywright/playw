@@ -105,7 +105,7 @@
     "subtitle": "A few arguments below",
     "feature1_title": "Fast cross-browser",
     "feature1_desc": "Playwright has a unified cross-browser interface using native protocols.",
-    "feature2_title": "No flaky tests",
+    "feature2_title": "Far fewer flaky tests",
     "feature2_desc": "Auto-waiting that virtually eliminates flaky tests and unnecessary sleeps.",
     "feature3_title": "TypeScript = must-have",
     "feature3_desc": "Type safety helps during development and in interviews."

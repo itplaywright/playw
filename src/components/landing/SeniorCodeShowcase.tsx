@@ -14,12 +14,12 @@ export default function SeniorCodeShowcase() {
         {
             id: "auth",
             icon: KeyRound,
-            title: locale === "en" ? "0ms Auth via StorageState" : locale === "ru" ? "0ms Авторизация (StorageState)" : "0ms Авторизація (StorageState)",
+            title: locale === "en" ? "API Auth + StorageState Reuse" : locale === "ru" ? "API Авторизация (StorageState)" : "API Авторизація (StorageState)",
             subtitle: locale === "en"
-                ? "Authenticate once via API project dependency and inject cookies/localStorage across all parallel workers."
+                ? "Authenticate once via API setup project and reuse auth cookies across parallel workers without UI login."
                 : locale === "ru"
-                ? "Авторизуйся 1 раз через API setup-проект и переиспользуй сессию во всех параллельных воркерах."
-                : "Авторизуйся 1 раз через API setup-проєкт і перевикористовуй сесію в усіх паралельних воркерах.",
+                ? "Авторизуйся 1 раз через API setup-проект и переиспользуй cookies сессии во всех параллельных воркерах без UI-логина."
+                : "Авторизуйся 1 раз через API setup-проєкт і перевикористовуй cookies сесії в усіх паралельних воркерах без UI-логіну.",
             file: "auth.setup.ts",
             checks: [
                 locale === "en" ? "Zero UI login overhead per test" : locale === "ru" ? "Никакого UI-логина в каждом тесте" : "Жодного UI-логіну перед кожним тестом",
@@ -30,7 +30,7 @@ export default function SeniorCodeShowcase() {
 
 const authFile = 'playwright/.auth/student.json';
 
-setup('authenticate via API & persist storageState', async ({ request }) => {
+setup('authenticate via API & persist auth cookies', async ({ request }) => {
   const response = await request.post('/api/auth/callback/credentials', {
     form: {
       email: process.env.TEST_USER_EMAIL!,
@@ -40,7 +40,7 @@ setup('authenticate via API & persist storageState', async ({ request }) => {
 
   expect(response.ok()).toBeTruthy();
 
-  // Save cookies + localStorage + IndexedDB for all dependent projects
+  // Persist auth cookies from APIRequestContext (use context.storageState() for localStorage)
   await request.storageState({ path: authFile });
 });`,
         },

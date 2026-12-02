@@ -54,32 +54,34 @@ export default function Comparison() {
                     </h2>
 
                     <div className="overflow-x-auto rounded-3xl border border-white/10 bg-[#0B1120]/90 shadow-2xl">
-                        <table className="w-full text-left border-collapse">
+                        <table className="w-full min-w-[520px] text-left border-collapse">
                             <thead>
                                 <tr className="bg-white/[0.03] border-b border-white/10">
-                                    <th className="p-3.5 sm:p-6 text-xs sm:text-sm font-black uppercase tracking-wider text-slate-300">{colFeature}</th>
-                                    <th className="p-3.5 sm:p-6 text-xs sm:text-sm font-bold text-slate-400 text-center">{colUsual}</th>
-                                    <th className="p-3.5 sm:p-6 text-xs sm:text-base font-black text-blue-400 text-center">{colOurs}</th>
+                                    <th className="p-4 sm:p-6 text-xs sm:text-sm font-black uppercase tracking-wider text-slate-300">{colFeature}</th>
+                                    <th className="p-4 sm:p-6 text-xs sm:text-sm font-bold text-slate-400 text-center whitespace-nowrap">{colUsual}</th>
+                                    <th className="p-4 sm:p-6 text-xs sm:text-base font-black text-blue-400 text-center whitespace-nowrap">{colOurs}</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-white/10">
                                 {rows.map((item, idx) => (
                                     <tr key={idx} className="hover:bg-white/[0.02] transition-colors">
-                                        <td className="p-3.5 sm:p-6 font-bold text-xs sm:text-base text-white">{item.feature}</td>
-                                        <td className="p-3.5 sm:p-6 text-center text-xs sm:text-sm text-slate-400">
+                                        <td className="p-4 sm:p-6 font-bold text-xs sm:text-base text-white">{item.feature}</td>
+                                        <td className="p-4 sm:p-6 text-center text-xs sm:text-sm text-slate-400">
                                             {typeof item.usual === "boolean" ? (
-                                                <X className="h-5 w-5 text-red-500 mx-auto" />
+                                                <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-red-500/15 border border-red-500/30 text-red-400">
+                                                    <X className="h-4 w-4" strokeWidth={2.5} />
+                                                </span>
                                             ) : (
                                                 item.usual
                                             )}
                                         </td>
-                                        <td className="p-5 sm:p-6 text-center font-bold text-xs sm:text-sm text-emerald-300">
+                                        <td className="p-4 sm:p-6 text-center font-bold text-xs sm:text-sm text-emerald-300">
                                             {typeof item.ours === "boolean" ? (
-                                                <div className="h-8 w-8 rounded-full bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center mx-auto">
-                                                    <Check className="h-4 w-4 text-emerald-400" />
-                                                </div>
+                                                <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300">
+                                                    <Check className="h-4 w-4" strokeWidth={2.75} />
+                                                </span>
                                             ) : (
-                                                <span className="px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 inline-block">
+                                                <span className="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 inline-block whitespace-nowrap">
                                                     {item.ours}
                                                 </span>
                                             )}

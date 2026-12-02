@@ -105,7 +105,7 @@
     "subtitle": "Кілька аргументів нижче",
     "feature1_title": "Швидкий кросбраузер",
     "feature1_desc": "Playwright має єдиний кросбраузерний інтерфейс, використовуючи native протоколи.",
-    "feature2_title": "Без flaky тестів",
+    "feature2_title": "Значно менше flaky тестів",
     "feature2_desc": "Автоочікування, що практично виключає 'flaky' тести та зайвий sleep.",
     "feature3_title": "TypeScript = must-have",
     "feature3_desc": "Типова безпека допомагає при розробці та на співбесідах."

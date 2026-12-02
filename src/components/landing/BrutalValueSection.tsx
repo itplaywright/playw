@@ -93,16 +93,16 @@ export default function BrutalValueSection() {
         ]
 
     const heading = locale === "en"
-        ? "Why 85% of QA Engineers Fail AQA Interviews — And How We Fix It"
+        ? "Why Strong Manual QAs Struggle on Automation Interviews — And How We Fix It"
         : locale === "ru"
-        ? "Почему 85% QA проваливают собеседование на AQA — и как мы это ломаем"
-        : "Чому 85% QA провалюють співбесіду на AQA — і як ми це ламаємо"
+        ? "Почему даже сильные Manual QA сыплются на тех. собеседовании — и как это исправить"
+        : "Чому навіть сильні Manual QA сипляться на тех. співбесіді — і як це виправити"
 
     const ctaText = locale === "en"
-        ? "Create Free Account & Try Demo"
+        ? "Explore Interactive Demo"
         : locale === "ru"
-        ? "Создать аккаунт и попробовать бесплатно"
-        : "Зареєструватися та спробувати безкоштовно"
+        ? "Открыть интерактивное Demo"
+        : "Відкрити інтерактивне Demo"
 
     return (
         <section className="py-16 lg:py-24 bg-[#020617] border-y border-white/10 relative overflow-hidden">

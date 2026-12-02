@@ -192,18 +192,6 @@ export default function Curriculum() {
                         </motion.div>
                     ))}
                 </div>
-
-                <div className="flex justify-center">
-                    <Link
-                        href="/register"
-                        className="group inline-flex items-center gap-2 px-8 py-4 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-black text-sm sm:text-base shadow-lg shadow-blue-600/25 transition-all hover:scale-[1.02] active:scale-95"
-                    >
-                        <span>
-                            {locale === "en" ? "Start Levels 0–1 Free Now" : locale === "ru" ? "Начать уровни 0–1 бесплатно" : "Почати рівні 0–1 безкоштовно"}
-                        </span>
-                        <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
-                    </Link>
-                </div>
             </div>
         </section>
     )

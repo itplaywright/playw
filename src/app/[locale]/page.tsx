@@ -7,6 +7,7 @@ import ReactMarkdown from "react-markdown"
 
 import Hero from "@/components/landing/Hero"
 import BrutalValueSection from "@/components/landing/BrutalValueSection"
+import SeniorCodeShowcase from "@/components/landing/SeniorCodeShowcase"
 import LanguagesBlocks from "@/components/landing/LanguagesBlocks"
 import TargetAudience from "@/components/landing/TargetAudience"
 import HowItWorks from "@/components/landing/HowItWorks"
@@ -47,6 +48,7 @@ export default async function Home(props: { params: Promise<{ locale: string }> 
     <main className="min-h-screen bg-[#020617] text-white selection:bg-blue-500/30 overflow-x-hidden">
       <Hero />
       <BrutalValueSection />
+      <SeniorCodeShowcase />
       {isVisible("landing_languages") && <LanguagesBlocks />}
       {isVisible("landing_audience") && <TargetAudience />}
       {isVisible("landing_how_it_works") && <HowItWorks />}

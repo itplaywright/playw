@@ -248,7 +248,13 @@ export default function Hero() {
                                         </div>
                                         <div className="min-w-0">
                                             <p className="text-xs font-black text-white truncate">Senior Mentor PR Review: Approved ✓</p>
-                                            <p className="text-[11px] text-slate-300 truncate">«Чистий DI через fixture, детермінований API seed + retry route»</p>
+                                            <p className="text-[11px] text-slate-300 truncate">
+                                                {locale === "en"
+                                                    ? "“Clean DI via fixture, deterministic API seed + retry route”"
+                                                    : locale === "ru"
+                                                    ? "«Чистый DI через fixture, детерминированный API seed + retry route»"
+                                                    : "«Чистий DI через fixture, детермінований API seed + retry route»"}
+                                            </p>
                                         </div>
                                     </div>
                                     <span className="px-2 py-1 rounded-lg bg-emerald-500 text-slate-950 text-[10px] font-black uppercase shrink-0">

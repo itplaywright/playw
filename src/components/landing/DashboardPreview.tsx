@@ -110,7 +110,13 @@ export default function DashboardPreview() {
                                     <span className="text-[10px] font-black uppercase tracking-wider text-emerald-400 block mb-1">
                                         💬 Senior QA Mentor Feedback
                                     </span>
-                                    «Відмінна ізоляція воркерів через <code className="text-emerald-300">workerStorageState</code> і коректний cleanup у <code className="text-emerald-300">finally</code>. Зарaховано в портфоліо!»
+                                    {locale === "en" ? (
+                                        <>“Great worker isolation via <code className="text-emerald-300">workerStorageState</code> and clean teardown cleanup. Added to portfolio!”</>
+                                    ) : locale === "ru" ? (
+                                        <>«Отличная изоляция воркеров через <code className="text-emerald-300">workerStorageState</code> и корректный cleanup. Зачтено в портфолио!»</>
+                                    ) : (
+                                        <>«Відмінна ізоляція воркерів через <code className="text-emerald-300">workerStorageState</code> і коректний cleanup у <code className="text-emerald-300">finally</code>. Зараховано в портфоліо!»</>
+                                    )}
                                 </div>
                             </div>
                         </div>

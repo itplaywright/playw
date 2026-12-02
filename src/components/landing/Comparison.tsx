@@ -57,16 +57,16 @@ export default function Comparison() {
                         <table className="w-full text-left border-collapse">
                             <thead>
                                 <tr className="bg-white/[0.03] border-b border-white/10">
-                                    <th className="p-5 sm:p-6 text-sm font-black uppercase tracking-wider text-slate-300">{colFeature}</th>
-                                    <th className="p-5 sm:p-6 text-sm font-bold text-slate-400 text-center">{colUsual}</th>
-                                    <th className="p-5 sm:p-6 text-base font-black text-blue-400 text-center">{colOurs}</th>
+                                    <th className="p-3.5 sm:p-6 text-xs sm:text-sm font-black uppercase tracking-wider text-slate-300">{colFeature}</th>
+                                    <th className="p-3.5 sm:p-6 text-xs sm:text-sm font-bold text-slate-400 text-center">{colUsual}</th>
+                                    <th className="p-3.5 sm:p-6 text-xs sm:text-base font-black text-blue-400 text-center">{colOurs}</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-white/10">
                                 {rows.map((item, idx) => (
                                     <tr key={idx} className="hover:bg-white/[0.02] transition-colors">
-                                        <td className="p-5 sm:p-6 font-bold text-sm sm:text-base text-white">{item.feature}</td>
-                                        <td className="p-5 sm:p-6 text-center text-xs sm:text-sm text-slate-400">
+                                        <td className="p-3.5 sm:p-6 font-bold text-xs sm:text-base text-white">{item.feature}</td>
+                                        <td className="p-3.5 sm:p-6 text-center text-xs sm:text-sm text-slate-400">
                                             {typeof item.usual === "boolean" ? (
                                                 <X className="h-5 w-5 text-red-500 mx-auto" />
                                             ) : (

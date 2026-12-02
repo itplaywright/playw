@@ -17,7 +17,6 @@ import WhyPlaywright from "@/components/landing/WhyPlaywright"
 import Comparison from "@/components/landing/Comparison"
 import FAQ from "@/components/landing/FAQ"
 import CallToAction from "@/components/landing/CallToAction"
-import Footer from "@/components/landing/Footer"
 import Setup from "@/components/landing/Setup"
 
 export default async function Home(props: { params: Promise<{ locale: string }> }) {
@@ -71,7 +70,6 @@ export default async function Home(props: { params: Promise<{ locale: string }> 
 
       {isVisible("landing_cta") && <CallToAction />}
       {isVisible("landing_faq") && <FAQ />}
-      <Footer />
     </main>
   )
 }

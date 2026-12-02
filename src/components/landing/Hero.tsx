@@ -131,7 +131,7 @@ export default function Hero() {
                         initial={{ opacity: 0, scale: 0.94, y: 20 }}
                         animate={{ opacity: 1, scale: 1, y: 0 }}
                         transition={{ duration: 0.7, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
-                        className="flex-1 w-full max-w-xl lg:max-w-none relative"
+                        className="flex-1 w-full min-w-0 max-w-xl lg:max-w-none relative"
                     >
                         <div className="relative rounded-3xl border border-white/15 bg-[#0B1120]/90 backdrop-blur-2xl shadow-2xl shadow-blue-950/50 overflow-hidden">
                             {/* Top IDE Bar */}

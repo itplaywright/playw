@@ -45,7 +45,7 @@ export default function CallToAction() {
                     whileInView={{ opacity: 1, y: 0, scale: 1 }}
                     viewport={{ once: true }}
                     transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-                    className="rounded-[2.5rem] border border-blue-500/30 bg-gradient-to-br from-[#0B1120] via-[#0F172A] to-[#0B1120] p-10 md:p-16 shadow-2xl shadow-blue-950/50 relative overflow-hidden"
+                    className="rounded-[2rem] sm:rounded-[2.5rem] border border-blue-500/30 bg-gradient-to-br from-[#0B1120] via-[#0F172A] to-[#0B1120] p-6 sm:p-10 md:p-16 shadow-2xl shadow-blue-950/50 relative overflow-hidden"
                 >
                     <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-blue-500 to-transparent opacity-60" />
 

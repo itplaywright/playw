@@ -44,7 +44,7 @@ export default async function Home(props: { params: Promise<{ locale: string }> 
       .orderBy(asc(customBlocks.order))
 
   return (
-    <main className="min-h-screen bg-zinc-950 text-white selection:bg-blue-500/30">
+    <main className="min-h-screen bg-[#020617] text-white selection:bg-blue-500/30 overflow-x-hidden">
       <Hero />
       <BrutalValueSection />
       {isVisible("landing_languages") && <LanguagesBlocks />}

@@ -62,9 +62,9 @@ export default function Curriculum() {
                             whileInView={{ opacity: 1, y: 0 }}
                             viewport={{ once: true }}
                             transition={{ delay: idx * 0.08 }}
-                            className={`bg-[#0B1120]/90 border ${module.border} rounded-3xl p-8 hover:border-blue-500/40 transition-all duration-300 shadow-xl`}
+                            className={`bg-[#0B1120]/90 border ${module.border} rounded-3xl p-6 sm:p-8 hover:border-blue-500/40 transition-all duration-300 shadow-xl min-w-0`}
                         >
-                            <div className="flex items-center justify-between gap-4 mb-6">
+                            <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
                                 <div className="flex items-center gap-4">
                                     <div className={`h-12 w-12 rounded-2xl bg-white/5 border border-white/10 ${module.color} flex items-center justify-center`}>
                                         <module.icon className="h-6 w-6" />

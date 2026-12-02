@@ -12,10 +12,10 @@ export default function DashboardPreview() {
             <div className="container mx-auto px-4 max-w-6xl">
                 <div className="flex flex-col lg:flex-row items-center gap-12">
                     <motion.div
-                        initial={{ opacity: 0, x: -30 }}
-                        whileInView={{ opacity: 1, x: 0 }}
+                        initial={{ opacity: 0, y: 20 }}
+                        whileInView={{ opacity: 1, y: 0 }}
                         viewport={{ once: true }}
-                        className="lg:w-1/2"
+                        className="lg:w-1/2 w-full"
                     >
                         <div className="inline-flex items-center rounded-full border border-blue-500/30 bg-blue-500/10 px-3 py-1 text-xs font-black uppercase tracking-wider text-blue-400 mb-5">
                             <BarChart3 className="mr-2 h-3.5 w-3.5" />
@@ -54,8 +54,8 @@ export default function DashboardPreview() {
                     </motion.div>
 
                     <motion.div
-                        initial={{ opacity: 0, x: 30 }}
-                        whileInView={{ opacity: 1, x: 0 }}
+                        initial={{ opacity: 0, y: 20 }}
+                        whileInView={{ opacity: 1, y: 0 }}
                         viewport={{ once: true }}
                         className="lg:w-1/2 w-full"
                     >

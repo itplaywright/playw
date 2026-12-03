@@ -13,20 +13,20 @@ export default function BrutalValueSection() {
             { value: "150+", label: "Practical automation tasks" },
             { value: "53", label: "Free lessons in Demo (Levels 0–1)" },
             { value: "3", label: "Stacks: TypeScript, Python, C#" },
-            { value: "PR", label: "Manual Senior QA code review" },
+            { value: "30 PR", label: "Mentor review in Base (∞ in Pro)" },
         ]
         : locale === "ru"
         ? [
             { value: "150+", label: "Практических задач автоматизации" },
             { value: "53", label: "Бесплатных урока в Demo (Уровни 0–1)" },
             { value: "3", label: "Стека: TypeScript, Python, C#" },
-            { value: "PR", label: "Ручное ревью ключевых задач" },
+            { value: "30 PR", label: "Ревью ментором в Base (∞ в Pro)" },
         ]
         : [
             { value: "150+", label: "Практичних завдань автоматизації" },
             { value: "53", label: "Безкоштовні уроки в Demo (Рівні 0–1)" },
             { value: "3", label: "Стеки: TypeScript, Python, C#" },
-            { value: "PR", label: "Ручне рев'ю ключових задач" },
+            { value: "30 PR", label: "Рев'ю ментором у Base (∞ у Pro)" },
         ]
 
     const pains = locale === "en"

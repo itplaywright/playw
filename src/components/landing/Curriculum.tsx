@@ -26,13 +26,13 @@ export default function Curriculum() {
                 ]
                 : locale === "ru"
                 ? [
-                    "Строгий TypeScript, async/await, Generics и интерфейсы",
+                    "Типизация, async/await, интерфейсы / дженерики (TS), аналоги в Python и C#",
                     "Надёжные user-facing локаторы (getByRole, getByTestId, filter)",
                     "Web-first auto-retrying assertions и soft assertions",
                     "Работа без waitForTimeout() и отладка через Trace Viewer",
                 ]
                 : [
-                    "Строгий TypeScript, async/await, Generics та інтерфейси",
+                    "Типізація, async/await, інтерфейси / дженерики (TS), аналоги в Python та C#",
                     "Надійні user-facing локатори (getByRole, getByTestId, filter)",
                     "Web-first auto-retrying assertions та soft assertions",
                     "Робота без waitForTimeout() та відладка через Trace Viewer",
@@ -80,20 +80,20 @@ export default function Curriculum() {
                     "StorageState auth reuse across parallel workers (no UI login)",
                     "page.route() mocking, 429/500 error recovery & HAR replay",
                     "Handling Shadow DOM, iframes, file uploads & WebSockets",
-                    "Real Jira commercial sprints with Pull Request mentor review",
+                    "Realistic Jira sprints with Pull Request mentor review",
                 ]
                 : locale === "ru"
                 ? [
                     "StorageState авторизация для параллельных воркеров (без UI-логина)",
                     "Мокирование page.route(), эмуляция 429/500 и HAR replay",
                     "Работа с Shadow DOM, iframes, загрузкой файлов и WebSockets",
-                    "Реальные спринты в Jira и ревью Pull Request ментором",
+                    "Реалистичные спринты в Jira и ревью Pull Request ментором",
                 ]
                 : [
                     "StorageState авторизація для паралельних воркерів (без UI-логіну)",
                     "Мокування page.route(), емуляція 429/500 та HAR replay",
                     "Робота з Shadow DOM, iframes, завантаженням файлів і WebSockets",
-                    "Реальні спринти в Jira та рев'ю Pull Request ментором",
+                    "Реалістичні спринти в Jira та рев'ю Pull Request ментором",
                 ],
         },
         {

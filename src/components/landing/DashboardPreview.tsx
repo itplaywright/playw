@@ -8,10 +8,10 @@ export default function DashboardPreview() {
     const locale = useLocale()
 
     const title = locale === "en"
-        ? "Inside the Platform: Jira Sprints + Senior PR Review"
+        ? "Inside the Platform: Realistic Jira + Senior PR Review"
         : locale === "ru"
-        ? "Внутри платформы: реальная Jira + PR ревью ментора"
-        : "Усередині платформи: реальна Jira + PR рев'ю ментора"
+        ? "Внутри платформы: реалистичная Jira + PR ревью ментора"
+        : "Усередині платформи: реалістична Jira + PR рев'ю ментора"
 
     const bullets = locale === "en"
         ? [

@@ -19,7 +19,7 @@ export default function Hero() {
             titleHighlight: "Будуй Senior-архітектуру",
             title2: "на Playwright впевнено.",
             description:
-                "Custom Fixtures, Page/Component Object Model, StorageState-авторизація, перехоплення мережі, API+UI гібриди та CI/CD шардинг. 150+ бойових задач, реальна Jira-дошка та рев'ю коду від практикуючого Senior Automation QA.",
+                "Custom Fixtures, Page/Component Object Model, StorageState-авторизація, перехоплення мережі, API+UI гібриди та CI/CD шардинг. 150+ практичних задач, реалістична Jira-дошка та рев'ю коду від практикуючого Senior Automation QA.",
             primaryCta: "Почати безкоштовне Demo",
             secondaryCta: "Тарифи та програма",
             microCopy: "⚡ Реєстрація за 15 секунд • Картка не потрібна • Миттєвий старт у браузері",
@@ -33,7 +33,7 @@ export default function Hero() {
             titleHighlight: "Build Senior Architecture",
             title2: "in Playwright With Confidence.",
             description:
-                "Custom Fixtures, Page/Component Object Model, StorageState auth reuse, network interception, hybrid API+UI suites, and CI/CD sharding. 150+ engineering challenges, real Jira sprints, and Senior QA code reviews.",
+                "Custom Fixtures, Page/Component Object Model, StorageState auth reuse, network interception, hybrid API+UI suites, and CI/CD sharding. 150+ practical challenges, realistic Jira sprints, and Senior QA code reviews.",
             primaryCta: "Start Free Demo",
             secondaryCta: "View Plans",
             microCopy: "⚡ 15-second signup • No credit card required • Instant browser IDE",
@@ -47,7 +47,7 @@ export default function Hero() {
             titleHighlight: "Строй Senior-архитектуру",
             title2: "на Playwright уверенно.",
             description:
-                "Custom Fixtures, Page/Component Object Model, StorageState-авторизация, перехват сети, API+UI гибриды и CI/CD шардинг. 150+ боевых задач, реальная Jira-доска и ревью кода от практикующего Senior Automation QA.",
+                "Custom Fixtures, Page/Component Object Model, StorageState-авторизация, перехват сети, API+UI гибриды и CI/CD шардинг. 150+ практических задач, реалистичная Jira-дошка и ревью кода от практикующего Senior Automation QA.",
             primaryCta: "Начать бесплатное Demo",
             secondaryCta: "Тарифы и программа",
             microCopy: "⚡ Регистрация за 15 секунд • Карта не нужна • Мгновенный старт в браузере",

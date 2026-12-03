@@ -124,7 +124,7 @@
     "q2": "How is this different from YouTube videos?",
     "a2": "The main difference is practice. You don't just watch — you write code in the browser, get instant verification and feedback.",
     "q3": "What technologies are covered in the course?",
-    "a3": "We focus on Playwright and TypeScript — the most modern stack for test automation.",
+    "a3": "Playwright across three stacks of your choice: TypeScript, Python (pytest), and C# (.NET), plus Page Object Model, API+UI testing, Docker, CI/CD (GitHub Actions), and Jira sprint workflows.",
     "q4": "Will I get a certificate after completion?",
     "a4": "Yes, after completing all practical tasks you will receive a personal certificate of course completion.",
     "q5": "How long does the course take?",

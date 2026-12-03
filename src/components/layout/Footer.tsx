@@ -137,10 +137,10 @@ export default async function Footer() {
                                     href={telegram}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="w-10 h-10 rounded-xl bg-blue-500/10 hover:bg-blue-500/20 flex items-center justify-center text-blue-400 hover:text-blue-300 transition-all border border-blue-500/25"
-                                    aria-label="Telegram"
+                                    className="px-3.5 h-10 rounded-xl bg-blue-500/10 hover:bg-blue-500/20 inline-flex items-center gap-2 text-blue-400 hover:text-blue-300 transition-all border border-blue-500/25 text-xs font-bold"
                                 >
-                                    <MessageSquare className="w-5 h-5" />
+                                    <MessageSquare className="w-4 h-4 shrink-0" />
+                                    <span>{locale === "en" ? "Telegram Community" : locale === "ru" ? "Telegram-сообщество" : "Telegram-спільнота"}</span>
                                 </a>
                             )}
                         </div>

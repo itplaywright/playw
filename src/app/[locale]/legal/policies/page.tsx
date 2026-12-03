@@ -31,14 +31,37 @@ export default async function PoliciesPage() {
 
                     <section className="space-y-2">
                         <h2 className="text-base font-bold text-white">
-                            {isEn ? "1. Refund Policy" : isRu ? "1. Политика возврата средств" : "1. Політика повернення коштів"}
+                            {isEn ? "1. Refund Policy (Base Lifetime & Pro Subscription)" : isRu ? "1. Политика возврата средств (Base и подписка Pro)" : "1. Політика повернення коштів (Base та підписка Pro)"}
                         </h2>
                         <p>
                             {isEn
-                                ? "Because a free Demo (Levels 0–1, 53 lessons, project preview, and demo interview) is available without a credit card before purchase, paid plans (Base, Pro) are eligible for a full refund within 7 calendar days if less than 20% of paid-level tasks have been submitted. Contact us via the Support Chat on the platform or our official Telegram bot with your order details."
+                                ? "Because a free Demo (Levels 0–1, 53 lessons, project preview, and demo interview) is available without a credit card before purchase, paid plans are eligible for a full refund within 7 calendar days of payment if less than 20% of paid-level tasks have been submitted."
                                 : isRu
-                                ? "Поскольку до оплаты доступно бесплатное Demo (уровни 0–1, 53 урока), возврат средств за тарифы Base и Pro возможен в течение 7 календарных дней при условии, что пройдено менее 20% платных заданий. Обращайтесь через чат поддержки на сайте или официальный Telegram-бот."
-                                : "Оскільки до оплати доступне безкоштовне Demo (рівні 0–1, 53 уроки), повернення коштів за тарифи Base та Pro можливе протягом 7 календарних днів за умови, що пройдено менше 20% платних завдань. Звертайтеся через чат підтримки на сайті або офіційний Telegram-бот."}
+                                ? "Поскольку до оплаты доступно бесплатное Demo (уровни 0–1, 53 урока), полный возврат средств за платные тарифы возможен в течение 7 календарных дней с момента оплаты при условии, что отправлено менее 20% платных заданий."
+                                : "Оскільки до оплати доступне безкоштовне Demo (рівні 0–1, 53 уроки), повне повернення коштів за платні тарифи можливе протягом 7 календарних днів з моменту оплати за умови, що надіслано менше 20% платних завдань."}
+                        </p>
+                        <ul className="list-disc pl-5 space-y-1.5 text-slate-300">
+                            <li>
+                                {isEn
+                                    ? "Base (one-time payment, lifetime access): full refund within 7 calendar days if < 20% of paid tasks are submitted. After 7 days or ≥ 20% completion, the payment is non-refundable and access remains active for the operational lifetime of the platform (including up to 30 mentor PR reviews)."
+                                    : isRu
+                                    ? "Base (разовый платёж, пожизненный доступ): возврат в течение 7 календарных дней при прохождении < 20% платных задач. По истечении 7 дней или выполнении ≥ 20% задач средства не возвращаются, а доступ остаётся на весь срок работы платформы (включая до 30 PR-ревью ментором)."
+                                    : "Base (разовий платіж, довічний доступ): повернення протягом 7 календарних днів за умови виконання < 20% платних задач. Після 7 днів або виконання ≥ 20% задач кошти не повертаються, а доступ зберігається на весь термін роботи платформи (включно з лімітом до 30 PR-рев'ю ментором)."}
+                            </li>
+                            <li>
+                                {isEn
+                                    ? "Pro (monthly subscription): you may cancel auto-renewal at any time before the next billing date. A refund for the current billing cycle is available within 7 calendar days of charge if < 20% of paid tasks were submitted during that period; partial refunds for unused days after 7 days are not provided."
+                                    : isRu
+                                    ? "Pro (ежемесячная подписка): отменить автопродление можно в любой момент до следующей даты списания. Возврат за текущий оплаченный месяц возможен в течение 7 календарных дней при прохождении < 20% платных задач; частичный возврат за неиспользованные дни после 7 дней не производится."
+                                    : "Pro (щомісячна підписка): скасувати автопродовження можна в будь-який момент до наступної дати списання. Повернення за поточний оплачений місяць можливе протягом 7 календарних днів за умови виконання < 20% платних задач; часткове повернення за невикористані дні після 7 днів не здійснюється."}
+                            </li>
+                        </ul>
+                        <p>
+                            {isEn
+                                ? "To request a refund, contact us via the Support Chat on the platform or our official Telegram bot with your order details."
+                                : isRu
+                                ? "Для оформления возврата напишите в чат поддержки на платформе или в официальный Telegram-бот, указав детали заказа."
+                                : "Для оформлення повернення напишіть у чат підтримки на платформі або в офіційний Telegram-бот, вказавши деталі замовлення."}
                         </p>
                     </section>
 

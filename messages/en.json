@@ -43,20 +43,20 @@
     "step4_desc": "Documentation, experience and ready solutions in your portfolio"
   },
   "Setup": {
-    "title": "Getting started",
-    "subtitle": "Set up your development environment for local autotest development",
+    "title": "Zero-Setup Start (Plus Local PR Guide)",
+    "subtitle": "All 53 Demo lessons and coding tasks run right in your browser. Local setup is only needed later when submitting Jira projects via GitHub PR.",
     "step": "Step",
-    "step1_title": "Install Node.js",
-    "step1_desc": "Download and install the latest LTS version of Node.js from the official website. This is the runtime for your tests.",
-    "step1_link": "Download Node.js",
-    "step2_title": "Install VS Code",
-    "step2_desc": "The best editor for test development. Has excellent TypeScript and Playwright support.",
+    "step1_title": "Your Stack Runtime (Optional)",
+    "step1_desc": "Pick your stack for local PRs: Node.js LTS (TypeScript), Python 3.11+ (pytest), or .NET 8 SDK (C#).",
+    "step1_link": "Open full setup guide",
+    "step2_title": "VS Code, PyCharm or Rider",
+    "step2_desc": "Modern IDE for writing tests and managing GitHub PRs across TypeScript, Python, and C#.",
     "step2_link": "Download VS Code",
-    "step3_title": "Playwright Extension",
-    "step3_desc": "Install the 'Playwright Test for VS Code' extension from the marketplace. This enables one-click test runs.",
-    "step4_title": "Initialization",
-    "step4_desc": "Run this command in your terminal: npm init playwright@latest. This creates the project structure and installs browsers.",
-    "ready": "Done! Now you can run Playwright tests locally"
+    "step3_title": "Playwright Extension & Git",
+    "step3_desc": "Install the official Playwright extension for one-click test runs and Trace Viewer debugging.",
+    "step4_title": "Project Initialization",
+    "step4_desc": "Initialize your local repository for TypeScript, Python, or C#:",
+    "ready": "No local setup needed for the 53 Demo lessons — run Playwright right in your browser!"
   },
   "Skills": {
     "title": "Skills you will gain"

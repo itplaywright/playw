@@ -10,7 +10,7 @@ export default function Setup() {
     const setupSteps = [
         {
             title: t("step1_title"), desc: t("step1_desc"), icon: Download, color: "text-emerald-400", bg: "bg-emerald-500/10 border-emerald-500/25",
-            link: "https://nodejs.org/", linkText: t("step1_link")
+            link: "/setup", linkText: t("step1_link")
         },
         {
             title: t("step2_title"), desc: t("step2_desc"), icon: Laptop, color: "text-blue-400", bg: "bg-blue-500/10 border-blue-500/25",
@@ -19,7 +19,7 @@ export default function Setup() {
         { title: t("step3_title"), desc: t("step3_desc"), icon: Chrome, color: "text-amber-400", bg: "bg-amber-500/10 border-amber-500/25" },
         {
             title: t("step4_title"), desc: t("step4_desc"), icon: Terminal, color: "text-purple-400", bg: "bg-purple-500/10 border-purple-500/25",
-            code: "npm init playwright@latest"
+            code: "npm init playwright | pip install pytest-playwright | dotnet add package Microsoft.Playwright"
         },
     ]
 
@@ -62,8 +62,8 @@ export default function Setup() {
                             {step.link && (
                                 <a
                                     href={step.link}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
+                                    target={step.link.startsWith("http") ? "_blank" : undefined}
+                                    rel={step.link.startsWith("http") ? "noopener noreferrer" : undefined}
                                     className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-400 hover:text-blue-300 transition-colors"
                                 >
                                     <span>{step.linkText}</span>
@@ -72,9 +72,9 @@ export default function Setup() {
                             )}
 
                             {step.code && (
-                                <div className="bg-[#030712] px-4 py-3 rounded-xl border border-white/10 flex items-center justify-between">
-                                    <code className="text-blue-400 font-mono text-xs sm:text-sm">{step.code}</code>
-                                    <span className="text-[10px] text-slate-500 uppercase font-black">Terminal</span>
+                                <div className="bg-[#030712] px-4 py-3 rounded-xl border border-white/10 flex items-center justify-between gap-3 overflow-x-auto">
+                                    <code className="text-blue-400 font-mono text-xs whitespace-nowrap">{step.code}</code>
+                                    <span className="text-[10px] text-slate-500 uppercase font-black shrink-0">Terminal</span>
                                 </div>
                             )}
                         </motion.div>

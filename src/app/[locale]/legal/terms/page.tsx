@@ -57,14 +57,30 @@ export default async function TermsPage() {
 
                     <section className="space-y-2">
                         <h2 className="text-base font-bold text-white">
-                            {isEn ? "3. Subscriptions & Cancellation" : isRu ? "3. Подписки и отмена" : "3. Підписки та скасування"}
+                            {isEn ? "3. Subscriptions & Lifetime Access" : isRu ? "3. Подписки и пожизненный доступ" : "3. Підписки та довічний доступ"}
                         </h2>
                         <p>
                             {isEn
-                                ? "Pro subscriptions renew monthly and can be cancelled anytime from your personal cabinet. Access remains active until the end of the paid billing period."
+                                ? "Pro subscriptions renew monthly and can be cancelled anytime from your personal cabinet. Access remains active until the end of the paid billing period. The Base plan grants individual access for the operational lifetime of the platform (including up to 30 mentor PR reviews)."
                                 : isRu
-                                ? "Подписка Pro продлевается ежемесячно и может быть отменена в любой момент в личном кабинете. Доступ сохраняется до конца оплаченного периода."
-                                : "Підписка Pro поновлюється щомісяця і може бути скасована в будь-який момент в особистому кабінеті. Доступ зберігається до завершення оплаченого періоду."}
+                                ? "Подписка Pro продлевается ежемесячно и может быть отменена в любой момент в личном кабинете. Доступ сохраняется до конца оплаченного периода. Тариф Base предоставляет индивидуальный доступ на весь срок работы платформы (включая до 30 ревью PR ментором)."
+                                : "Підписка Pro поновлюється щомісяця і може бути скасована в будь-який момент в особистому кабінеті. Доступ зберігається до завершення оплаченого періоду. Тариф Base надає індивідуальний доступ на весь термін роботи платформи (включно з до 30 рев'ю PR ментором)."}
+                        </p>
+                    </section>
+
+                    <section className="space-y-2">
+                        <h2 className="text-base font-bold text-white">
+                            {isEn ? "4. Payment Terms & Refunds" : isRu ? "4. Условия оплаты и возврат средств" : "4. Умови оплати та повернення коштів"}
+                        </h2>
+                        <p>
+                            {isEn
+                                ? "All payments are processed in UAH (or equivalent) via secure payment gateways. Refunds for Base and Pro plans are available within 7 calendar days of purchase if fewer than 20% of paid-level tasks have been submitted. See full details in our "
+                                : isRu
+                                ? "Оплата производится через защищённые платёжные шлюзы. Возврат средств за тарифы Base и Pro возможен в течение 7 календарных дней с момента покупки, если отправлено менее 20% платных заданий. Подробнее в разделе "
+                                : "Оплата здійснюється через захищені платіжні сервіси. Повернення коштів за тарифи Base та Pro можливе протягом 7 календарних днів з моменту покупки, якщо надіслано менше 20% платних завдань. Детальніше у розділі "}
+                            <Link href="/legal/policies" className="text-blue-400 hover:underline">
+                                {isEn ? "Payment & Refund Policies" : isRu ? "Политика оплаты и возвратов" : "Політика оплати та повернень"}
+                            </Link>.
                         </p>
                     </section>
                 </div>

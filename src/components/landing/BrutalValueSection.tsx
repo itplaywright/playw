@@ -10,23 +10,23 @@ export default function BrutalValueSection() {
 
     const stats = locale === "en"
         ? [
-            { value: "150+", label: "Real-world automation challenges" },
+            { value: "150+", label: "Practical automation tasks" },
             { value: "53", label: "Free lessons in Demo (Levels 0–1)" },
             { value: "3", label: "Stacks: TypeScript, Python, C#" },
-            { value: "100%", label: "Manual Senior QA code review" },
+            { value: "PR", label: "Manual Senior QA code review" },
         ]
         : locale === "ru"
         ? [
-            { value: "150+", label: "Боевых задач по автоматизации" },
+            { value: "150+", label: "Практических задач автоматизации" },
             { value: "53", label: "Бесплатных урока в Demo (Уровни 0–1)" },
             { value: "3", label: "Стека: TypeScript, Python, C#" },
-            { value: "100%", label: "Ручное ревью Senior QA ментором" },
+            { value: "PR", label: "Ручное ревью ключевых задач" },
         ]
         : [
-            { value: "150+", label: "Бойових завдань автоматизації" },
+            { value: "150+", label: "Практичних завдань автоматизації" },
             { value: "53", label: "Безкоштовні уроки в Demo (Рівні 0–1)" },
             { value: "3", label: "Стеки: TypeScript, Python, C#" },
-            { value: "100%", label: "Ручне рев'ю Senior QA ментором" },
+            { value: "PR", label: "Ручне рев'ю ключових задач" },
         ]
 
     const pains = locale === "en"
@@ -39,8 +39,8 @@ export default function BrutalValueSection() {
             },
             {
                 icon: FolderKanban,
-                pain: "“No real commercial experience for my CV.”",
-                fix: "Work inside real Jira sprint boards on production-like apps, submit Pull Requests, and build a verified portfolio.",
+                pain: "“No practical project experience for my CV.”",
+                fix: "Work inside realistic Jira sprint boards on training web apps, submit Pull Requests, and build a verified portfolio.",
                 accent: "from-purple-500/20 to-indigo-500/5 border-purple-500/30 text-purple-400",
             },
             {
@@ -60,8 +60,8 @@ export default function BrutalValueSection() {
             },
             {
                 icon: FolderKanban,
-                pain: "«Нет коммерческого опыта для резюме»",
-                fix: "Работаешь в реальной Jira-доске над коммерческими проектами, сдаешь Pull Request и собираешь портфолио.",
+                pain: "«Нет проектного опыта для резюме»",
+                fix: "Работаешь в реалистичной Jira-доске над учебными проектами, сдаешь Pull Request и собираешь портфолио.",
                 accent: "from-purple-500/20 to-indigo-500/5 border-purple-500/30 text-purple-400",
             },
             {
@@ -80,8 +80,8 @@ export default function BrutalValueSection() {
             },
             {
                 icon: FolderKanban,
-                pain: "«Немає комерційного досвіду для резюме»",
-                fix: "Працюєш у реальній Jira-дошці над комерційними проєктами, здаєш Pull Request і формуєш підтверджене портфоліо.",
+                pain: "«Немає проєктного досвіду для резюме»",
+                fix: "Працюєш у реалістичній Jira-дошці над навчальними проєктами, здаєш Pull Request і формуєш підтверджене портфоліо.",
                 accent: "from-purple-500/20 to-indigo-500/5 border-purple-500/30 text-purple-400",
             },
             {

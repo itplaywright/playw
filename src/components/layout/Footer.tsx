@@ -132,13 +132,17 @@ export default async function Footer() {
                                     <Twitter className="w-5 h-5" />
                                 </a>
                             )}
-                            <Link
-                                href="/register"
-                                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-500/10 hover:bg-blue-500/20 text-blue-300 hover:text-white text-xs font-bold transition-all border border-blue-500/25"
-                            >
-                                <span>{locale === "en" ? "Join QA Community" : locale === "ru" ? "Присоединиться к QA" : "Приєднатися до QA"}</span>
-                                <ArrowUpRight className="w-3.5 h-3.5" />
-                            </Link>
+                            {telegram && (
+                                <a
+                                    href={telegram}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="w-10 h-10 rounded-xl bg-blue-500/10 hover:bg-blue-500/20 flex items-center justify-center text-blue-400 hover:text-blue-300 transition-all border border-blue-500/25"
+                                    aria-label="Telegram"
+                                >
+                                    <MessageSquare className="w-5 h-5" />
+                                </a>
+                            )}
                         </div>
                     </div>
                 </div>

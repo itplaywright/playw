@@ -15,18 +15,18 @@ export default function DashboardPreview() {
 
     const bullets = locale === "en"
         ? [
-            { icon: FolderKanban, title: "Commercial Jira Boards", desc: "Pick real user stories, read acceptance criteria, write E2E & API tests against live staging apps.", color: "text-blue-400 bg-blue-500/10 border-blue-500/25" },
+            { icon: FolderKanban, title: "Realistic Jira Boards", desc: "Pick user stories, read acceptance criteria, and write E2E & API tests against training web apps.", color: "text-blue-400 bg-blue-500/10 border-blue-500/25" },
             { icon: GitPullRequest, title: "Pull Request Code Review", desc: "Submit your GitHub PR or code. A Senior QA audits your fixtures, selectors, and architecture.", color: "text-emerald-400 bg-emerald-500/10 border-emerald-500/25" },
             { icon: ShieldCheck, title: "Verified Portfolio & Certificate", desc: "Every approved task builds your real lines-of-code portfolio and unlocks tiered certification.", color: "text-purple-400 bg-purple-500/10 border-purple-500/25" },
         ]
         : locale === "ru"
         ? [
-            { icon: FolderKanban, title: "Коммерческие Jira-доски", desc: "Берешь реальные тикеты с Acceptance Criteria и пишешь E2E/API автотесты против живых приложений.", color: "text-blue-400 bg-blue-500/10 border-blue-500/25" },
+            { icon: FolderKanban, title: "Реалистичные Jira-доски", desc: "Берешь тикеты с Acceptance Criteria и пишешь E2E/API автотесты для учебных веб-приложений.", color: "text-blue-400 bg-blue-500/10 border-blue-500/25" },
             { icon: GitPullRequest, title: "Код-ревью Pull Request", desc: "Отправляешь GitHub PR ментору. Senior QA проверяет фикстуры, локаторы, изоляцию и дает детальный разбор.", color: "text-emerald-400 bg-emerald-500/10 border-emerald-500/25" },
             { icon: ShieldCheck, title: "Портфолио и сертификация", desc: "Каждая принятая задача формирует твое подтвержденное GitHub-портфолио и открывает сертификат.", color: "text-purple-400 bg-purple-500/10 border-purple-500/25" },
         ]
         : [
-            { icon: FolderKanban, title: "Комерційні Jira-дошки", desc: "Береш реальні тікети з Acceptance Criteria та пишеш E2E/API автотести проти живих застосунків.", color: "text-blue-400 bg-blue-500/10 border-blue-500/25" },
+            { icon: FolderKanban, title: "Реалістичні Jira-дошки", desc: "Береш тікети з Acceptance Criteria та пишеш E2E/API автотести для навчальних веб-застосунків.", color: "text-blue-400 bg-blue-500/10 border-blue-500/25" },
             { icon: GitPullRequest, title: "Код-рев'ю Pull Request", desc: "Надсилаєш GitHub PR ментору. Senior QA перевіряє фікстури, локатори, ізоляцію та дає детальний розбір.", color: "text-emerald-400 bg-emerald-500/10 border-emerald-500/25" },
             { icon: ShieldCheck, title: "Портфоліо та сертифікація", desc: "Кожна прийнята задача формує твоє підтверджене GitHub-портфоліо та відкриває сертифікат.", color: "text-purple-400 bg-purple-500/10 border-purple-500/25" },
         ]

@@ -11,7 +11,7 @@ export default function Curriculum() {
     const stages = [
         {
             stage: locale === "en" ? "Stage 1 • Levels 0–1" : locale === "ru" ? "Этап 1 • Уровни 0–1" : "Етап 1 • Рівні 0–1",
-            title: locale === "en" ? "TypeScript & Core Playwright" : locale === "ru" ? "TypeScript и база Playwright" : "TypeScript та основи Playwright",
+            title: locale === "en" ? "Core Language (TS / Python / C#) & Playwright" : locale === "ru" ? "Основы языка (TS / Python / C#) и Playwright" : "Основи мови (TS / Python / C#) та Playwright",
             badge: locale === "en" ? "FREE IN DEMO (53 LESSONS)" : locale === "ru" ? "БЕСПЛАТНО В DEMO (53 УРОКА)" : "БЕЗКОШТОВНО В DEMO (53 УРОКИ)",
             badgeClass: "bg-emerald-500/15 border-emerald-500/30 text-emerald-400",
             border: "border-emerald-500/30",
@@ -19,7 +19,7 @@ export default function Curriculum() {
             color: "text-emerald-400",
             topics: locale === "en"
                 ? [
-                    "Strict TypeScript, async/await, Generics & Interfaces",
+                    "TypeScript, Python (pytest) or C# (.NET) fundamentals & async/await",
                     "Resilient user-facing locators (getByRole, getByTestId, filter)",
                     "Web-first auto-retrying assertions & soft assertions",
                     "Zero waitForTimeout() discipline & trace debugging",
@@ -134,10 +134,10 @@ export default function Curriculum() {
         : "Програма 0–10: Від перших локаторів до Senior-фреймворків"
 
     const subheading = locale === "en"
-        ? "150+ hands-on tasks, real Jira commercial projects, and mandatory Senior Mentor PR reviews."
+        ? "150+ hands-on tasks, realistic Jira training projects, and Senior Mentor PR reviews."
         : locale === "ru"
-        ? "150+ практических задач, реальные Jira-проекты и обязательное ревью кода от Senior QA ментора."
-        : "150+ практичних задач, реальні Jira-проєкти та обов'язкове рев'ю коду від Senior QA ментора."
+        ? "150+ практических задач, реалистичные Jira-проекты и ревью ключевых PR от Senior QA ментора."
+        : "150+ практичних задач, реалістичні Jira-проєкти та рев'ю ключових PR від Senior QA ментора."
 
     return (
         <section id="curriculum" className="py-20 bg-[#020617] border-b border-white/5">

@@ -28,7 +28,7 @@ export default function PricingPreview() {
         {
             id: "base",
             name: locale === "en" ? "Base Course" : "Курс Base",
-            price: "6 000 ₴",
+            price: locale === "en" ? "$150" : "6 000 ₴",
             period: locale === "en" ? "one-time • lifetime (1 user)" : locale === "ru" ? "разово • навсегда (1 чел.)" : "разово • назавжди (1 особа)",
             why: locale === "en" ? "Pays off from month 4 • No recurring bills" : locale === "ru" ? "Окупается с 4-го месяца • Без подписок" : "Окупається з 4-го місяця • Без підписок",
             icon: Shield,
@@ -45,7 +45,7 @@ export default function PricingPreview() {
         {
             id: "pro",
             name: locale === "en" ? "Pro Subscription" : locale === "ru" ? "Подписка Pro" : "Підписка Pro",
-            price: "2 000 ₴",
+            price: locale === "en" ? "$50" : "2 000 ₴",
             period: locale === "en" ? "/ month • cancel anytime" : locale === "ru" ? "/ месяц • отмена в 1 клик" : "/ місяць • скасування в 1 клік",
             why: locale === "en" ? "Best for 1–2 month intensive prep" : locale === "ru" ? "Выгодно для интенсива на 1–2 месяца" : "Вигідно для інтенсиву на 1–2 місяці",
             icon: Crown,
@@ -62,7 +62,7 @@ export default function PricingPreview() {
         {
             id: "b2b",
             name: locale === "en" ? "B2B Team" : locale === "ru" ? "B2B Лицензия" : "B2B Ліцензія",
-            price: "20 000 ₴",
+            price: locale === "en" ? "$500" : "20 000 ₴",
             period: locale === "en" ? "/ month (up to 10 seats)" : locale === "ru" ? "/ мес. (до 10 мест)" : "/ міс. (до 10 місць)",
             why: locale === "en" ? "Corporate invoicing & Team Lead analytics" : locale === "ru" ? "Безналичный расчёт и аналитика команды" : "Безготівковий розрахунок та аналітика",
             icon: Users,

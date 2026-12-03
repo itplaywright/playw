@@ -108,19 +108,20 @@ export default function PricingClient({
 
     const formatPrice = (product: ProductItem) => {
         if (product.price === 0) return { val: t("free"), period: t("freeForever") }
-        const priceNum = (product.price / 100).toLocaleString()
-        const currencySign = product.currency === "UAH" ? "₴" : product.currency === "USD" ? "$" : product.currency
+        const uahAmount = product.price / 100
+        const isEnUsd = locale === "en" && product.currency === "UAH"
+        const priceStr = isEnUsd ? `$${Math.round(uahAmount / 40).toLocaleString()}` : `${uahAmount.toLocaleString()} ${product.currency === "UAH" ? "₴" : product.currency === "USD" ? "$" : product.currency}`
 
         if (product.id === 2) {
-            return { val: `${priceNum} ${currencySign}`, period: t("oneTime") }
+            return { val: priceStr, period: t("oneTime") }
         }
         if (product.id === 3) {
-            return { val: `${priceNum} ${currencySign}`, period: t("perMonth") }
+            return { val: priceStr, period: t("perMonth") }
         }
         if (product.id === 4) {
-            return { val: `${priceNum} ${currencySign}`, period: t("perMonthTeam") }
+            return { val: priceStr, period: t("perMonthTeam") }
         }
-        return { val: `${priceNum} ${currencySign}`, period: product.type === "subscription" ? t("perMonth") : "" }
+        return { val: priceStr, period: product.type === "subscription" ? t("perMonth") : "" }
     }
 
     const getProductBadge = (product: ProductItem) => {

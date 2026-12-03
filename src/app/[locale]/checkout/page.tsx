@@ -5,7 +5,7 @@ import { eq } from "drizzle-orm"
 import { redirect } from "next/navigation"
 import { Link } from "@/i18n/routing"
 import { ArrowLeft, CreditCard, MessageSquare, Ticket, ShieldCheck, Zap } from "lucide-react"
-import { getTranslations } from "next-intl/server"
+import { getTranslations, getLocale } from "next-intl/server"
 
 export default async function CheckoutPage({
     searchParams
@@ -31,11 +31,14 @@ export default async function CheckoutPage({
     }
 
     const t = await getTranslations("Checkout")
+    const locale = await getLocale()
 
-    const displayPrice = product.price === 0 ? t("free") : 
-        product.currency === "UAH" ? `${(product.price / 100).toLocaleString()} ₴` :
-        product.currency === "USD" ? `$${(product.price / 100).toLocaleString()}` :
-        `${(product.price / 100).toLocaleString()} ${product.currency}`
+    const uahAmount = product.price / 100
+    const displayPrice = product.price === 0 ? t("free") :
+        (locale === "en" && product.currency === "UAH") ? `$${Math.round(uahAmount / 40).toLocaleString()}` :
+        product.currency === "UAH" ? `${uahAmount.toLocaleString()} ₴` :
+        product.currency === "USD" ? `$${uahAmount.toLocaleString()}` :
+        `${uahAmount.toLocaleString()} ${product.currency}`
 
     return (
         <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col">

@@ -2,7 +2,7 @@
 
 import { useLocale } from "next-intl";
 import { usePathname, useRouter } from "@/i18n/routing";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Globe, ChevronDown } from "lucide-react";
 
 export function LanguageSwitcher({ activeLocales = ['uk', 'en', 'ru'] }: { activeLocales?: string[] }) {
@@ -10,6 +10,11 @@ export function LanguageSwitcher({ activeLocales = ['uk', 'en', 'ru'] }: { activ
   const router = useRouter();
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
+  const [geoEnOnly, setGeoEnOnly] = useState(false);
+
+  useEffect(() => {
+    setGeoEnOnly(document.cookie.split(";").some((c) => c.trim().startsWith("geo_en_only=1")));
+  }, []);
 
   const allLanguages = [
     { code: "uk", label: "Укр" },
@@ -17,8 +22,9 @@ export function LanguageSwitcher({ activeLocales = ['uk', 'en', 'ru'] }: { activ
     { code: "ru", label: "Рус" },
   ];
 
-  // Filter languages based on settings
-  const languages = allLanguages.filter(lang => activeLocales.includes(lang.code));
+  // Filter languages based on settings and geo
+  const effectiveLocales = geoEnOnly ? ["en"] : activeLocales;
+  const languages = allLanguages.filter(lang => effectiveLocales.includes(lang.code));
   
   if (languages.length <= 1) {
       return null;

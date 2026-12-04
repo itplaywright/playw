@@ -55,6 +55,36 @@ export default function TaskView({ task, isProduction, nextTask, submission, has
     const t = useTranslations("TaskView")
     const searchParams = useSearchParams()
     const [code, setCode] = useState(submission?.code || task.initialCode)
+    const isDraftHydrated = useRef(false)
+    const draftKey = `task_draft_${task.id}`
+
+    // Restore autosaved draft (or latest submission) on mount / task change
+    useEffect(() => {
+        isDraftHydrated.current = false
+        try {
+            const savedDraft = localStorage.getItem(draftKey)
+            if (savedDraft !== null && savedDraft !== "") {
+                setCode(savedDraft)
+            } else if (submission?.code) {
+                setCode(submission.code)
+            }
+        } catch (e) {
+            console.error("Failed to read draft from localStorage:", e)
+        }
+        isDraftHydrated.current = true
+    }, [task.id, draftKey, submission?.code])
+
+    // Autosave code changes to localStorage
+    useEffect(() => {
+        if (!isDraftHydrated.current) return
+        try {
+            if (code !== undefined) {
+                localStorage.setItem(draftKey, code)
+            }
+        } catch (e) {
+            console.error("Failed to autosave draft:", e)
+        }
+    }, [code, draftKey])
     const [activeConsoleTab, setActiveConsoleTab] = useState<"Output" | "Terminal" | "Mentor">(
         searchParams.get("tab") === "mentor" ? "Mentor" : "Output"
     )
@@ -353,6 +383,7 @@ export default function TaskView({ task, isProduction, nextTask, submission, has
                         <button
                             onClick={() => {
                                 if (confirm(t("resetConfirm"))) {
+                                    try { localStorage.removeItem(draftKey) } catch {}
                                     setCode(task.initialCode || "")
                                 }
                             }}

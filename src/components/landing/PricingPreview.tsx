@@ -17,10 +17,10 @@ export default function PricingPreview() {
             icon: Terminal,
             border: "border-white/10",
             features: locale === "en"
-                ? ["Levels 0–1 (53 lessons)", "Jira board preview (read-only)", "Demo interview (2 questions)"]
+                ? ["Levels 0–1 (53 lessons) + Mentor review", "Jira board preview (read-only)", "Demo interview (2 questions)"]
                 : locale === "ru"
-                ? ["Уровни 0–1 (53 урока)", "Просмотр Jira-доски (без сдачи)", "Демо-интервью (2 вопроса)"]
-                : ["Рівні 0–1 (53 уроки)", "Перегляд Jira-дошки (без здачі)", "Демо-співбесіда (2 питання)"],
+                ? ["Уровни 0–1 (53 урока) + ревью ментором", "Просмотр Jira-доски (без сдачи)", "Демо-интервью (2 вопроса)"]
+                : ["Рівні 0–1 (53 уроки) + рев'ю ментором", "Перегляд Jira-дошки (без здачі)", "Демо-співбесіда (2 питання)"],
             cta: locale === "en" ? "Start Free" : locale === "ru" ? "Начать бесплатно" : "Почати безкоштовно",
             href: "/register",
             highlight: false,

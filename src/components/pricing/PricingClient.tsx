@@ -66,7 +66,7 @@ export default function PricingClient({
                     { text: locale === 'en' ? "Levels 2–10 (POM, CI/CD, Auth)" : locale === 'ru' ? "Уровни 2–10 (POM, CI/CD, Auth)" : "Рівні 2–10 (POM, CI/CD, Auth)", included: false },
                     { text: locale === 'en' ? "Submitting Jira project tasks for review" : locale === 'ru' ? "Сдача проектов в Jira на ревью" : "Здача проєктів в Jira на рев'ю", included: false },
                     { text: locale === 'en' ? "Full technical interview & live coding" : locale === 'ru' ? "Полное техническое собеседование и лайв-кодинг" : "Повна технічна співбесіда та лайв-кодинг", included: false },
-                    { text: locale === 'en' ? "Senior Mentor code review" : locale === 'ru' ? "Ревью кода ментором" : "Рев'ю коду діючим ментором", included: false },
+                    { text: locale === 'en' ? "Senior Mentor code review (Demo tasks)" : locale === 'ru' ? "Ревью кода ментором (Demo-задачи)" : "Рев'ю коду ментором (Demo-задачі)", included: true },
                     { text: locale === 'en' ? "Certificate of Completion" : locale === 'ru' ? "Сертификат об окончании" : "Сертифікат про закінчення", included: false },
                 ]
             case 2: // Base
@@ -208,11 +208,11 @@ export default function PricingClient({
                 },
                 {
                     name: locale === 'en' ? "Human Senior Mentor code review" : locale === 'ru' ? "Ручная проверка Senior ментором" : "Ручна перевірка Senior ментором",
-                    demo: false, base: true, pro: true, b2b: locale === 'en' ? "Priority (<12h)" : locale === 'ru' ? "Приоритет (<12ч)" : "Пріоритет (<12 год)"
+                    demo: locale === 'en' ? "Demo tasks" : locale === 'ru' ? "Demo-задачи" : "Demo-задачі", base: true, pro: true, b2b: locale === 'en' ? "Priority (<12h)" : locale === 'ru' ? "Приоритет (<12ч)" : "Пріоритет (<12 год)"
                 },
                 {
                     name: locale === 'en' ? "Instant Telegram review alerts" : locale === 'ru' ? "Уведомления в Telegram" : "Сповіщення в Telegram про перевірку",
-                    demo: false, base: true, pro: true, b2b: true
+                    demo: true, base: true, pro: true, b2b: true
                 }
             ]
         },

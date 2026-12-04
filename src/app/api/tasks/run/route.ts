@@ -344,10 +344,10 @@ function validateAndSimulateTask(code: string, taskRecord: any): { isValid: bool
         if (combinedText.includes('currentAttempt')) {
             if (/let\s+currentAttempt\s*=/.test(code)) {
                 passedSteps.push("Оголошено змінну currentAttempt за допомогою let");
-                if (code.includes('currentAttempt++') || code.includes('currentAttempt += 1') || code.includes('currentAttempt + 1')) {
+                if (code.includes('currentAttempt++') || code.includes('++currentAttempt') || code.includes('currentAttempt += 1') || code.includes('currentAttempt+=1') || code.includes('currentAttempt + 1') || code.includes('currentAttempt+1')) {
                     passedSteps.push("Оновлено стан: лічильник currentAttempt збільшено на 1");
                 } else {
-                    failedSteps.push("Збільшіть значення currentAttempt на 1 (currentAttempt++ або currentAttempt += 1)");
+                    failedSteps.push("Збільшіть значення currentAttempt на 1 (currentAttempt = currentAttempt + 1, currentAttempt += 1 або currentAttempt++)");
                 }
             } else {
                 failedSteps.push("Оголосіть змінну currentAttempt за допомогою ключового слова let");

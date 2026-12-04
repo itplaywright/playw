@@ -14,9 +14,9 @@ export async function POST(req: Request) {
     try {
         const permissions = await getUserPermissions(session.user.id, (session.user as any).role)
 
-        if (!permissions.hasMentorReview) {
+        if (!permissions.hasMentorReview && !permissions.isDemo) {
             return NextResponse.json({
-                error: "Ручна перевірка коду ментором доступна у тарифах PRO та VIP. У вашому тарифі використовуйте перевірку через 'Запустити тести'.",
+                error: "Ручна перевірка коду ментором доступна у тарифах Demo (для демо-рівнів), Base та Pro.",
                 upgradeRequired: true
             }, { status: 403 })
         }

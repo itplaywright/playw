@@ -36,12 +36,25 @@ export async function POST(req: Request) {
             }
         }
 
+        const sampleText = `${taskTitle || ""}\n${String(code)}`
+        const hasUkChars = /[іїєґІЇЄҐ]/.test(sampleText)
+        const hasRuChars = /[ыэёъЫЭЁЪ]/.test(sampleText)
+        const hasCyrillic = /[а-яА-ЯёЁіїєґІЇЄҐ]/.test(sampleText)
+
+        const detectedLang = hasUkChars
+            ? "uk"
+            : hasRuChars
+            ? "ru"
+            : !hasCyrillic
+            ? "en"
+            : (language || "uk")
+
         const langMap: Record<string, string> = {
-            uk: "українською мовою",
-            ru: "на русском языке",
-            en: "in English"
+            uk: "Ukrainian (українською мовою)",
+            ru: "Russian (на русском языке)",
+            en: "English"
         }
-        const langInstruction = langMap[language] || langMap.ru
+        const detectedLangLabel = langMap[detectedLang] || langMap.uk
 
         const kindLabel = isInterview
             ? "Mock Interview / Live Coding answer"
@@ -50,7 +63,11 @@ export async function POST(req: Request) {
             : "Practice Coding Task"
 
         const systemPrompt = `You are a Senior QA Automation Mentor assisting a human mentor in reviewing a student's submission.
-Your job is to analyze the student's code/answer and draft a constructive, clear Markdown reply directly for the student (${langInstruction}), which the human mentor will review and edit before sending.
+Your job is to analyze the student's code/answer and draft a constructive, clear Markdown reply directly for the student, which the human mentor will review and edit before sending.
+
+CRITICAL LANGUAGE RULE:
+- Detect the language the student is using from their code comments, string literals, or task title (Ukrainian, Russian, or English).
+- Write your entire feedback strictly in THAT student language (detected hint: ${detectedLangLabel}). Ignore the admin UI language if it differs from the student's language.
 
 STRICT RULES:
 1. First line MUST be strictly one of:
@@ -59,7 +76,7 @@ STRICT RULES:
    VERDICT: CHANGES
    (Use APPROVE if the solution meets the core requirements and has no critical bugs; use CHANGES if there are syntax errors, missing requirements, or bad practices that must be fixed).
 2. Do NOT use emojis anywhere in the response.
-3. Write in a friendly, professional mentor tone (${langInstruction}).
+3. Write in a friendly, professional mentor tone in the student's language.
 4. Structure the draft in Markdown:
    - Brief overall assessment (1-2 sentences).
    - What was done well.

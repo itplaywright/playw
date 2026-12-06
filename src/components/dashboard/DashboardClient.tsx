@@ -10,6 +10,7 @@ import {
 } from "lucide-react"
 
 import Sidebar from "@/components/layout/Sidebar"
+import DashboardTour from "@/components/dashboard/DashboardTour"
 
 interface Task {
     id: number
@@ -994,6 +995,7 @@ export default function DashboardClient({
                     </div>
                 </div>
             )}
-</div>
+            <DashboardTour />
+        </div>
     )
 }

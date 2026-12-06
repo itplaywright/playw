@@ -302,7 +302,7 @@ export default function Sidebar({
                     }`}
                 >
                     <CreditCard className="w-4 h-4" />
-                    <span className="tracking-wide">Фінанси</span>
+                    <span className="tracking-wide">{t("finance")}</span>
                     <ArrowRight className="w-3 h-3 ml-auto opacity-40 group-hover:opacity-100 transition-all" />
                 </Link>
             </div>

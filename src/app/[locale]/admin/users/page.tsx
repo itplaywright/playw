@@ -2,10 +2,12 @@ import { db } from "@/db"
 import { users, results, roles, tasks } from "@/db/schema"
 import { count, eq, sql, desc, asc } from "drizzle-orm"
 import UsersClient from "@/components/admin/UsersClient"
+import { expireAllOverdueSubscriptions } from "@/lib/subscription"
 
 export const dynamic = "force-dynamic"
 
 export default async function AdminUsersPage() {
+    await expireAllOverdueSubscriptions()
     const rawUsers = await db.select({
         id: users.id,
         name: users.name,

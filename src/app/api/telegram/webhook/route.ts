@@ -1,5 +1,5 @@
 import { db } from "@/db"
-import { users, products, supportConversations, supportMessages } from "@/db/schema"
+import { users, products, payments, supportConversations, supportMessages } from "@/db/schema"
 import { NextResponse } from "next/server"
 import { eq } from "drizzle-orm"
 
@@ -36,11 +36,31 @@ export async function POST(req: Request) {
                     : null
 
                 if (product && user) {
+                    const paidAt = new Date()
+                    const expiresAt = product.type === "subscription"
+                        ? new Date(paidAt.getTime() + (product.durationMonths || 1) * 30 * 24 * 60 * 60 * 1000)
+                        : null
+
                     if (product.grantedRoleId) {
                         await db.update(users)
-                            .set({ dynamicRoleId: product.grantedRoleId })
+                            .set({
+                                dynamicRoleId: product.grantedRoleId,
+                                subscriptionExpiresAt: expiresAt,
+                            })
                             .where(eq(users.id, user.id))
                     }
+
+                    await db.insert(payments).values({
+                        userId: user.id,
+                        productId: product.id,
+                        roleId: product.grantedRoleId,
+                        amount: product.price,
+                        currency: product.currency,
+                        status: "paid",
+                        paymentMethod: "telegram",
+                        paidAt,
+                        expiresAt,
+                    })
 
                     await sendTelegram(botToken, "answerCallbackQuery", {
                         callback_query_id: cq.id,

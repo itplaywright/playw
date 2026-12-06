@@ -43,6 +43,7 @@ export const users = mysqlTable("user", {
     programmingLanguage: varchar("programming_language", { length: 50 }),
     createdAt: timestamp("created_at").defaultNow(),
     lastSeenAt: timestamp("last_seen_at"),
+    subscriptionExpiresAt: timestamp("subscription_expires_at"),
     firstName: varchar("first_name", { length: 255 }),
     lastName: varchar("last_name", { length: 255 }),
     phone: varchar("phone", { length: 50 }),
@@ -243,6 +244,20 @@ export const userProducts = mysqlTable("user_products", {
     status: mysqlEnum("status", purchaseStatusEnumValues).default("active"),
     purchasedAt: timestamp("purchased_at").defaultNow(),
     expiresAt: timestamp("expires_at"),
+})
+
+export const payments = mysqlTable("payments", {
+    id: int("id").primaryKey().autoincrement(),
+    userId: varchar("user_id", { length: 255 }).notNull().references(() => users.id, { onDelete: "cascade" }),
+    productId: int("product_id").references(() => products.id, { onDelete: "set null" }),
+    roleId: int("role_id").references(() => roles.id, { onDelete: "set null" }),
+    amount: int("amount").default(0).notNull(), // in smallest currency unit
+    currency: varchar("currency", { length: 10 }).default("UAH").notNull(),
+    status: varchar("status", { length: 20 }).default("paid").notNull(), // paid | pending | cancelled
+    paymentMethod: varchar("payment_method", { length: 30 }).default("telegram").notNull(), // telegram | manual | card
+    paidAt: timestamp("paid_at").defaultNow(),
+    expiresAt: timestamp("expires_at"),
+    createdAt: timestamp("created_at").defaultNow(),
 })
 
 export const accessCodes = mysqlTable("access_codes", {

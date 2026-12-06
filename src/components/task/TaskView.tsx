@@ -548,7 +548,19 @@ export default function TaskView({ task, isProduction, nextTask, submission, has
                                     💡
                                 </div>
                                 <div className="text-xs text-muted-foreground leading-relaxed">
-                                    <span className="font-bold text-foreground">Правило проходження:</span> Напишіть автотест, перевірте його раннером (<kbd className="px-1.5 py-0.5 rounded bg-background border border-border text-[10px] font-mono">Ctrl+Enter</kbd>), після чого обов'язково надішліть код ментору на перевірку. Завдання зараховується в курс лише після схвалення ментором!
+                                    {locale === "en" ? (
+                                        <>
+                                            <span className="font-bold text-foreground">Completion rule:</span> Write the autotest, run it with (<kbd className="px-1.5 py-0.5 rounded bg-background border border-border text-[10px] font-mono">Ctrl+Enter</kbd>), and then be sure to submit the code to the mentor for review. A task counts toward the course only after mentor approval!
+                                        </>
+                                    ) : locale === "ru" ? (
+                                        <>
+                                            <span className="font-bold text-foreground">Правило прохождения:</span> Напишите автотест, проверьте его раннером (<kbd className="px-1.5 py-0.5 rounded bg-background border border-border text-[10px] font-mono">Ctrl+Enter</kbd>), после чего обязательно отправьте код ментору на проверку. Задание засчитывается в курс только после одобрения ментором!
+                                        </>
+                                    ) : (
+                                        <>
+                                            <span className="font-bold text-foreground">Правило проходження:</span> Напишіть автотест, перевірте його раннером (<kbd className="px-1.5 py-0.5 rounded bg-background border border-border text-[10px] font-mono">Ctrl+Enter</kbd>), після чого обов'язково надішліть код ментору на перевірку. Завдання зараховується в курс лише після схвалення ментором!
+                                        </>
+                                    )}
                                 </div>
                             </div>
                         )}

@@ -6,7 +6,7 @@ import UsersClient from "@/components/admin/UsersClient"
 export const dynamic = "force-dynamic"
 
 export default async function AdminUsersPage() {
-    const allUsers = await db.select({
+    const rawUsers = await db.select({
         id: users.id,
         name: users.name,
         firstName: users.firstName,
@@ -23,10 +23,25 @@ export default async function AdminUsersPage() {
         isBlocked: users.isBlocked,
         createdAt: users.createdAt,
         lastSeenAt: users.lastSeenAt,
-        passedTasks: sql<number>`(SELECT COUNT(DISTINCT ${results.taskId}) FROM ${results} WHERE ${results.userId} = ${users.id} AND ${results.status} = 'passed')`
     })
         .from(users)
         .orderBy(desc(users.createdAt))
+
+    const passedCounts = await db
+        .select({
+            userId: results.userId,
+            count: sql<number>`COUNT(DISTINCT ${results.taskId})`,
+        })
+        .from(results)
+        .where(eq(results.status, "passed"))
+        .groupBy(results.userId)
+
+    const passedMap = new Map(passedCounts.map(r => [r.userId, Number(r.count)]))
+
+    const allUsers = rawUsers.map(u => ({
+        ...u,
+        passedTasks: passedMap.get(u.id) ?? 0,
+    }))
 
     const allRoles = await db.select().from(roles).orderBy(asc(roles.name))
     const totalTasksCount = await db.select({ count: count() }).from(tasks).then(r => r[0]?.count || 0)

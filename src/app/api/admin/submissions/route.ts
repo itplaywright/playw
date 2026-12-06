@@ -19,6 +19,8 @@ export async function GET() {
             mentorFeedback: taskSubmissions.mentorFeedback,
             createdAt: taskSubmissions.createdAt,
             userName: users.name,
+            userFirstName: users.firstName,
+            userLastName: users.lastName,
             userEmail: users.email,
             taskTitle: tasks.title,
             taskId: tasks.id as any,
@@ -40,6 +42,8 @@ export async function GET() {
             mentorFeedback: projectSubmissions.mentorFeedback,
             createdAt: projectSubmissions.createdAt,
             userName: users.name,
+            userFirstName: users.firstName,
+            userLastName: users.lastName,
             userEmail: users.email,
             boardTitle: projectBoards.title,
             taskTitle: projectTasks.title,
@@ -81,6 +85,8 @@ export async function GET() {
             feedback: interviewSessions.feedback,
             createdAt: interviewSessions.createdAt,
             userName: users.name,
+            userFirstName: users.firstName,
+            userLastName: users.lastName,
             userEmail: users.email,
         })
         .from(interviewSessions)
@@ -147,7 +153,12 @@ export async function GET() {
             return timeB - timeA
         })
 
-        return NextResponse.json(combined)
+        const normalized = combined.map((item: any) => ({
+            ...item,
+            userName: [item.userFirstName, item.userLastName].filter(Boolean).join(" ") || item.userName,
+        }))
+
+        return NextResponse.json(normalized)
     } catch (error) {
         console.error("Fetch submissions error:", error)
         return NextResponse.json({ error: "Internal server error" }, { status: 500 })

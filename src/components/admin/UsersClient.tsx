@@ -446,7 +446,7 @@ export default function UsersClient({ initialUsers, roles, totalTasks }: UsersCl
 
     const kpi = useMemo(() => {
         const total = users.length
-        const active = users.filter(u => !u.isBlocked && u.role !== "admin").length
+        const active = users.filter(u => Number(u.passedTasks) > 0).length
         const admins = users.filter(u => u.role === "admin").length
         const subscribed = users.filter(u => u.dynamicRoleId !== null).length
         const blocked = users.filter(u => u.isBlocked).length
@@ -472,7 +472,7 @@ export default function UsersClient({ initialUsers, roles, totalTasks }: UsersCl
             }
 
             // Status filter
-            if (statusFilter === "active" && (user.isBlocked || user.role === "admin")) return false
+            if (statusFilter === "active" && Number(user.passedTasks) === 0) return false
             if (statusFilter === "admin" && user.role !== "admin") return false
             if (statusFilter === "subscribed" && user.dynamicRoleId === null) return false
             if (statusFilter === "blocked" && !user.isBlocked) return false

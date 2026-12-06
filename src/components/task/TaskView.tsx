@@ -500,6 +500,15 @@ export default function TaskView({ task, isProduction, nextTask, submission, has
                             )}
                         </button>
                     )}
+                    {nextTask && (currentSubmission?.status === "pending" || currentSubmission?.status === "reviewed") && (
+                        <Link
+                            href={`/tasks/${nextTask.id}`}
+                            className="px-3.5 sm:px-4 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/25 transition-all flex items-center gap-1.5 flex-shrink-0 whitespace-nowrap"
+                        >
+                            {locale === "en" ? "Next Task" : locale === "ru" ? "Следующее задание" : "Наступне завдання"}
+                            <ArrowRight className="w-3.5 h-3.5" />
+                        </Link>
+                    )}
                 </div>
             </header>
 

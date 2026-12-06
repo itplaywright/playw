@@ -2,7 +2,7 @@
 
 import { useEffect } from "react"
 
-const HEARTBEAT_INTERVAL_MS = 60_000
+const HEARTBEAT_INTERVAL_MS = 180_000
 
 export function UserHeartbeat() {
     useEffect(() => {

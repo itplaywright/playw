@@ -13,9 +13,9 @@ const conn =
     globalForDb.conn ??
     mysql.createPool({
         uri: process.env.DATABASE_URL!,
-        connectionLimit: 3,
-        maxIdle: 2,
-        idleTimeout: 30000,
+        connectionLimit: 1,
+        maxIdle: 1,
+        idleTimeout: 10000,
         enableKeepAlive: true,
         waitForConnections: true,
     });

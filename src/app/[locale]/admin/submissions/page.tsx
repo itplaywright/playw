@@ -8,7 +8,7 @@ import {
     Search, X, Filter, RefreshCw, MessageSquare,
     Code2, Layers, Mic, ArrowUpDown, Eye, Star,
     AlertTriangle, ThumbsUp, ThumbsDown, Calendar,
-    Copy, Check, ExternalLink, FileCode, Info
+    Copy, Check, ExternalLink, FileCode, Info, Sparkles, Loader2
 } from "lucide-react"
 import { useLocale } from "next-intl"
 import ReactMarkdown from "react-markdown"
@@ -69,6 +69,10 @@ const t = {
         emptyTitle: "Выберите работу для ревью",
         emptyDesc: "Нажмите на любую работу в списке слева, чтобы начать проверку",
         feedbackRequired: "Введите фидбек перед сохранением",
+        aiBtn: "AI Ревью",
+        aiGenerating: "AI проверяет...",
+        aiBannerApprove: "AI рекомендует: Принять работу. Проверьте черновик и при необходимости отредактируйте перед отправкой.",
+        aiBannerChanges: "AI рекомендует: Запросить правки. Проверьте черновик и при необходимости отредактируйте перед отправкой.",
     },
     uk: {
         title: "Черга Ревью",
@@ -107,6 +111,10 @@ const t = {
         emptyTitle: "Оберіть роботу для ревью",
         emptyDesc: "Натисніть на будь-яку роботу у списку зліва, щоб розпочати перевірку",
         feedbackRequired: "Введіть фідбек перед збереженням",
+        aiBtn: "AI Рев'ю",
+        aiGenerating: "AI перевіряє...",
+        aiBannerApprove: "AI рекомендує: Прийняти роботу. Перевірте чернетку та за потреби відредагуйте перед відправкою.",
+        aiBannerChanges: "AI рекомендує: Запросити правки. Перевірте чернетку та за потреби відредагуйте перед відправкою.",
     },
     en: {
         title: "Review Queue",
@@ -145,6 +153,10 @@ const t = {
         emptyTitle: "Select a submission to review",
         emptyDesc: "Click on any submission from the list on the left to start reviewing",
         feedbackRequired: "Please add feedback before saving",
+        aiBtn: "AI Review",
+        aiGenerating: "AI reviewing...",
+        aiBannerApprove: "AI recommends: Approve. Review and edit the draft below before sending to the student.",
+        aiBannerChanges: "AI recommends: Request Changes. Review and edit the draft below before sending to the student.",
     }
 }
 
@@ -158,6 +170,8 @@ export default function AdminSubmissionsPage() {
     const [feedbackTab, setFeedbackTab] = useState<"edit" | "preview">("edit")
     const [activeTab, setActiveTab] = useState<"code" | "feedback">("code")
     const [isSubmitting, setIsSubmitting] = useState(false)
+    const [isGeneratingAi, setIsGeneratingAi] = useState(false)
+    const [aiVerdict, setAiVerdict] = useState<"approve" | "changes" | null>(null)
     const [isLoading, setIsLoading] = useState(true)
     const [isRefreshing, setIsRefreshing] = useState(false)
     const [searchQuery, setSearchQuery] = useState("")
@@ -195,6 +209,38 @@ export default function AdminSubmissionsPage() {
         setFeedback(s.mentorFeedback || "")
         setFeedbackTab("edit")
         setActiveTab("code")
+        setAiVerdict(null)
+    }
+
+    const handleAiDraftReview = async () => {
+        if (!selectedSubmission) return
+        setIsGeneratingAi(true)
+        try {
+            const res = await fetch("/api/admin/submissions/ai-review", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    submissionId: selectedSubmission.id,
+                    taskId: selectedSubmission.taskId,
+                    code: selectedSubmission.code,
+                    taskTitle: selectedSubmission.taskTitle,
+                    isProject: selectedSubmission.isProject,
+                    isInterview: selectedSubmission.isInterview,
+                    language: locale,
+                })
+            })
+            const data = await res.json()
+            if (!res.ok) throw new Error(data.error || "AI review failed")
+            setFeedback(data.draft || "")
+            setAiVerdict(data.verdict || "changes")
+            setActiveTab("feedback")
+            setFeedbackTab("edit")
+            toast.success(data.verdict === "approve" ? tr.aiBannerApprove : tr.aiBannerChanges)
+        } catch (err: any) {
+            toast.error(err.message || "AI error")
+        } finally {
+            setIsGeneratingAi(false)
+        }
     }
 
     const handleSubmitReview = async (status: "reviewed" | "rejected") => {
@@ -592,6 +638,15 @@ export default function AdminSubmissionsPage() {
                                         />
                                     </div>
                                     <button
+                                        onClick={handleAiDraftReview}
+                                        disabled={isGeneratingAi || isSubmitting}
+                                        className="shrink-0 flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-purple-600/20 hover:bg-purple-600/30 border border-purple-500/30 disabled:opacity-50 disabled:cursor-not-allowed text-purple-300 font-black text-xs uppercase tracking-wider transition-all"
+                                        title={tr.aiBtn}
+                                    >
+                                        {isGeneratingAi ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+                                        <span>{isGeneratingAi ? tr.aiGenerating : tr.aiBtn}</span>
+                                    </button>
+                                    <button
                                         onClick={() => { setActiveTab("feedback"); setFeedbackTab("edit") }}
                                         className="shrink-0 px-3 py-2 rounded-xl text-xs font-bold bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white transition-all border border-white/5"
                                     >
@@ -633,19 +688,41 @@ export default function AdminSubmissionsPage() {
                                     </div>
                                 )}
 
+                                {/* AI recommendation banner */}
+                                {aiVerdict && (
+                                    <div className={`mx-4 mt-4 p-3 rounded-xl border text-xs font-bold flex items-center gap-2 ${
+                                        aiVerdict === "approve"
+                                            ? "bg-emerald-500/10 border-emerald-500/25 text-emerald-300"
+                                            : "bg-amber-500/10 border-amber-500/25 text-amber-300"
+                                    }`}>
+                                        <Sparkles className="w-4 h-4 shrink-0" />
+                                        <span>{aiVerdict === "approve" ? tr.aiBannerApprove : tr.aiBannerChanges}</span>
+                                    </div>
+                                )}
+
                                 {/* Editor / Preview tabs */}
-                                <div className="flex gap-1 px-4 pt-4">
+                                <div className="flex items-center justify-between px-4 pt-4">
+                                    <div className="flex gap-1">
+                                        <button
+                                            onClick={() => setFeedbackTab("edit")}
+                                            className={`px-4 py-1.5 rounded-t-xl text-xs font-black uppercase tracking-wider transition-all ${feedbackTab === "edit" ? "bg-slate-800 text-blue-400 border border-b-0 border-white/10" : "text-slate-500 hover:text-slate-300"}`}
+                                        >
+                                            ✏️ {tr.editTab}
+                                        </button>
+                                        <button
+                                            onClick={() => setFeedbackTab("preview")}
+                                            className={`px-4 py-1.5 rounded-t-xl text-xs font-black uppercase tracking-wider transition-all ${feedbackTab === "preview" ? "bg-slate-800 text-blue-400 border border-b-0 border-white/10" : "text-slate-500 hover:text-slate-300"}`}
+                                        >
+                                            👁 {tr.previewTab}
+                                        </button>
+                                    </div>
                                     <button
-                                        onClick={() => setFeedbackTab("edit")}
-                                        className={`px-4 py-1.5 rounded-t-xl text-xs font-black uppercase tracking-wider transition-all ${feedbackTab === "edit" ? "bg-slate-800 text-blue-400 border border-b-0 border-white/10" : "text-slate-500 hover:text-slate-300"}`}
+                                        onClick={handleAiDraftReview}
+                                        disabled={isGeneratingAi || isSubmitting}
+                                        className="mb-1 flex items-center gap-1.5 px-3 py-1 rounded-lg bg-purple-600/20 hover:bg-purple-600/30 border border-purple-500/30 disabled:opacity-50 text-purple-300 font-black text-[11px] uppercase tracking-wider transition-all"
                                     >
-                                        ✏️ {tr.editTab}
-                                    </button>
-                                    <button
-                                        onClick={() => setFeedbackTab("preview")}
-                                        className={`px-4 py-1.5 rounded-t-xl text-xs font-black uppercase tracking-wider transition-all ${feedbackTab === "preview" ? "bg-slate-800 text-blue-400 border border-b-0 border-white/10" : "text-slate-500 hover:text-slate-300"}`}
-                                    >
-                                        👁 {tr.previewTab}
+                                        {isGeneratingAi ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+                                        <span>{isGeneratingAi ? tr.aiGenerating : tr.aiBtn}</span>
                                     </button>
                                 </div>
 

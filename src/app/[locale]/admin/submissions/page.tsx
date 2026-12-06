@@ -297,6 +297,7 @@ export default function AdminSubmissionsPage() {
                     isProject: selectedSubmission.isProject,
                     isInterview: selectedSubmission.isInterview,
                     language: locale,
+                    studentName: selectedSubmission.userName || selectedSubmission.userEmail?.split("@")[0] || "",
                 })
             })
             const data = await res.json()

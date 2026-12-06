@@ -11,7 +11,7 @@ export async function POST(req: Request) {
             return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
         }
 
-        const { taskId, code, taskTitle, isProject, isInterview, language } = await req.json()
+        const { taskId, code, taskTitle, isProject, isInterview, language, studentName } = await req.json()
 
         if (!code) {
             return NextResponse.json({ error: "Missing code to review" }, { status: 400 })
@@ -76,7 +76,7 @@ STRICT RULES:
    VERDICT: CHANGES
    (Use APPROVE if the solution meets the core requirements and has no critical bugs; use CHANGES if there are syntax errors, missing requirements, or bad practices that must be fixed).
 2. Do NOT use emojis anywhere in the response.
-3. Write in a friendly, professional mentor tone in the student's language.
+3. Write in a friendly, professional mentor tone in the student's language.${studentName ? ` Greet the student by their name (${studentName}).` : ""}
 4. Structure the draft in Markdown:
    - Brief overall assessment (1-2 sentences).
    - What was done well.
@@ -85,7 +85,7 @@ STRICT RULES:
 
 Context:
 - Type: ${kindLabel}
-- Title: ${taskTitle || "Unknown"}
+${studentName ? `- Student Name: ${studentName}\n` : ""}- Title: ${taskTitle || "Unknown"}
 ${taskDescription ? `- Requirements / Description:\n${taskDescription.slice(0, 1400)}` : ""}`
 
         const userPrompt = `Student submission:\n\`\`\`\n${String(code).slice(0, 6000)}\n\`\`\`\n\nAnalyze this submission and write the verdict line + draft feedback for the student.`

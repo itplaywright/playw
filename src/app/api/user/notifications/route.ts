@@ -16,6 +16,8 @@ export async function GET() {
             status: taskSubmissions.status,
             taskId: taskSubmissions.taskId,
             taskTitle: tasks.title,
+            taskTitleEn: tasks.titleEn,
+            taskTitleRu: tasks.titleRu,
             reviewedAt: taskSubmissions.reviewedAt
         })
         .from(taskSubmissions)

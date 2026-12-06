@@ -2,8 +2,9 @@
 
 import { useEffect } from "react"
 import { ShieldCheck, X, ChevronRight, AlertCircle, CheckCircle2 } from "lucide-react"
-import Link from "next/link"
+import { Link } from "@/i18n/routing"
 import { usePathname, useRouter } from "next/navigation"
+import { useLocale } from "next-intl"
 import { motion, AnimatePresence } from "framer-motion"
 import useSWR from "swr"
 
@@ -12,12 +13,15 @@ interface Notification {
     status: "reviewed" | "rejected"
     taskId: number
     taskTitle: string
+    taskTitleEn?: string | null
+    taskTitleRu?: string | null
     reviewedAt: string | null
 }
 
 const fetcher = (url: string) => fetch(url).then(res => res.json())
 
 export default function GlobalMentorNotification() {
+    const locale = useLocale() as "uk" | "ru" | "en"
     const pathname = usePathname()
     const router = useRouter()
     const { data: notifications, mutate } = useSWR<Notification[]>("/api/user/notifications", fetcher, {
@@ -59,6 +63,39 @@ export default function GlobalMentorNotification() {
 
     if (!currentNotification) return null
 
+    const copy = locale === "en"
+        ? {
+            approvedTitle: "Task Approved! 🎉",
+            rejectedTitle: "Changes Requested 📝",
+            approvedDesc: "Mentor approved your solution:",
+            rejectedDesc: "Mentor reviewed your code and left feedback:",
+            view: "View",
+            close: "Close"
+        }
+        : locale === "ru"
+        ? {
+            approvedTitle: "Задание Принято! 🎉",
+            rejectedTitle: "Требуются Правки 📝",
+            approvedDesc: "Ментор одобрил вашу работу:",
+            rejectedDesc: "Ментор проверил код и оставил замечания:",
+            view: "Посмотреть",
+            close: "Закрыть"
+        }
+        : {
+            approvedTitle: "Завдання Прийнято! 🎉",
+            rejectedTitle: "Потрібні Виправлення 📝",
+            approvedDesc: "Ментор схвалив вашу роботу:",
+            rejectedDesc: "Ментор переглянув код та має зауваження:",
+            view: "Переглянути",
+            close: "Закрити"
+        }
+
+    const localizedTaskTitle = locale === "en"
+        ? (currentNotification.taskTitleEn || currentNotification.taskTitle)
+        : locale === "ru"
+        ? (currentNotification.taskTitleRu || currentNotification.taskTitle)
+        : currentNotification.taskTitle
+
     return (
         <AnimatePresence mode="wait">
             <motion.div
@@ -82,7 +119,7 @@ export default function GlobalMentorNotification() {
                     <button
                         onClick={() => markAsSeen(currentNotification.id)}
                         className="absolute top-4 right-4 p-2 rounded-full hover:bg-white/10 text-white/40 transition-colors"
-                        aria-label="Закрити"
+                        aria-label={copy.close}
                     >
                         <X className="w-4 h-4" />
                     </button>
@@ -101,14 +138,14 @@ export default function GlobalMentorNotification() {
                         </div>
                         <div className="flex-1 min-w-0">
                             <h4 className="text-white font-black text-sm uppercase tracking-widest leading-none mb-2">
-                                {currentNotification.status === 'reviewed' ? 'Завдання Прийнято! 🎉' : 'Потрібні Виправлення 📝'}
+                                {currentNotification.status === 'reviewed' ? copy.approvedTitle : copy.rejectedTitle}
                             </h4>
                             <p className="text-white/70 text-xs font-medium leading-relaxed mb-5">
-                                {currentNotification.status === 'reviewed' 
-                                    ? 'Ментор схвалив вашу роботу:' 
-                                    : 'Ментор переглянув код та має зауваження:'}
+                                {currentNotification.status === 'reviewed'
+                                    ? copy.approvedDesc
+                                    : copy.rejectedDesc}
                                 <br />
-                                <span className="text-white font-black">"{currentNotification.taskTitle}"</span>
+                                <span className="text-white font-black">"{localizedTaskTitle}"</span>
                             </p>
                             <Link
                                 href={`/tasks/${currentNotification.taskId}?tab=mentor`}
@@ -121,7 +158,7 @@ export default function GlobalMentorNotification() {
                                 className="flex-1 bg-white hover:bg-white/90 text-[10px] font-black uppercase tracking-[0.2em] py-3.5 rounded-2xl transition-all flex items-center justify-center gap-2 group w-full"
                                 style={{ color: currentNotification.status === 'reviewed' ? '#065f46' : '#991b1b' }}
                             >
-                                Переглянути <ChevronRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
+                                {copy.view} <ChevronRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
                             </Link>
                         </div>
                     </div>

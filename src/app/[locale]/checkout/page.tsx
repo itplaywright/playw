@@ -91,7 +91,7 @@ export default async function CheckoutPage({
                                 </button>
 
                                 <a 
-                                    href={`https://t.me/playwrightfortestbot?start=buy_${product.id}`} 
+                                    href={`https://t.me/playwrightfortestbot?start=buy_${product.id}_${session.user?.id || ""}`} 
                                     target="_blank"
                                     className="w-full flex items-center justify-between p-6 bg-blue-600 border-2 border-blue-500 rounded-2xl hover:bg-blue-700 transition-all group"
                                 >

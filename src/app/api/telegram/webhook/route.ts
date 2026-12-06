@@ -1,11 +1,73 @@
 import { db } from "@/db"
-import { users, supportConversations, supportMessages } from "@/db/schema"
+import { users, products, supportConversations, supportMessages } from "@/db/schema"
 import { NextResponse } from "next/server"
 import { eq } from "drizzle-orm"
+
+async function sendTelegram(botToken: string, method: string, body: Record<string, unknown>) {
+    return fetch(`https://api.telegram.org/bot${botToken}/${method}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+    }).catch(() => null)
+}
 
 export async function POST(req: Request) {
     try {
         const payload = await req.json()
+        const botToken = process.env.TELEGRAM_BOT_TOKEN
+        const adminChatId = process.env.TELEGRAM_ADMIN_CHAT_ID
+
+        // Handle inline button callbacks (e.g. admin approving a purchase)
+        if (payload.callback_query) {
+            const cq = payload.callback_query
+            const data: string = cq.data || ""
+            const cqChatId: string = cq.message?.chat?.id?.toString() || ""
+
+            if (data.startsWith("approve_buy_") && adminChatId && cqChatId === adminChatId && botToken) {
+                const parts = data.replace("approve_buy_", "").split("_")
+                const productId = parseInt(parts[0])
+                const userId = parts.slice(1).join("_")
+
+                const product = !isNaN(productId)
+                    ? await db.query.products.findFirst({ where: eq(products.id, productId) })
+                    : null
+                const user = userId
+                    ? await db.query.users.findFirst({ where: eq(users.id, userId) })
+                    : null
+
+                if (product && user) {
+                    if (product.grantedRoleId) {
+                        await db.update(users)
+                            .set({ dynamicRoleId: product.grantedRoleId })
+                            .where(eq(users.id, user.id))
+                    }
+
+                    await sendTelegram(botToken, "answerCallbackQuery", {
+                        callback_query_id: cq.id,
+                        text: "✅ Доступ активовано!",
+                    })
+
+                    await sendTelegram(botToken, "editMessageText", {
+                        chat_id: cqChatId,
+                        message_id: cq.message.message_id,
+                        text: `${cq.message.text}\n\n✅ Доступ активовано адміністратором!`,
+                    })
+
+                    if (user.telegramChatId) {
+                        await sendTelegram(botToken, "sendMessage", {
+                            chat_id: user.telegramChatId,
+                            text: `🎉 Оплату підтверджено!\n\nВам активовано доступ до тарифу «${product.title}». Оновіть сторінку на сайті, щоб користуватися всіма можливостями.`,
+                        })
+                    }
+                } else {
+                    await sendTelegram(botToken, "answerCallbackQuery", {
+                        callback_query_id: cq.id,
+                        text: "❌ Користувача або тариф не знайдено",
+                    })
+                }
+            }
+            return NextResponse.json({ ok: true })
+        }
         
         // Telegram typically sends updates in the "message" object
         if (payload.message && payload.message.text && payload.message.chat?.id) {
@@ -13,7 +75,6 @@ export async function POST(req: Request) {
             const chatId: string = payload.message.chat.id.toString()
 
             // Handle admin reply to support chat message in Telegram
-            const adminChatId = process.env.TELEGRAM_ADMIN_CHAT_ID
             if (adminChatId && chatId === adminChatId && payload.message.reply_to_message) {
                 const replyMsg = payload.message.reply_to_message
                 let convId: number | null = null
@@ -62,6 +123,68 @@ export async function POST(req: Request) {
                 }
             }
             
+            // Handle purchase request: "/start buy_<productId>_<userId>"
+            if (text.startsWith("/start buy_")) {
+                const raw = text.replace("/start buy_", "").trim()
+                const parts = raw.split("_")
+                const productId = parseInt(parts[0])
+                const userId = parts.slice(1).join("_")
+
+                const product = !isNaN(productId)
+                    ? await db.query.products.findFirst({ where: eq(products.id, productId) })
+                    : null
+                const user = userId
+                    ? await db.query.users.findFirst({ where: eq(users.id, userId) })
+                    : null
+
+                if (user) {
+                    await db.update(users)
+                        .set({ telegramChatId: chatId })
+                        .where(eq(users.id, user.id))
+                }
+
+                if (botToken) {
+                    if (product) {
+                        const priceText = product.price === 0
+                            ? "Безкоштовно"
+                            : `${(product.price / 100).toLocaleString()} ${product.currency}`
+
+                        await sendTelegram(botToken, "sendMessage", {
+                            chat_id: chatId,
+                            text: `🛒 Заявку на тариф «${product.title}» (${priceText}) прийнято!\n\nМенеджер отримав ваш запит і найближчим часом надішле реквізити для оплати. Після оплати доступ буде активовано автоматично.`,
+                        })
+
+                        if (adminChatId) {
+                            const tgUsername = payload.message.from?.username
+                                ? `@${payload.message.from.username}`
+                                : `chat_id: ${chatId}`
+                            const studentInfo = user
+                                ? `${user.firstName || user.name || "Студент"} (${user.email})`
+                                : `Невідомий користувач (${userId || "без ID"})`
+
+                            await sendTelegram(botToken, "sendMessage", {
+                                chat_id: adminChatId,
+                                text: `💳 Нова заявка на оплату!\n\nТариф: ${product.title}\nСума: ${priceText}\nСтудент: ${studentInfo}\nTelegram: ${tgUsername}`,
+                                reply_markup: user ? {
+                                    inline_keyboard: [[
+                                        {
+                                            text: "✅ Підтвердити доступ",
+                                            callback_data: `approve_buy_${product.id}_${user.id}`,
+                                        }
+                                    ]]
+                                } : undefined,
+                            })
+                        }
+                    } else {
+                        await sendTelegram(botToken, "sendMessage", {
+                            chat_id: chatId,
+                            text: "❌ Тариф не знайдено. Будь ласка, спробуйте обрати тариф на сайті ще раз.",
+                        })
+                    }
+                }
+                return NextResponse.json({ ok: true })
+            }
+
             // Expected format: "/start userId"
             if (text.startsWith("/start ")) {
                 const userId = text.split(" ")[1]

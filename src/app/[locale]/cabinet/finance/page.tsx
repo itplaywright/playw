@@ -75,6 +75,15 @@ const translations = {
     },
 }
 
+function translatePlanName(name: string, locale: string) {
+    if (locale !== "en") return name
+    return name
+        .replace(/Підписка\s*/gi, "Subscription ")
+        .replace(/Подписка\s*/gi, "Subscription ")
+        .replace(/Студент/gi, "Student")
+        .trim()
+}
+
 function formatDate(d?: Date | string | null, locale = "uk") {
     if (!d) return "—"
     const loc = locale === "en" ? "en-US" : locale === "ru" ? "ru-RU" : "uk-UA"
@@ -155,7 +164,7 @@ export default async function UserFinancePage() {
                                     {t.currentPlan}
                                 </div>
                                 <div className="text-sm font-black text-foreground">
-                                    {currentRole?.name || "Demo"}
+                                    {translatePlanName(currentRole?.name || "Demo", locale)}
                                 </div>
                             </div>
                             {userRow?.subscriptionExpiresAt && (
@@ -195,7 +204,7 @@ export default async function UserFinancePage() {
                                         return (
                                             <tr key={p.id}>
                                                 <td className="px-4 py-3 font-semibold text-foreground">
-                                                    {p.productTitle || t.subscription}
+                                                    {translatePlanName(p.productTitle || t.subscription, locale)}
                                                 </td>
                                                 <td className="px-4 py-3 font-bold text-foreground">
                                                     {formatMoney(p.amount, p.currency, locale)}

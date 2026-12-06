@@ -28,6 +28,7 @@ import {
     CheckCircle2,
     AlertCircle,
     Sparkles,
+    LogIn,
     UserCheck,
     Lock,
     ShieldCheck,
@@ -532,6 +533,27 @@ export default function UsersClient({ initialUsers, roles, totalTasks }: UsersCl
             toast.error("Network error")
         } finally {
             setIsUpdating(prev => ({ ...prev, [user.id]: false }))
+        }
+    }
+
+    const impersonateUser = async (userId: string) => {
+        setIsUpdating(prev => ({ ...prev, [userId]: true }))
+        try {
+            const res = await fetch("/api/admin/users/impersonate", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ userId })
+            })
+            if (res.ok) {
+                window.location.href = `/${locale}/dashboard`
+            } else {
+                const data = await res.json().catch(() => ({}))
+                toast.error(data.error || "Failed to enter user mode")
+                setIsUpdating(prev => ({ ...prev, [userId]: false }))
+            }
+        } catch {
+            toast.error("Network error")
+            setIsUpdating(prev => ({ ...prev, [userId]: false }))
         }
     }
 
@@ -1057,6 +1079,14 @@ export default function UsersClient({ initialUsers, roles, totalTasks }: UsersCl
                                             <td className="py-4 px-4 whitespace-nowrap text-right">
                                                 <div className="flex items-center justify-end gap-1" onClick={(e) => e.stopPropagation()}>
                                                     <button
+                                                        onClick={() => impersonateUser(user.id)}
+                                                        disabled={isRowUpdating}
+                                                        className="p-2 text-muted-foreground hover:text-emerald-500 hover:bg-emerald-500/10 rounded-xl transition-all"
+                                                        title={locale === "en" ? "View as student" : locale === "ru" ? "Войти как студент" : "Увійти як студент"}
+                                                    >
+                                                        <LogIn className="w-4 h-4" />
+                                                    </button>
+                                                    <button
                                                         onClick={() => setSelectedUser(user)}
                                                         className="p-2 text-muted-foreground hover:text-blue-500 hover:bg-blue-500/10 rounded-xl transition-all"
                                                         title={t.viewDetails}
@@ -1392,12 +1422,21 @@ export default function UsersClient({ initialUsers, roles, totalTasks }: UsersCl
                                             {selectedUser.role === "admin" ? "Полный доступ к панели управления" : "Обычный аккаунт студента"}
                                         </p>
                                     </div>
-                                    <button
-                                        onClick={() => toggleSystemRole(selectedUser)}
-                                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${selectedUser.role === "admin" ? "bg-amber-500/10 text-amber-500 hover:bg-amber-500/20 border border-amber-500/20" : "bg-blue-600 text-white hover:bg-blue-500 shadow-sm"}`}
-                                    >
-                                        {selectedUser.role === "admin" ? t.makeUser : t.makeAdmin}
-                                    </button>
+                                    <div className="flex items-center gap-2">
+                                        <button
+                                            onClick={() => impersonateUser(selectedUser.id)}
+                                            className="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-500 shadow-sm flex items-center gap-1.5 transition-all"
+                                        >
+                                            <LogIn className="w-3.5 h-3.5" />
+                                            <span>{locale === "en" ? "View as student" : locale === "ru" ? "Войти как студент" : "Увійти як студент"}</span>
+                                        </button>
+                                        <button
+                                            onClick={() => toggleSystemRole(selectedUser)}
+                                            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${selectedUser.role === "admin" ? "bg-amber-500/10 text-amber-500 hover:bg-amber-500/20 border border-amber-500/20" : "bg-blue-600 text-white hover:bg-blue-500 shadow-sm"}`}
+                                        >
+                                            {selectedUser.role === "admin" ? t.makeUser : t.makeAdmin}
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
 

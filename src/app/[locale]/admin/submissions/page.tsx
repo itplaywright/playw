@@ -8,7 +8,7 @@ import {
     Search, X, Filter, RefreshCw, MessageSquare,
     Code2, Layers, Mic, ArrowUpDown, Eye, Star,
     AlertTriangle, ThumbsUp, ThumbsDown, Calendar,
-    Copy, Check, ExternalLink, FileCode, Info, Sparkles, Loader2
+    Copy, Check, ExternalLink, FileCode, Info, Sparkles, Loader2, Trash2
 } from "lucide-react"
 import { useLocale } from "next-intl"
 import ReactMarkdown from "react-markdown"
@@ -172,6 +172,10 @@ export default function AdminSubmissionsPage() {
     const [isSubmitting, setIsSubmitting] = useState(false)
     const [isGeneratingAi, setIsGeneratingAi] = useState(false)
     const [aiVerdict, setAiVerdict] = useState<"approve" | "changes" | null>(null)
+    const [selectedKeys, setSelectedKeys] = useState<Set<string>>(new Set())
+    const [isDeleting, setIsDeleting] = useState(false)
+
+    const getSubKey = (s: Submission) => `${s.isProject ? "p" : s.isInterview ? "i" : "t"}_${s.id}`
     const [isLoading, setIsLoading] = useState(true)
     const [isRefreshing, setIsRefreshing] = useState(false)
     const [searchQuery, setSearchQuery] = useState("")
@@ -201,6 +205,72 @@ export default function AdminSubmissionsPage() {
         } finally {
             setIsLoading(false)
             setIsRefreshing(false)
+        }
+    }
+
+    const toggleSelectKey = (s: Submission) => {
+        const key = getSubKey(s)
+        setSelectedKeys(prev => {
+            const next = new Set(prev)
+            if (next.has(key)) next.delete(key)
+            else next.add(key)
+            return next
+        })
+    }
+
+    const handleToggleSelectAll = () => {
+        if (filteredSubmissions.length === 0) return
+        const allSelected = filteredSubmissions.every(s => selectedKeys.has(getSubKey(s)))
+        if (allSelected) {
+            setSelectedKeys(new Set())
+        } else {
+            setSelectedKeys(new Set(filteredSubmissions.map(getSubKey)))
+        }
+    }
+
+    const handleDeleteSubmissions = async (targets: Submission[]) => {
+        if (targets.length === 0) return
+        const confirmMsg = locale === "en"
+            ? `Delete ${targets.length} submission(s) permanently?`
+            : locale === "ru"
+            ? `Удалить ${targets.length} работ(ы) из базы навсегда?`
+            : `Видалити ${targets.length} робіт із бази назавжди?`
+
+        if (!confirm(confirmMsg)) return
+
+        setIsDeleting(true)
+        try {
+            const res = await fetch("/api/admin/submissions", {
+                method: "DELETE",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    items: targets.map(s => ({
+                        id: s.id,
+                        isProject: s.isProject,
+                        isInterview: s.isInterview,
+                    }))
+                })
+            })
+            const data = await res.json()
+            if (!res.ok) throw new Error(data.error || "Delete failed")
+
+            const deletedSet = new Set(targets.map(getSubKey))
+            setSubmissions(prev => prev.filter(s => !deletedSet.has(getSubKey(s))))
+            setSelectedKeys(prev => {
+                const next = new Set(prev)
+                deletedSet.forEach(k => next.delete(k))
+                return next
+            })
+            if (selectedSubmission && deletedSet.has(getSubKey(selectedSubmission))) {
+                setSelectedSubmission(null)
+                setFeedback("")
+                setAiVerdict(null)
+            }
+            toast.success(locale === "en" ? `Deleted: ${targets.length}` : locale === "ru" ? `Удалено: ${targets.length}` : `Видалено: ${targets.length}`)
+        } catch (err: any) {
+            toast.error(err.message || "Delete error")
+        } finally {
+            setIsDeleting(false)
         }
     }
 
@@ -428,9 +498,27 @@ export default function AdminSubmissionsPage() {
                             </button>
                         </div>
 
-                        {/* Count */}
-                        <div className="text-[11px] text-muted-foreground font-medium px-0.5">
-                            {filteredSubmissions.length} / {submissions.length} {tr.total}
+                        {/* Count + Bulk select/delete */}
+                        <div className="flex items-center justify-between gap-2 pt-0.5">
+                            <label className="flex items-center gap-2 text-[11px] text-muted-foreground font-medium cursor-pointer select-none">
+                                <input
+                                    type="checkbox"
+                                    checked={filteredSubmissions.length > 0 && filteredSubmissions.every(s => selectedKeys.has(getSubKey(s)))}
+                                    onChange={handleToggleSelectAll}
+                                    className="rounded border-border accent-blue-600 cursor-pointer"
+                                />
+                                <span>{filteredSubmissions.length} / {submissions.length} {tr.total}</span>
+                            </label>
+                            {selectedKeys.size > 0 && (
+                                <button
+                                    onClick={() => handleDeleteSubmissions(submissions.filter(s => selectedKeys.has(getSubKey(s))))}
+                                    disabled={isDeleting}
+                                    className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-400 text-[11px] font-bold transition-all disabled:opacity-50"
+                                >
+                                    <Trash2 className="w-3 h-3" />
+                                    <span>{locale === "en" ? `Delete (${selectedKeys.size})` : locale === "ru" ? `Удалить (${selectedKeys.size})` : `Видалити (${selectedKeys.size})`}</span>
+                                </button>
+                            )}
                         </div>
                     </div>
 
@@ -449,25 +537,34 @@ export default function AdminSubmissionsPage() {
                             </div>
                         ) : (
                             filteredSubmissions.map(s => {
-                                const isSelected = selectedSubmission?.id === s.id
+                                const subKey = getSubKey(s)
+                                const isSelected = selectedSubmission ? getSubKey(selectedSubmission) === subKey : false
+                                const isChecked = selectedKeys.has(subKey)
                                 const type = getTypeInfo(s)
                                 const stat = getStatusInfo(s.status)
                                 const TypeIcon = type.icon
                                 const StatIcon = stat.icon
 
                                 return (
-                                    <button
-                                        key={s.id}
+                                    <div
+                                        key={subKey}
                                         onClick={() => handleSelectSubmission(s)}
-                                        className={`w-full text-left border-b border-border/60 transition-all group relative ${isSelected
+                                        className={`w-full text-left border-b border-border/60 transition-all group relative cursor-pointer ${isSelected
                                             ? "bg-blue-500/10 border-l-2 border-l-blue-500"
                                             : "hover:bg-secondary/30 border-l-2 border-l-transparent"
                                         }`}
                                     >
                                         <div className="p-4">
-                                            {/* Row 1: avatar + name + status */}
+                                            {/* Row 1: checkbox + avatar + name + status */}
                                             <div className="flex items-start justify-between gap-2 mb-2">
                                                 <div className="flex items-center gap-2.5 min-w-0">
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={isChecked}
+                                                        onChange={() => toggleSelectKey(s)}
+                                                        onClick={(e) => e.stopPropagation()}
+                                                        className="rounded border-border accent-blue-600 cursor-pointer shrink-0"
+                                                    />
                                                     <div className={`w-9 h-9 rounded-xl flex items-center justify-center font-black text-sm shrink-0 uppercase ${isSelected ? "bg-blue-600 text-white" : "bg-secondary text-muted-foreground"}`}>
                                                         {displayName(s)[0]}
                                                     </div>
@@ -506,7 +603,7 @@ export default function AdminSubmissionsPage() {
                                                 </span>
                                             </div>
                                         </div>
-                                    </button>
+                                    </div>
                                 )
                             })
                         )}
@@ -559,6 +656,14 @@ export default function AdminSubmissionsPage() {
                                         {new Date(selectedSubmission.createdAt).toLocaleDateString()} {new Date(selectedSubmission.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                                     </span>
                                 </div>
+                                <button
+                                    onClick={() => handleDeleteSubmissions([selectedSubmission])}
+                                    disabled={isDeleting}
+                                    className="p-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 text-rose-400 transition-all disabled:opacity-50"
+                                    title={locale === "en" ? "Delete submission" : locale === "ru" ? "Удалить работу" : "Видалити роботу"}
+                                >
+                                    <Trash2 className="w-4 h-4" />
+                                </button>
                                 <button
                                     onClick={() => setSelectedSubmission(null)}
                                     className="p-2 text-slate-500 hover:text-white hover:bg-white/10 rounded-xl transition-all"

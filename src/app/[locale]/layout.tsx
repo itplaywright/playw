@@ -9,6 +9,7 @@ import { Toaster } from "sonner";
 import { auth } from "@/lib/auth";
 import GlobalMentorNotification from "@/components/notifications/GlobalMentorNotification";
 import SupportChatWidget from "@/components/chat/SupportChatWidget";
+import ImpersonationBanner from "@/components/layout/ImpersonationBanner";
 import { ThemeProvider } from "@/components/theme-provider";
 import { getMessages, getTranslations } from "next-intl/server";
 import { NextIntlClientProvider } from "next-intl";
@@ -60,6 +61,9 @@ export default async function RootLayout(props: {
             <Toaster />
             {session?.user && <GlobalMentorNotification />}
             <SupportChatWidget user={session?.user} />
+            {(session?.user as any)?.isImpersonating && (
+              <ImpersonationBanner studentLabel={session?.user?.name || session?.user?.email || "Student"} />
+            )}
           </ThemeProvider>
         </NextIntlClientProvider>
       </body>

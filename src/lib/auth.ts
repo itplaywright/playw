@@ -6,8 +6,9 @@ import { db } from "@/db"
 import { accounts, sessions, users, verificationTokens, roles } from "@/db/schema"
 import { eq, or } from "drizzle-orm"
 import bcrypt from "bcryptjs"
+import { cookies } from "next/headers"
 
-export const { handlers, auth, signIn, signOut } = NextAuth({
+export const { handlers, auth: rawAuth, signIn, signOut } = NextAuth({
     trustHost: true,
     adapter: DrizzleAdapter(db, {
         usersTable: users,
@@ -115,3 +116,52 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         signIn: "/login",
     },
 })
+
+export async function auth() {
+    const session = await rawAuth()
+    if (!session?.user || (session.user as any).role !== "admin") {
+        return session
+    }
+
+    try {
+        const cookieStore = await cookies()
+        const targetId = cookieStore.get("impersonate_user_id")?.value
+        if (!targetId || targetId === session.user.id) {
+            return session
+        }
+
+        const targetUser = await db.query.users.findFirst({
+            where: eq(users.id, targetId),
+            columns: {
+                id: true,
+                name: true,
+                email: true,
+                role: true,
+                onboardingCompleted: true,
+                learningPath: true,
+            }
+        })
+
+        if (!targetUser) {
+            return session
+        }
+
+        return {
+            ...session,
+            user: {
+                ...session.user,
+                id: targetUser.id,
+                name: targetUser.name,
+                email: targetUser.email,
+                role: targetUser.role || "user",
+                onboardingCompleted: targetUser.onboardingCompleted ?? false,
+                learningPath: targetUser.learningPath,
+                isImpersonating: true,
+                realAdminId: session.user.id,
+                realAdminEmail: session.user.email,
+            }
+        }
+    } catch {
+        return session
+    }
+}

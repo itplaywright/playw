@@ -2,7 +2,7 @@ import { auth } from "@/lib/auth"
 import { db } from "@/db"
 import { taskSubmissions, projectSubmissions, projectTasks, projectBoards, users, tasks, interviewSessions } from "@/db/schema"
 import { NextResponse } from "next/server"
-import { eq, desc, sql, or } from "drizzle-orm"
+import { eq, desc, sql, or, inArray } from "drizzle-orm"
 
 export async function GET() {
     const session = await auth()
@@ -329,6 +329,54 @@ export async function PATCH(req: Request) {
         return NextResponse.json({ success: true })
     } catch (error) {
         console.error("Update submission error:", error)
+        return NextResponse.json({ error: "Internal server error" }, { status: 500 })
+    }
+}
+
+export async function DELETE(req: Request) {
+    const session = await auth()
+    if (!session?.user || (session.user as any).role !== "admin") {
+        return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    }
+
+    try {
+        const { items } = await req.json()
+        if (!Array.isArray(items) || items.length === 0) {
+            return NextResponse.json({ error: "Missing items to delete" }, { status: 400 })
+        }
+
+        const taskIds: number[] = []
+        const projectIds: number[] = []
+        const interviewIds: string[] = []
+
+        for (const item of items) {
+            if (item.isProject) {
+                const n = Number(item.id)
+                if (!isNaN(n)) projectIds.push(n)
+            } else if (item.isInterview) {
+                if (item.id) interviewIds.push(String(item.id))
+            } else {
+                const n = Number(item.id)
+                if (!isNaN(n)) taskIds.push(n)
+            }
+        }
+
+        if (taskIds.length > 0) {
+            await db.delete(taskSubmissions).where(inArray(taskSubmissions.id, taskIds))
+        }
+        if (projectIds.length > 0) {
+            await db.delete(projectSubmissions).where(inArray(projectSubmissions.id, projectIds))
+        }
+        if (interviewIds.length > 0) {
+            await db.delete(interviewSessions).where(inArray(interviewSessions.id, interviewIds))
+        }
+
+        return NextResponse.json({
+            success: true,
+            deletedCount: taskIds.length + projectIds.length + interviewIds.length
+        })
+    } catch (error) {
+        console.error("Delete submissions error:", error)
         return NextResponse.json({ error: "Internal server error" }, { status: 500 })
     }
 }

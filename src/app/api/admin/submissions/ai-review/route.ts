@@ -54,7 +54,8 @@ export async function POST(req: Request) {
             ru: "Russian (на русском языке)",
             en: "English"
         }
-        const detectedLangLabel = langMap[detectedLang] || langMap.uk
+        const targetLang = (language && langMap[language]) ? language : detectedLang
+        const targetLangLabel = langMap[targetLang] || langMap.uk
 
         const kindLabel = isInterview
             ? "Mock Interview / Live Coding answer"
@@ -66,8 +67,7 @@ export async function POST(req: Request) {
 Your job is to analyze the student's code/answer and draft a constructive, clear Markdown reply directly for the student, which the human mentor will review and edit before sending.
 
 CRITICAL LANGUAGE RULE:
-- Detect the language the student is using from their code comments, string literals, or task title (Ukrainian, Russian, or English).
-- Write your entire feedback strictly in THAT student language (detected hint: ${detectedLangLabel}). Ignore the admin UI language if it differs from the student's language.
+- Write your entire feedback strictly in ${targetLangLabel}.
 
 STRICT RULES:
 1. First line MUST be strictly one of:

@@ -8,6 +8,7 @@ import Footer from "@/components/layout/Footer";
 import { Toaster } from "sonner";
 import { auth } from "@/lib/auth";
 import GlobalMentorNotification from "@/components/notifications/GlobalMentorNotification";
+import { UserHeartbeat } from "@/components/UserHeartbeat";
 import SupportChatWidget from "@/components/chat/SupportChatWidget";
 import ImpersonationBanner from "@/components/layout/ImpersonationBanner";
 import { ThemeProvider } from "@/components/theme-provider";
@@ -60,6 +61,7 @@ export default async function RootLayout(props: {
             <Footer />
             <Toaster />
             {session?.user && <GlobalMentorNotification />}
+            {session?.user && <UserHeartbeat />}
             <SupportChatWidget user={session?.user} />
             {(session?.user as any)?.isImpersonating && (
               <ImpersonationBanner studentLabel={session?.user?.name || session?.user?.email || "Student"} />

@@ -22,6 +22,7 @@ export default async function AdminUsersPage() {
         dynamicRoleId: users.dynamicRoleId,
         isBlocked: users.isBlocked,
         createdAt: users.createdAt,
+        lastSeenAt: users.lastSeenAt,
         passedTasks: sql<number>`(SELECT COUNT(DISTINCT ${results.taskId}) FROM ${results} WHERE ${results.userId} = ${users.id} AND ${results.status} = 'passed')`
     })
         .from(users)

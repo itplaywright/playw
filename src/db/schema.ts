@@ -42,6 +42,7 @@ export const users = mysqlTable("user", {
     learningPath: mysqlEnum("learning_path", learningPathEnumValues),
     programmingLanguage: varchar("programming_language", { length: 50 }),
     createdAt: timestamp("created_at").defaultNow(),
+    lastSeenAt: timestamp("last_seen_at"),
     firstName: varchar("first_name", { length: 255 }),
     lastName: varchar("last_name", { length: 255 }),
     phone: varchar("phone", { length: 50 }),

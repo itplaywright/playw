@@ -57,6 +57,7 @@ export interface UserData {
     dynamicRoleId: number | null
     isBlocked: boolean | null
     createdAt: Date | string | null
+    lastSeenAt?: Date | string | null
     passedTasks: number
 }
 
@@ -81,6 +82,7 @@ const translations = {
         admins: "Администраторы",
         withSubscription: "С подпиской",
         blocked: "Заблокированные",
+        onlineUsers: "Онлайн",
         filterAll: "Все",
         filterActive: "Активные",
         filterAdmins: "Админы",
@@ -162,6 +164,7 @@ const translations = {
         admins: "Адміністратори",
         withSubscription: "З підпискою",
         blocked: "Заблоковані",
+        onlineUsers: "Онлайн",
         filterAll: "Всі",
         filterActive: "Активні",
         filterAdmins: "Адміни",
@@ -243,6 +246,7 @@ const translations = {
         admins: "Administrators",
         withSubscription: "With Subscription",
         blocked: "Blocked Users",
+        onlineUsers: "Online",
         filterAll: "All",
         filterActive: "Active",
         filterAdmins: "Admins",
@@ -323,7 +327,7 @@ export default function UsersClient({ initialUsers, roles, totalTasks }: UsersCl
 
     const [users, setUsers] = useState<UserData[]>(initialUsers)
     const [searchTerm, setSearchTerm] = useState("")
-    const [statusFilter, setStatusFilter] = useState<"all" | "active" | "admin" | "subscribed" | "blocked">("all")
+    const [statusFilter, setStatusFilter] = useState<"all" | "active" | "admin" | "subscribed" | "blocked" | "online">("all")
     const [roleFilter, setRoleFilter] = useState<string>("all")
     const [sortBy, setSortBy] = useState<"newest" | "oldest" | "tasks" | "email" | "name">("newest")
     const [viewMode, setViewMode] = useState<"table" | "cards">("table")
@@ -435,13 +439,19 @@ export default function UsersClient({ initialUsers, roles, totalTasks }: UsersCl
     const maxTasks = totalTasks > 0 ? totalTasks : 30
 
     // KPI Metrics
+    const isUserOnline = (lastSeenAt?: Date | string | null) => {
+        if (!lastSeenAt) return false
+        return Date.now() - new Date(lastSeenAt).getTime() < 5 * 60 * 1000
+    }
+
     const kpi = useMemo(() => {
         const total = users.length
-        const active = users.filter(u => u.passedTasks > 0).length
+        const active = users.filter(u => !u.isBlocked && u.role !== "admin").length
         const admins = users.filter(u => u.role === "admin").length
         const subscribed = users.filter(u => u.dynamicRoleId !== null).length
         const blocked = users.filter(u => u.isBlocked).length
-        return { total, active, admins, subscribed, blocked }
+        const online = users.filter(u => isUserOnline(u.lastSeenAt)).length
+        return { total, active, admins, subscribed, blocked, online }
     }, [users])
 
     // Filter and Sort
@@ -462,10 +472,11 @@ export default function UsersClient({ initialUsers, roles, totalTasks }: UsersCl
             }
 
             // Status filter
-            if (statusFilter === "active" && user.passedTasks === 0) return false
+            if (statusFilter === "active" && (user.isBlocked || user.role === "admin")) return false
             if (statusFilter === "admin" && user.role !== "admin") return false
             if (statusFilter === "subscribed" && user.dynamicRoleId === null) return false
             if (statusFilter === "blocked" && !user.isBlocked) return false
+            if (statusFilter === "online" && !isUserOnline(user.lastSeenAt)) return false
 
             // Role / Plan filter
             if (roleFilter === "none" && user.dynamicRoleId !== null) return false
@@ -742,7 +753,7 @@ export default function UsersClient({ initialUsers, roles, totalTasks }: UsersCl
             </div>
 
             {/* KPI Metric Cards */}
-            <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
                 <div
                     onClick={() => { setStatusFilter("all"); setRoleFilter("all"); }}
                     className={`p-4 rounded-2xl border transition-all cursor-pointer ${statusFilter === "all" && roleFilter === "all" ? "bg-blue-500/10 border-blue-500/30 shadow-md shadow-blue-500/10" : "bg-card border-border/70 hover:border-border"}`}
@@ -794,13 +805,27 @@ export default function UsersClient({ initialUsers, roles, totalTasks }: UsersCl
 
                 <div
                     onClick={() => setStatusFilter("blocked")}
-                    className={`p-4 rounded-2xl border transition-all cursor-pointer col-span-2 md:col-span-1 ${statusFilter === "blocked" ? "bg-rose-500/10 border-rose-500/30 shadow-md shadow-rose-500/10" : "bg-card border-border/70 hover:border-border"}`}
+                    className={`p-4 rounded-2xl border transition-all cursor-pointer ${statusFilter === "blocked" ? "bg-rose-500/10 border-rose-500/30 shadow-md shadow-rose-500/10" : "bg-card border-border/70 hover:border-border"}`}
                 >
                     <div className="flex items-center justify-between text-muted-foreground mb-2">
                         <span className="text-[11px] font-bold uppercase tracking-wider">{t.blocked}</span>
                         <ShieldOff className="w-4 h-4 text-rose-500" />
                     </div>
                     <div className="text-2xl font-black text-foreground">{kpi.blocked}</div>
+                </div>
+
+                <div
+                    onClick={() => setStatusFilter("online")}
+                    className={`p-4 rounded-2xl border transition-all cursor-pointer ${statusFilter === "online" ? "bg-emerald-500/10 border-emerald-500/30 shadow-md shadow-emerald-500/10" : "bg-card border-border/70 hover:border-border"}`}
+                >
+                    <div className="flex items-center justify-between text-muted-foreground mb-2">
+                        <span className="text-[11px] font-bold uppercase tracking-wider">{t.onlineUsers}</span>
+                        <span className="relative flex h-2.5 w-2.5">
+                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                            <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+                        </span>
+                    </div>
+                    <div className="text-2xl font-black text-foreground">{kpi.online}</div>
                 </div>
             </div>
 

@@ -76,6 +76,9 @@ const translations = {
 }
 
 function translatePlanName(name: string, locale: string) {
+    if (locale === "ru") {
+        return name.replace(/Підписка/gi, "Подписка").trim()
+    }
     if (locale !== "en") return name
     return name
         .replace(/Підписка\s*/gi, "Subscription ")

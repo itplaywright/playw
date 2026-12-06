@@ -132,7 +132,11 @@ export default function TaskView({ task, isProduction, nextTask, submission, has
                 ? (isProduction
                     ? t("localRunPrompt")
                     : t("readyPrompt"))
-                : "Натисніть «Запустити код», щоб виконати скрипт та переглянути результат у консолі.")
+                : locale === "en"
+                    ? "Click «Run Code» to execute the script and view the output in the console."
+                    : locale === "ru"
+                        ? "Нажмите «Запустить код», чтобы выполнить скрипт и просмотреть результат в консоли."
+                        : "Натисніть «Запустити код», щоб виконати скрипт та переглянути результат у консолі.")
     )
     const [isRunning, setIsRunning] = useState(false)
     const [questionContent, setQuestionContent] = useState("")

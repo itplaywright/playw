@@ -7,10 +7,15 @@ import { checkAndExpireSubscription } from "@/lib/subscription"
 import { CreditCard, Calendar, CheckCircle2, Clock, ArrowLeft } from "lucide-react"
 import { Link } from "@/i18n/routing"
 
+import { getLocale } from "next-intl/server"
+
 export const dynamic = "force-dynamic"
 
-function formatMoney(amount: number, currency: string) {
+function formatMoney(amount: number, currency: string, locale: string) {
     const val = amount / 100
+    if (locale === "en" && currency === "UAH") {
+        return `$${Math.round(val / 40).toLocaleString()}`
+    }
     if (currency === "UAH") return `${val.toLocaleString()} ₴`
     if (currency === "USD") return `$${val.toLocaleString()}`
     return `${val.toLocaleString()} ${currency}`
@@ -27,6 +32,7 @@ function formatDate(d?: Date | string | null) {
 
 export default async function UserFinancePage() {
     const session = await auth()
+    const locale = await getLocale()
 
     if (!session?.user?.id) {
         redirect("/login?callbackUrl=/cabinet/finance")
@@ -136,7 +142,7 @@ export default async function UserFinancePage() {
                                                     {p.productTitle || "Підписка"}
                                                 </td>
                                                 <td className="px-4 py-3 font-bold text-foreground">
-                                                    {formatMoney(p.amount, p.currency)}
+                                                    {formatMoney(p.amount, p.currency, locale)}
                                                 </td>
                                                 <td className="px-4 py-3 text-muted-foreground">
                                                     {formatDate(p.paidAt)}

@@ -7,7 +7,7 @@ import remarkGfm from "remark-gfm"
 import PseudoVideoPlayer from "./PseudoVideoPlayer"
 import CodeEditor from "@/components/editor/Monaco"
 import Link from "next/link"
-import { useTranslations } from "next-intl"
+import { useTranslations, useLocale } from "next-intl"
 import { CheckCircle2, Clock, Terminal, BookOpen, ShieldCheck, MessageSquare, X, Info, Code2, AlertTriangle } from "lucide-react"
 import { useSearchParams } from "next/navigation"
 import { motion, AnimatePresence } from "framer-motion"
@@ -52,6 +52,7 @@ interface TaskViewProps {
 }
 
 export default function TaskView({ task, isProduction, nextTask, submission, hasAiReview, trackInfo }: TaskViewProps) {
+    const locale = useLocale()
     const t = useTranslations("TaskView")
     const searchParams = useSearchParams()
     const [code, setCode] = useState(submission?.code || task.initialCode)

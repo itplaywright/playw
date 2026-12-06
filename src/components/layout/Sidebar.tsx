@@ -3,7 +3,7 @@
 import { Link } from "@/i18n/routing"
 import { useTranslations, useLocale } from "next-intl"
 import {
-    Terminal, Layers, LayoutGrid, BarChart2, ArrowRight, Lock, Award, Briefcase
+    Terminal, Layers, LayoutGrid, BarChart2, ArrowRight, Lock, Award, Briefcase, CreditCard
 } from "lucide-react"
 
 interface Track {
@@ -292,6 +292,17 @@ export default function Sidebar({
                 >
                     <BarChart2 className="w-4 h-4" />
                     <span className="tracking-wide">{t("cabinet")}</span>
+                    <ArrowRight className="w-3 h-3 ml-auto opacity-40 group-hover:opacity-100 transition-all" />
+                </Link>
+                <Link
+                    href="/cabinet/finance"
+                    className={`flex items-center gap-3 px-4 py-2.5 rounded-xl text-xs font-bold transition-all duration-300 ${currentPath === "/cabinet/finance"
+                        ? "glass-panel text-blue-600 dark:text-blue-400 border-blue-500/20 shadow-blue-500/5"
+                        : "text-muted-foreground hover:text-foreground hover:bg-secondary/50"
+                    }`}
+                >
+                    <CreditCard className="w-4 h-4" />
+                    <span className="tracking-wide">Фінанси</span>
                     <ArrowRight className="w-3 h-3 ml-auto opacity-40 group-hover:opacity-100 transition-all" />
                 </Link>
             </div>

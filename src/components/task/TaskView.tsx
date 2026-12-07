@@ -485,19 +485,15 @@ export default function TaskView({ task, isProduction, nextTask, submission, has
                             className={`px-3.5 sm:px-4 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all shadow-sm flex items-center gap-1.5 flex-shrink-0 whitespace-nowrap ${
                                 isSubmittingReview || currentSubmission?.status === "pending"
                                     ? 'bg-amber-500/15 border border-amber-500/30 text-amber-400 cursor-not-allowed'
-                                    : currentSubmission?.status === "reviewed"
-                                        ? 'bg-emerald-600/20 border border-emerald-500/30 text-emerald-400 hover:bg-emerald-600/30'
-                                        : currentSubmission?.status === "rejected"
-                                            ? 'bg-rose-600 text-white hover:bg-rose-500 shadow-lg shadow-rose-600/25'
-                                            : 'bg-blue-600 text-white hover:bg-blue-500 shadow-lg shadow-blue-600/20'
+                                    : currentSubmission?.status === "rejected"
+                                        ? 'bg-rose-600 text-white hover:bg-rose-500 shadow-lg shadow-rose-600/25'
+                                        : 'bg-blue-600 text-white hover:bg-blue-500 shadow-lg shadow-blue-600/20'
                             }`}
                         >
                             {isSubmittingReview ? (
                                 t("sending")
                             ) : currentSubmission?.status === "pending" ? (
                                 `⏳ ${t("awaitingReviewBtn")}`
-                            ) : currentSubmission?.status === "reviewed" ? (
-                                `✅ ${t("approvedUpdateBtn")}`
                             ) : currentSubmission?.status === "rejected" ? (
                                 `⚠️ ${t("submitFixesBtn")}`
                             ) : (

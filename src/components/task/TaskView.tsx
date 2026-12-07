@@ -423,7 +423,7 @@ export default function TaskView({ task, isProduction, nextTask, submission, has
                                         onMouseLeave={() => setIsMoreMenuOpen(false)}
                                         className="absolute right-0 mt-2 w-48 rounded-2xl border border-border bg-card shadow-xl p-1.5 z-50 space-y-1"
                                     >
-                                        {totalQuestions > 0 && task.type !== "quiz" && (
+                                        {totalQuestions > 0 && (
                                             <button
                                                 onClick={() => { setIsMoreMenuOpen(false); setIsQuizModalOpen(true) }}
                                                 className="w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-emerald-400 hover:bg-emerald-500/10 flex items-center gap-2 transition-colors"

@@ -83,9 +83,7 @@ export default function NotificationSettingsCard({
     }
 
     return (
-        <div className="md:pl-64">
-            <section className="max-w-5xl mx-auto px-4 sm:px-6 pt-6 pb-2">
-            <div className="rounded-3xl border border-border bg-card p-6 md:p-8 shadow-sm space-y-5">
+        <div className="mb-6 rounded-3xl border border-border bg-card p-6 md:p-8 shadow-sm space-y-5">
                 <div>
                     <h2 className="text-xl font-black text-foreground flex items-center gap-2.5">
                         <Bell className="w-5 h-5 text-blue-500" />
@@ -159,7 +157,5 @@ export default function NotificationSettingsCard({
                     </div>
                 </div>
             </div>
-            </section>
-        </div>
     )
 }

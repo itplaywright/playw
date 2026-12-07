@@ -37,7 +37,7 @@ interface UserProfile {
     botUsername?: string
 }
 
-export default function CabinetClient({ user }: { user?: any }) {
+export default function CabinetClient({ user, notificationSlot }: { user?: any; notificationSlot?: React.ReactNode }) {
     const t = useTranslations("Cabinet")
     const locale = useLocale()
 
@@ -276,6 +276,11 @@ export default function CabinetClient({ user }: { user?: any }) {
 
             {/* Main content */}
             <main className="flex-1">
+                {notificationSlot && (
+                    <div className="max-w-5xl mx-auto px-6 md:px-10 pt-8">
+                        {notificationSlot}
+                    </div>
+                )}
                 {isLoading ? (
                     <div className="flex items-center justify-center h-full">
                         <div className="flex flex-col items-center gap-4">

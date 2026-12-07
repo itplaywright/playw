@@ -454,7 +454,7 @@ export default function TaskView({ task, isProduction, nextTask, submission, has
                             <span className="hidden sm:inline">{t("quickCheck")}</span>
                         </button>
                     )}
-                    {task.type === "code" && currentSubmission?.status !== "reviewed" && (
+                    {task.type === "code" && (
                         <div className="flex items-center gap-2 flex-shrink-0">
                             {currentSubmission?.status === "reviewed" ? (
                                 <span className="px-3 py-1 rounded-xl text-xs font-black bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center gap-1.5 shadow-sm whitespace-nowrap">

@@ -339,7 +339,7 @@ export async function PATCH(req: Request) {
             const name = submissionWithUser.userName || submissionWithUser.backupName || "Студент"
 
             // 1. Send Telegram Notification
-            if (submissionWithUser.telegramChatId && process.env.TELEGRAM_BOT_TOKEN) {
+            if ((submissionWithUser.notifyTelegram ?? true) && submissionWithUser.telegramChatId && process.env.TELEGRAM_BOT_TOKEN) {
                 const isPassed = finalStatus === "reviewed"
                 const emoji = isPassed ? "✅" : "⚠️"
                 const statusText = isPassed ? "Зараховано ментором" : "Потребує доопрацювання"
@@ -359,6 +359,17 @@ export async function PATCH(req: Request) {
                         parse_mode: "Markdown"
                     })
                 }).catch(e => console.error("Failed to send telegram feedback:", e))
+            }
+
+            // 2. Send Email Notification
+            if ((submissionWithUser.notifyEmail ?? true) && submissionWithUser.userEmail) {
+                await sendMentorFeedbackEmail({
+                    toEmail: submissionWithUser.userEmail,
+                    userName: name,
+                    taskTitle: submissionWithUser.taskTitle || "Завдання",
+                    feedback: feedback || "",
+                    status: finalStatus === "reviewed" ? "passed" : "failed",
+                }).catch(e => console.error("Failed to send email feedback:", e))
             }
         }
 

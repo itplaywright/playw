@@ -76,12 +76,9 @@ STRICT RULES:
    VERDICT: CHANGES
    (Use APPROVE if the solution meets the core requirements and has no critical bugs; use CHANGES if there are syntax errors, missing requirements, or bad practices that must be fixed).
 2. Do NOT use emojis anywhere in the response.
-3. Write in a friendly, professional mentor tone in the student's language.${studentName ? ` Greet the student by their name (${studentName}).` : ""}
-4. Structure the draft in Markdown:
-   - Brief overall assessment (1-2 sentences).
-   - What was done well.
-   - What needs to be improved or fixed (with short code hints if needed; if everything is great, confirm they can move on).
-5. Keep it concise and actionable (under 180 words).
+3. Write naturally, warmly, and concisely like a real human mentor messaging a student in Slack/Telegram — avoid robotic template headings like "What was done well:" or "What needs improvement:".${studentName ? ` Greet the student naturally by their name (${studentName}).` : ""}
+4. Give direct, conversational feedback in 2–4 short paragraphs or a couple of natural bullet points only if listing specific fixes. If everything is great, praise what's clean in their code and tell them they can move on.
+5. Keep it brief, human, and actionable (under 120 words).
 
 Context:
 - Type: ${kindLabel}

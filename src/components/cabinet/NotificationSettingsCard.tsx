@@ -83,7 +83,8 @@ export default function NotificationSettingsCard({
     }
 
     return (
-        <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-6 pb-2">
+        <div className="md:pl-64">
+            <section className="max-w-5xl mx-auto px-4 sm:px-6 pt-6 pb-2">
             <div className="rounded-3xl border border-border bg-card p-6 md:p-8 shadow-sm space-y-5">
                 <div>
                     <h2 className="text-xl font-black text-foreground flex items-center gap-2.5">
@@ -158,6 +159,7 @@ export default function NotificationSettingsCard({
                     </div>
                 </div>
             </div>
-        </section>
+            </section>
+        </div>
     )
 }

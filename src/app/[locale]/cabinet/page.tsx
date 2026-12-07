@@ -34,13 +34,13 @@ export default async function UserCabinetPage() {
                 <div className="w-10 h-10 border-4 border-blue-600 border-t-transparent rounded-full animate-spin" />
             </div>
         }>
-            <CabinetClient user={session.user} />
             <NotificationSettingsCard
                 initialEmail={prefs?.notifyEmail ?? true}
                 initialTelegram={prefs?.notifyTelegram ?? true}
                 hasTelegram={Boolean(prefs?.telegramChatId)}
                 userId={session.user.id}
             />
+            <CabinetClient user={session.user} />
         </Suspense>
     )
 }

@@ -277,7 +277,7 @@ export default function CabinetClient({ user, notificationSlot }: { user?: any; 
             {/* Main content */}
             <main className="flex-1">
                 {notificationSlot && (
-                    <div className="px-8 pt-8 max-w-5xl mx-auto">
+                    <div className="px-8 pt-8 max-w-5xl">
                         {notificationSlot}
                     </div>
                 )}
@@ -289,7 +289,7 @@ export default function CabinetClient({ user, notificationSlot }: { user?: any; 
                         </div>
                     </div>
                 ) : (
-                    <div className="p-8 max-w-5xl mx-auto">
+                    <div className="p-8 max-w-5xl">
 
                         {/* OVERVIEW */}
                         {section === "overview" && (

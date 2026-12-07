@@ -342,7 +342,7 @@ export default function TaskView({ task, isProduction, nextTask, submission, has
     return (
         <div className="flex flex-col h-screen bg-background overflow-hidden font-sans">
             {/* Header */}
-            <header className="flex-shrink-0 h-14 border-b border-border bg-card/90 backdrop-blur-md flex items-center justify-between px-3 sm:px-6 gap-2 sm:gap-4 z-50 shadow-sm overflow-x-auto custom-scrollbar">
+            <header className="flex-shrink-0 min-h-14 py-2 border-b border-border bg-card/90 backdrop-blur-md flex flex-wrap items-center justify-between px-3 sm:px-6 gap-2 sm:gap-3 z-50 shadow-sm">
                 {/* Left Section: Logo + Back + Task Title */}
                 <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-shrink">
                     {/* Logo */}
@@ -384,7 +384,7 @@ export default function TaskView({ task, isProduction, nextTask, submission, has
 
                 {/* Right Section: Action buttons */}
                 <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0 flex-nowrap">
-                    {task.type === "code" && (
+                    {task.type === "code" && currentSubmission?.status !== "reviewed" && (
                         <button
                             onClick={() => {
                                 if (confirm(t("resetConfirm"))) {
@@ -398,7 +398,7 @@ export default function TaskView({ task, isProduction, nextTask, submission, has
                             {t("reset")}
                         </button>
                     )}
-                    {task.type === "code" && (
+                    {task.type === "code" && currentSubmission?.status !== "reviewed" && (
                         <>
                             <button
                                 onClick={copyToClipboard}
@@ -454,7 +454,7 @@ export default function TaskView({ task, isProduction, nextTask, submission, has
                             <span className="hidden sm:inline">{t("quickCheck")}</span>
                         </button>
                     )}
-                    {task.type === "code" && (
+                    {task.type === "code" && currentSubmission?.status !== "reviewed" && (
                         <div className="flex items-center gap-2 flex-shrink-0">
                             {currentSubmission?.status === "reviewed" ? (
                                 <span className="px-3 py-1 rounded-xl text-xs font-black bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center gap-1.5 shadow-sm whitespace-nowrap">
@@ -478,7 +478,7 @@ export default function TaskView({ task, isProduction, nextTask, submission, has
                             )}
                         </div>
                     )}
-                    {task.type === "code" && (
+                    {task.type === "code" && currentSubmission?.status !== "reviewed" && (
                         <button
                             onClick={handleSubmitForReview}
                             disabled={isSubmittingReview || currentSubmission?.status === "pending"}
@@ -546,7 +546,7 @@ export default function TaskView({ task, isProduction, nextTask, submission, has
 
                     <div className="p-4 lg:p-8 pt-4 lg:pt-6">
                         {/* Course Rule Guidance Pill */}
-                        {task.type === "code" && (
+                        {task.type === "code" && currentSubmission?.status !== "reviewed" && (
                             <div className="mb-6 p-4 rounded-2xl bg-blue-500/[0.06] border border-blue-500/20 flex items-start gap-3 not-prose">
                                 <div className="w-7 h-7 rounded-lg bg-blue-500/20 text-blue-500 dark:text-blue-400 font-black text-xs flex items-center justify-center shrink-0 mt-0.5">
                                     💡

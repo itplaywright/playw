@@ -2,6 +2,7 @@ import { auth } from "@/lib/auth"
 import { db } from "@/db"
 import { taskSubmissions, projectSubmissions, projectTasks, projectBoards, users, tasks, interviewSessions } from "@/db/schema"
 import { NextResponse } from "next/server"
+import { sendMentorFeedbackEmail } from "@/lib/email"
 import { eq, desc, sql, or, inArray } from "drizzle-orm"
 
 export async function GET() {
@@ -200,6 +201,8 @@ export async function PATCH(req: Request) {
                 userName: users.firstName,
                 backupName: users.name,
                 telegramChatId: users.telegramChatId,
+                notifyEmail: users.notifyEmail,
+                notifyTelegram: users.notifyTelegram,
                 roleLevel: interviewSessions.roleLevel,
             })
             .from(interviewSessions)
@@ -207,7 +210,7 @@ export async function PATCH(req: Request) {
             .where(eq(interviewSessions.id, String(submissionId)))
             .then(res => res[0])
 
-            if (sessionWithUser?.telegramChatId && process.env.TELEGRAM_BOT_TOKEN) {
+            if ((sessionWithUser?.notifyTelegram ?? true) && sessionWithUser?.telegramChatId && process.env.TELEGRAM_BOT_TOKEN) {
                 const name = sessionWithUser.userName || sessionWithUser.backupName || "Студент"
                 const isPassed = finalStatus === "reviewed"
                 const emoji = isPassed ? "✅" : "⚠️"
@@ -230,6 +233,16 @@ export async function PATCH(req: Request) {
                 }).catch(e => console.error("Failed to send telegram feedback:", e))
             }
 
+            if ((sessionWithUser?.notifyEmail ?? true) && sessionWithUser?.email) {
+                await sendMentorFeedbackEmail({
+                    toEmail: sessionWithUser.email,
+                    userName: sessionWithUser.userName || sessionWithUser.backupName || "Студент",
+                    taskTitle: "Співбесіда",
+                    feedback: feedback || "",
+                    status: status === "reviewed" ? "passed" : "failed",
+                }).catch(() => {})
+            }
+
             return NextResponse.json({ success: true })
         }
 
@@ -250,6 +263,8 @@ export async function PATCH(req: Request) {
                 backupName: users.name,
                 taskTitle: projectTasks.title,
                 telegramChatId: users.telegramChatId,
+                notifyEmail: users.notifyEmail,
+                notifyTelegram: users.notifyTelegram,
             })
             .from(projectSubmissions)
             .innerJoin(users, eq(projectSubmissions.userId, users.id))
@@ -281,6 +296,16 @@ export async function PATCH(req: Request) {
                         })
                     }).catch(e => console.error("Failed to send telegram feedback:", e))
                 }
+            }
+
+            if ((sessionWithUser?.notifyEmail ?? true) && sessionWithUser?.email) {
+                await sendMentorFeedbackEmail({
+                    toEmail: sessionWithUser.email,
+                    userName: sessionWithUser.userName || sessionWithUser.backupName || "Студент",
+                    taskTitle: "Співбесіда",
+                    feedback: feedback || "",
+                    status: status === "reviewed" ? "passed" : "failed",
+                }).catch(() => {})
             }
 
             return NextResponse.json({ success: true })

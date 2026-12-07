@@ -328,6 +328,8 @@ export async function PATCH(req: Request) {
             backupName: users.name,
             taskTitle: tasks.title,
             telegramChatId: users.telegramChatId,
+            notifyEmail: users.notifyEmail,
+            notifyTelegram: users.notifyTelegram,
         })
         .from(taskSubmissions)
         .innerJoin(users, eq(taskSubmissions.userId, users.id))

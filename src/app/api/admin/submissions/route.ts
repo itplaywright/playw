@@ -233,9 +233,9 @@ export async function PATCH(req: Request) {
                 }).catch(e => console.error("Failed to send telegram feedback:", e))
             }
 
-            if ((sessionWithUser?.notifyEmail ?? true) && sessionWithUser?.email) {
+            if ((sessionWithUser?.notifyEmail ?? true) && sessionWithUser?.userEmail) {
                 await sendMentorFeedbackEmail({
-                    toEmail: sessionWithUser.email,
+                    toEmail: sessionWithUser.userEmail,
                     userName: sessionWithUser.userName || sessionWithUser.backupName || "Студент",
                     taskTitle: "Співбесіда",
                     feedback: feedback || "",
@@ -298,9 +298,9 @@ export async function PATCH(req: Request) {
                 }
             }
 
-            if ((sessionWithUser?.notifyEmail ?? true) && sessionWithUser?.email) {
+            if ((sessionWithUser?.notifyEmail ?? true) && sessionWithUser?.userEmail) {
                 await sendMentorFeedbackEmail({
-                    toEmail: sessionWithUser.email,
+                    toEmail: sessionWithUser.userEmail,
                     userName: sessionWithUser.userName || sessionWithUser.backupName || "Студент",
                     taskTitle: "Співбесіда",
                     feedback: feedback || "",

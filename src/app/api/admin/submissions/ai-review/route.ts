@@ -36,25 +36,21 @@ export async function POST(req: Request) {
             }
         }
 
-        const sampleText = `${taskTitle || ""}\n${String(code)}`
-        const hasUkChars = /[іїєґІЇЄҐ]/.test(sampleText)
-        const hasRuChars = /[ыэёъЫЭЁЪ]/.test(sampleText)
-        const hasCyrillic = /[а-яА-ЯёЁіїєґІЇЄҐ]/.test(sampleText)
+        const codeText = String(code || "")
+        const hasUkChars = /[іїєґІЇЄҐ]/.test(codeText)
+        const hasRuChars = /[ыэёъЫЭЁЪ]/.test(codeText)
 
-        const detectedLang = hasUkChars
+        const targetLang = hasUkChars
             ? "uk"
             : hasRuChars
             ? "ru"
-            : !hasCyrillic
-            ? "en"
-            : (language || "uk")
+            : (language && ["uk", "ru", "en"].includes(language) ? language : "uk")
 
         const langMap: Record<string, string> = {
             uk: "Ukrainian (українською мовою)",
             ru: "Russian (на русском языке)",
             en: "English"
         }
-        const targetLang = (language && langMap[language]) ? language : detectedLang
         const targetLangLabel = langMap[targetLang] || langMap.uk
 
         const kindLabel = isInterview

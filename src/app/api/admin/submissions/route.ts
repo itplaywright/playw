@@ -298,11 +298,11 @@ export async function PATCH(req: Request) {
                 }
             }
 
-            if ((sessionWithUser?.notifyEmail ?? true) && sessionWithUser?.userEmail) {
+            if ((projWithUser?.notifyEmail ?? true) && projWithUser?.userEmail) {
                 await sendMentorFeedbackEmail({
-                    toEmail: sessionWithUser.userEmail,
-                    userName: sessionWithUser.userName || sessionWithUser.backupName || "Студент",
-                    taskTitle: "Співбесіда",
+                    toEmail: projWithUser.userEmail,
+                    userName: projWithUser.userName || projWithUser.backupName || "Студент",
+                    taskTitle: projWithUser.taskTitle || "Проєктне завдання",
                     feedback: feedback || "",
                     status: status === "reviewed" ? "passed" : "failed",
                 }).catch(() => {})

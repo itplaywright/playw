@@ -388,7 +388,7 @@ export default function CabinetClient({ user, notificationSlot }: { user?: any; 
                                                 {locale === 'en' ? "Technical Interview & Knowledge Assessment" : (locale === 'ru' ? "Техническое собеседование и самооценка" : "Технічна співбесіда та оцінка знань")}
                                             </p>
                                             <p className="text-muted-foreground text-xs font-medium">
-                                                {locale === 'en' ? "Simulator, Knowledge Matrix & Timed Live Coding Challenges" : "Тренажер співбесід, матриця компетенцій та практичний лайв-кодинг"}
+                                                {locale === 'en' ? "Simulator, Knowledge Matrix & Timed Live Coding Challenges" : (locale === 'ru' ? "Тренажер собеседований, матрица компетенций и практический лайв-кодинг" : "Тренажер співбесід, матриця компетенцій та практичний лайв-кодинг")}
                                             </p>
                                         </div>
                                         <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-purple-500 transition-colors" />

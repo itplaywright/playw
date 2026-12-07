@@ -8,7 +8,7 @@ import PseudoVideoPlayer from "./PseudoVideoPlayer"
 import CodeEditor from "@/components/editor/Monaco"
 import Link from "next/link"
 import { useTranslations, useLocale } from "next-intl"
-import { CheckCircle2, Clock, Terminal, BookOpen, ShieldCheck, MessageSquare, X, Info, Code2, AlertTriangle, ArrowRight } from "lucide-react"
+import { CheckCircle2, Clock, Terminal, BookOpen, ShieldCheck, MessageSquare, X, Info, Code2, AlertTriangle, ArrowRight, RotateCcw, Copy, ChevronDown } from "lucide-react"
 import { useSearchParams } from "next/navigation"
 import { motion, AnimatePresence } from "framer-motion"
 
@@ -142,6 +142,8 @@ export default function TaskView({ task, isProduction, nextTask, submission, has
     const [questionContent, setQuestionContent] = useState("")
     const [isSubmittingQuestion, setIsSubmittingQuestion] = useState(false)
     const [isSubmittingReview, setIsSubmittingReview] = useState(false)
+    const [hasRunCode, setHasRunCode] = useState(false)
+    const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false)
 
     // AI Code Review States
     const [isReviewing, setIsReviewing] = useState(false)
@@ -167,6 +169,7 @@ export default function TaskView({ task, isProduction, nextTask, submission, has
 
     const handleRun = async () => {
         setIsRunning(true)
+        setHasRunCode(true)
 
         if (task.type === "quiz") {
             if (totalQuestions > 0 && !isCompleted) {
@@ -392,30 +395,69 @@ export default function TaskView({ task, isProduction, nextTask, submission, has
                                     setCode(task.initialCode || "")
                                 }
                             }}
-                            className="px-2.5 py-1.5 rounded-xl text-[10px] sm:text-xs font-bold text-muted-foreground hover:text-foreground border border-border/50 hover:border-border transition-colors uppercase tracking-wider flex-shrink-0 whitespace-nowrap"
-                            title="Скинути код"
+                            className="p-2 rounded-xl text-muted-foreground hover:text-foreground border border-border/60 hover:border-border transition-colors flex-shrink-0"
+                            title={t("reset")}
                         >
-                            {t("reset")}
+                            <RotateCcw className="w-4 h-4" />
                         </button>
                     )}
                     {task.type === "code" && currentSubmission?.status !== "reviewed" && (
                         <>
                             <button
                                 onClick={copyToClipboard}
-                                className="px-3 py-1.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all glass-panel text-muted-foreground hover:text-foreground border border-border hover:border-blue-500/30 flex items-center gap-1.5 flex-shrink-0 whitespace-nowrap"
-                                title="Скопіювати код у буфер обміну"
+                                className="p-2 rounded-xl text-muted-foreground hover:text-foreground border border-border/60 hover:border-blue-500/30 transition-all flex-shrink-0"
+                                title={t("copyCode")}
                             >
-                                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                                </svg>
-                                <span className="hidden sm:inline">{t("copyCode")}</span>
+                                <Copy className="w-4 h-4" />
                             </button>
+                            <div className="relative flex-shrink-0">
+                                <button
+                                    onClick={() => setIsMoreMenuOpen(v => !v)}
+                                    className="px-3 py-1.5 rounded-xl text-xs font-bold border border-border/60 hover:border-border text-muted-foreground hover:text-foreground transition-all flex items-center gap-1 whitespace-nowrap"
+                                >
+                                    <span>{locale === "en" ? "More" : locale === "ru" ? "Ещё" : "Ще"}</span>
+                                    <ChevronDown className="w-3.5 h-3.5" />
+                                </button>
+                                {isMoreMenuOpen && (
+                                    <div
+                                        onMouseLeave={() => setIsMoreMenuOpen(false)}
+                                        className="absolute right-0 mt-2 w-48 rounded-2xl border border-border bg-card shadow-xl p-1.5 z-50 space-y-1"
+                                    >
+                                        {totalQuestions > 0 && task.type !== "quiz" && (
+                                            <button
+                                                onClick={() => { setIsMoreMenuOpen(false); setIsQuizModalOpen(true) }}
+                                                className="w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-emerald-400 hover:bg-emerald-500/10 flex items-center gap-2 transition-colors"
+                                            >
+                                                <span>🧠</span>
+                                                <span>{t("quiz")}</span>
+                                            </button>
+                                        )}
+                                        <button
+                                            onClick={() => { setIsMoreMenuOpen(false); setIsQuestionModalOpen(true) }}
+                                            className="w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-indigo-400 hover:bg-indigo-500/10 flex items-center gap-2 transition-colors"
+                                        >
+                                            <span>💬</span>
+                                            <span>{t("question")}</span>
+                                        </button>
+                                        {hasAiReview && (
+                                            <button
+                                                onClick={() => { setIsMoreMenuOpen(false); handleCodeReview() }}
+                                                disabled={isReviewing}
+                                                className="w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-purple-400 hover:bg-purple-500/10 flex items-center gap-2 transition-colors disabled:opacity-50"
+                                            >
+                                                <span>🔍</span>
+                                                <span>{t("quickCheck")}</span>
+                                            </button>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
                             <button
                                 onClick={handleRun}
                                 disabled={isRunning}
                                 className={`px-3.5 sm:px-4 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all shadow-md flex items-center gap-2 flex-shrink-0 whitespace-nowrap ${isRunning
                                     ? 'bg-white/5 text-slate-600 cursor-not-allowed'
-                                    : 'bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white shadow-emerald-600/25 active:scale-95'
+                                    : `bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white shadow-emerald-600/25 active:scale-95 ${!hasRunCode ? "animate-pulse" : ""}`
                                     }`}
                                 title="Запустити перевірку (Ctrl + Enter)"
                             >
@@ -425,79 +467,35 @@ export default function TaskView({ task, isProduction, nextTask, submission, has
                             </button>
                         </>
                     )}
-                    {totalQuestions > 0 && task.type !== "quiz" && (
-                        <button
-                            onClick={() => setIsQuizModalOpen(true)}
-                            className="px-3 sm:px-3.5 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 hover:bg-emerald-500/20 transition-all flex items-center gap-1.5 flex-shrink-0 whitespace-nowrap"
-                        >
-                            <span>🧠</span>
-                            <span>{t("quiz")}</span>
-                        </button>
-                    )}
-                    <button
-                        onClick={() => setIsQuestionModalOpen(true)}
-                        className="px-3 sm:px-3.5 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 hover:bg-indigo-500/20 transition-all flex items-center gap-1.5 flex-shrink-0 whitespace-nowrap"
-                    >
-                        <span>💬</span>
-                        <span className="hidden sm:inline">{t("question")}</span>
-                    </button>
-                    {task.type === "code" && hasAiReview && (
-                        <button
-                            onClick={handleCodeReview}
-                            disabled={isReviewing}
-                            className={`px-3 sm:px-3.5 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all flex items-center gap-1.5 flex-shrink-0 whitespace-nowrap ${isReviewing
-                                ? 'bg-white/5 text-slate-600 cursor-not-allowed'
-                                : 'bg-purple-500/10 border border-purple-500/20 text-purple-400 hover:bg-purple-500/20'
-                                }`}
-                        >
-                            <span>🔍</span>
-                            <span className="hidden sm:inline">{t("quickCheck")}</span>
-                        </button>
-                    )}
-                    {task.type === "code" && (
-                        <div className="flex items-center gap-2 flex-shrink-0">
-                            {currentSubmission?.status === "reviewed" ? (
-                                <span className="px-3 py-1 rounded-xl text-xs font-black bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center gap-1.5 shadow-sm whitespace-nowrap">
-                                    <CheckCircle2 className="w-3.5 h-3.5" />
-                                    {t("statusReviewed")}
-                                </span>
-                            ) : currentSubmission?.status === "pending" ? (
-                                <span className="px-3 py-1 rounded-xl text-xs font-black bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center gap-1.5 shadow-sm whitespace-nowrap">
-                                    <Clock className="w-3.5 h-3.5" />
-                                    {t("statusPendingReview")}
-                                </span>
-                            ) : currentSubmission?.status === "rejected" ? (
-                                <span className="px-3 py-1 rounded-xl text-xs font-black bg-rose-500/15 border border-rose-500/30 text-rose-400 flex items-center gap-1.5 shadow-sm whitespace-nowrap">
-                                    <AlertTriangle className="w-3.5 h-3.5" />
-                                    {t("statusNeedsRevisions")}
-                                </span>
-                            ) : (
-                                <span className="hidden sm:inline-flex px-2.5 py-1 rounded-lg text-[10px] font-bold bg-secondary/80 border border-border text-muted-foreground items-center gap-1 whitespace-nowrap">
-                                    🛡️ {t("statusReviewMandatory")}
-                                </span>
-                            )}
-                        </div>
+                    {task.type === "code" && currentSubmission?.status === "reviewed" && (
+                        <span className="px-3 py-1 rounded-xl text-xs font-black bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center gap-1.5 shadow-sm whitespace-nowrap">
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            {t("statusReviewed")}
+                        </span>
                     )}
                     {task.type === "code" && currentSubmission?.status !== "reviewed" && (
                         <button
                             onClick={handleSubmitForReview}
-                            disabled={isSubmittingReview || currentSubmission?.status === "pending"}
+                            disabled={isSubmittingReview || currentSubmission?.status === "pending" || (!hasRunCode && !currentSubmission)}
+                            title={!hasRunCode && !currentSubmission ? (locale === "en" ? "Run your code first" : locale === "ru" ? "Сначала запустите код" : "Спочатку запустіть код") : undefined}
                             className={`px-3.5 sm:px-4 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all shadow-sm flex items-center gap-1.5 flex-shrink-0 whitespace-nowrap ${
-                                isSubmittingReview || currentSubmission?.status === "pending"
+                                currentSubmission?.status === "pending"
                                     ? 'bg-amber-500/15 border border-amber-500/30 text-amber-400 cursor-not-allowed'
-                                    : currentSubmission?.status === "rejected"
-                                        ? 'bg-rose-600 text-white hover:bg-rose-500 shadow-lg shadow-rose-600/25'
-                                        : 'bg-blue-600 text-white hover:bg-blue-500 shadow-lg shadow-blue-600/20'
+                                    : isSubmittingReview || (!hasRunCode && !currentSubmission)
+                                        ? 'bg-secondary/60 border border-border text-muted-foreground cursor-not-allowed opacity-60'
+                                        : currentSubmission?.status === "rejected"
+                                            ? 'bg-rose-600 text-white hover:bg-rose-500 shadow-lg shadow-rose-600/25'
+                                            : 'bg-blue-600 text-white hover:bg-blue-500 shadow-lg shadow-blue-600/20'
                             }`}
                         >
                             {isSubmittingReview ? (
                                 t("sending")
                             ) : currentSubmission?.status === "pending" ? (
-                                `⏳ ${t("awaitingReviewBtn")}`
+                                locale === "en" ? "Sent ✓" : locale === "ru" ? "Отправлено ✓" : "Надіслано ✓"
                             ) : currentSubmission?.status === "rejected" ? (
                                 `⚠️ ${t("submitFixesBtn")}`
                             ) : (
-                                `👨‍🏫 ${t("sendToMentor")}`
+                                t("sendToMentor")
                             )}
                         </button>
                     )}

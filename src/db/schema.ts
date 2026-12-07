@@ -44,6 +44,8 @@ export const users = mysqlTable("user", {
     createdAt: timestamp("created_at").defaultNow(),
     lastSeenAt: timestamp("last_seen_at"),
     subscriptionExpiresAt: timestamp("subscription_expires_at"),
+    notifyEmail: boolean("notify_email").default(true),
+    notifyTelegram: boolean("notify_telegram").default(true),
     firstName: varchar("first_name", { length: 255 }),
     lastName: varchar("last_name", { length: 255 }),
     phone: varchar("phone", { length: 50 }),

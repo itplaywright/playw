@@ -1,69 +1,43 @@
+import { NextResponse } from "next/server"
 import { auth } from "@/lib/auth"
 import { db } from "@/db"
-import { taskSubmissions, tasks } from "@/db/schema"
-import { NextResponse } from "next/server"
-import { eq, and, or, ne } from "drizzle-orm"
+import { users } from "@/db/schema"
+import { eq } from "drizzle-orm"
 
 export async function GET() {
     const session = await auth()
-    if (!session?.user) {
+    if (!session?.user?.id) {
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
 
-    try {
-        const unreadSubmissions = await db.select({
-            id: taskSubmissions.id,
-            status: taskSubmissions.status,
-            taskId: taskSubmissions.taskId,
-            taskTitle: tasks.title,
-            taskTitleEn: tasks.titleEn,
-            taskTitleRu: tasks.titleRu,
-            reviewedAt: taskSubmissions.reviewedAt
-        })
-        .from(taskSubmissions)
-        .innerJoin(tasks, eq(taskSubmissions.taskId, tasks.id))
-        .where(
-            and(
-                eq(taskSubmissions.userId, session.user.id!),
-                eq(taskSubmissions.isSeen, false),
-                or(
-                    eq(taskSubmissions.status, "reviewed"),
-                    eq(taskSubmissions.status, "rejected")
-                )
-            )
-        )
+    const user = await db.query.users.findFirst({
+        where: eq(users.id, session.user.id),
+        columns: {
+            notifyEmail: true,
+            notifyTelegram: true,
+            telegramChatId: true,
+        },
+    })
 
-        return NextResponse.json(unreadSubmissions)
-    } catch (error) {
-        console.error("Fetch notifications error:", error)
-        return NextResponse.json({ error: "Internal server error" }, { status: 500 })
-    }
+    return NextResponse.json({
+        notifyEmail: user?.notifyEmail ?? true,
+        notifyTelegram: user?.notifyTelegram ?? true,
+        hasTelegram: Boolean(user?.telegramChatId),
+    })
 }
 
 export async function PATCH(req: Request) {
     const session = await auth()
-    if (!session?.user) {
+    if (!session?.user?.id) {
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
 
-    try {
-        const { submissionId } = await req.json()
-        if (!submissionId) {
-            return NextResponse.json({ error: "Missing submissionId" }, { status: 400 })
-        }
+    const body = await req.json()
+    const updates: { notifyEmail?: boolean; notifyTelegram?: boolean } = {}
+    if (typeof body.notifyEmail === "boolean") updates.notifyEmail = body.notifyEmail
+    if (typeof body.notifyTelegram === "boolean") updates.notifyTelegram = body.notifyTelegram
 
-        await db.update(taskSubmissions)
-            .set({ isSeen: true })
-            .where(
-                and(
-                    eq(taskSubmissions.id, submissionId),
-                    eq(taskSubmissions.userId, session.user.id!)
-                )
-            )
+    await db.update(users).set(updates).where(eq(users.id, session.user.id))
 
-        return NextResponse.json({ success: true })
-    } catch (error) {
-        console.error("Mark as seen error:", error)
-        return NextResponse.json({ error: "Internal server error" }, { status: 500 })
-    }
+    return NextResponse.json({ ok: true, ...updates })
 }

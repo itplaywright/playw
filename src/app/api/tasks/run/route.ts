@@ -289,7 +289,7 @@ function validateAndSimulateTask(code: string, taskRecord: any): { isValid: bool
     }
 
     // 3. Check for leftover placeholder comments like /* впишіть код сюди */
-    if (code.includes('/* впишіть код сюди */') || code.includes('/* your code here */')) {
+    if (code.includes('/* впишіть код сюди */') || code.includes('/* впишите код сюда */') || code.includes('/* your code here */')) {
         const errorLog = [
             `Running 1 test using 1 worker`,
             `[1/1] active.spec.ts › ${taskTitle}`,

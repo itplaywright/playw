@@ -364,7 +364,7 @@ export default function DashboardClient({
 
             {/* Below header: Sidebar + Main Content (Floating Layout) */}
             <div className="flex flex-col lg:flex-row px-3 sm:px-4 pt-3 lg:pt-4 pb-4 gap-4 relative z-10 w-full max-w-[1600px] mx-auto">
-                {/* Mobile & Tablet Sidebar Drawer */}
+                {/* Mobile & Tablet Sidebar Drawer Trigger */}
                 <div className="lg:hidden flex items-center justify-between gap-2">
                     <button
                         type="button"
@@ -375,49 +375,6 @@ export default function DashboardClient({
                         <span>{locale === "en" ? "Course Levels" : locale === "ru" ? "Уровни курса" : "Рівні курсу"}</span>
                     </button>
                 </div>
-
-                {isMobileSidebarOpen && (
-                    <div className="fixed inset-0 z-[100] lg:hidden flex">
-                        <div
-                            className="fixed inset-0 bg-black/70 backdrop-blur-sm"
-                            onClick={() => setIsMobileSidebarOpen(false)}
-                        />
-                        <div className="relative z-10 w-80 max-w-[88vw] h-full bg-card border-r border-border shadow-2xl flex flex-col">
-                            <div className="flex items-center justify-between px-4 py-3 border-b border-border flex-shrink-0">
-                                <span className="text-xs font-black uppercase tracking-wider text-foreground">
-                                    {locale === "en" ? "Course Levels" : locale === "ru" ? "Уровни курса" : "Рівні курсу"}
-                                </span>
-                                <button
-                                    type="button"
-                                    onClick={() => setIsMobileSidebarOpen(false)}
-                                    className="p-2 rounded-xl bg-secondary/80 text-muted-foreground hover:text-foreground transition-colors"
-                                    aria-label="Close"
-                                >
-                                    <X className="w-4 h-4" />
-                                </button>
-                            </div>
-                            <div className="flex-1 min-h-0 overflow-hidden">
-                                <Sidebar
-                                    tracks={tracks}
-                                    getTrackProgress={getTrackProgress}
-                                    selectedTrackId={selectedTrackId}
-                                    setSelectedTrackId={(id) => {
-                                        setSelectedTrackId(id)
-                                        setIsMobileSidebarOpen(false)
-                                    }}
-                                    isAdmin={isAdmin}
-                                    role={role}
-                                    currentPath="/dashboard"
-                                    overallPct={overallPct}
-                                    hasPracticeAccess={hasPracticeAccess}
-                                    hasInterviewAccess={hasInterviewAccess}
-                                    isSubscriptionExpired={isSubscriptionExpired}
-                                    subscriptionExpiresAt={subscriptionExpiresAt}
-                                />
-                            </div>
-                        </div>
-                    </div>
-                )}
 
                 <div className="hidden lg:block flex-shrink-0 w-80 rounded-[2rem] overflow-hidden glass-card-premium border border-white/5 shadow-2xl sticky top-[4.75rem] self-start h-[calc(100vh-5.5rem)]">
                     <Sidebar
@@ -1048,6 +1005,48 @@ export default function DashboardClient({
                         >
                             {t("gotIt")}
                         </button>
+                    </div>
+                </div>
+            )}
+            {isMobileSidebarOpen && (
+                <div className="fixed inset-0 z-[100] lg:hidden flex">
+                    <div
+                        className="fixed inset-0 bg-black/70 backdrop-blur-sm"
+                        onClick={() => setIsMobileSidebarOpen(false)}
+                    />
+                    <div className="relative z-10 w-80 max-w-[88vw] h-full bg-card border-r border-border shadow-2xl flex flex-col">
+                        <div className="flex items-center justify-between px-4 py-3 border-b border-border flex-shrink-0">
+                            <span className="text-xs font-black uppercase tracking-wider text-foreground">
+                                {locale === "en" ? "Course Levels" : locale === "ru" ? "Уровни курса" : "Рівні курсу"}
+                            </span>
+                            <button
+                                type="button"
+                                onClick={() => setIsMobileSidebarOpen(false)}
+                                className="p-2 rounded-xl bg-secondary/80 text-muted-foreground hover:text-foreground transition-colors"
+                                aria-label="Close"
+                            >
+                                <X className="w-4 h-4" />
+                            </button>
+                        </div>
+                        <div className="flex-1 min-h-0 overflow-hidden">
+                            <Sidebar
+                                tracks={tracks}
+                                getTrackProgress={getTrackProgress}
+                                selectedTrackId={selectedTrackId}
+                                setSelectedTrackId={(id) => {
+                                    setSelectedTrackId(id)
+                                    setIsMobileSidebarOpen(false)
+                                }}
+                                isAdmin={isAdmin}
+                                role={role}
+                                currentPath="/dashboard"
+                                overallPct={overallPct}
+                                hasPracticeAccess={hasPracticeAccess}
+                                hasInterviewAccess={hasInterviewAccess}
+                                isSubscriptionExpired={isSubscriptionExpired}
+                                subscriptionExpiresAt={subscriptionExpiresAt}
+                            />
+                        </div>
                     </div>
                 </div>
             )}

@@ -265,12 +265,23 @@ function validateAndSimulateTask(code: string, taskRecord: any): { isValid: bool
         .trim();
 
     if (cleanUserCode === cleanInitialCode) {
+        const lang = /[іїєґІЇЄҐ]/.test(code) ? "uk" : /[ыэёъЫЭЁЪ]/.test(code) ? "ru" : !/[а-яА-ЯёЁіїєґІЇЄҐ]/.test(code) ? "en" : "uk";
+        const msg1 = lang === "en"
+            ? "  ✗ Task not completed: code has no changes compared to the initial template."
+            : lang === "ru"
+                ? "  ✗ Задание не выполнено: код не содержит изменений относительно начального шаблона."
+                : "  ✗ Завдання не виконано: код не містить змін відносно початкового шаблону.";
+        const msg2 = lang === "en"
+            ? "  💡 Please complete the TODO instructions in the code."
+            : lang === "ru"
+                ? "  💡 Пожалуйста, выполните инструкции TODO в коде."
+                : "  💡 Будь ласка, виконайте інструкції TODO у коді.";
         const errorLog = [
             `Running 1 test using 1 worker`,
             `[1/1] active.spec.ts › ${taskTitle}`,
             ``,
-            `  ✗ Завдання не виконано: код не містить змін відносно початкового шаблону.`,
-            `  💡 Будь ласка, виконайте інструкції TODO у коді.`,
+            msg1,
+            msg2,
             ``,
             `1 failed (38ms)`
         ].join('\n');

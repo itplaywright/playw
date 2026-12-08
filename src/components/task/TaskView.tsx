@@ -386,7 +386,7 @@ export default function TaskView({ task, isProduction, nextTask, submission, has
                 </div>
 
                 {/* Right Section: Action buttons */}
-                <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0 flex-nowrap">
+                <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
                     {task.type === "code" && currentSubmission?.status !== "reviewed" && (
                         <button
                             onClick={() => {

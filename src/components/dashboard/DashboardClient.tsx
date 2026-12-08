@@ -377,37 +377,44 @@ export default function DashboardClient({
                 </div>
 
                 {isMobileSidebarOpen && (
-                    <div className="fixed inset-0 z-50 lg:hidden flex">
+                    <div className="fixed inset-0 z-[100] lg:hidden flex">
                         <div
-                            className="fixed inset-0 bg-black/60 backdrop-blur-sm"
+                            className="fixed inset-0 bg-black/70 backdrop-blur-sm"
                             onClick={() => setIsMobileSidebarOpen(false)}
                         />
-                        <div className="relative z-10 w-80 max-w-[85vw] h-full bg-card border-r border-border shadow-2xl flex flex-col">
-                            <button
-                                type="button"
-                                onClick={() => setIsMobileSidebarOpen(false)}
-                                className="absolute top-3 right-3 z-50 p-2 rounded-xl bg-secondary/80 text-muted-foreground hover:text-foreground"
-                                aria-label="Close"
-                            >
-                                <X className="w-4 h-4" />
-                            </button>
-                            <Sidebar
-                                tracks={tracks}
-                                getTrackProgress={getTrackProgress}
-                                selectedTrackId={selectedTrackId}
-                                setSelectedTrackId={(id) => {
-                                    setSelectedTrackId(id)
-                                    setIsMobileSidebarOpen(false)
-                                }}
-                                isAdmin={isAdmin}
-                                role={role}
-                                currentPath="/dashboard"
-                                overallPct={overallPct}
-                                hasPracticeAccess={hasPracticeAccess}
-                                hasInterviewAccess={hasInterviewAccess}
-                                isSubscriptionExpired={isSubscriptionExpired}
-                                subscriptionExpiresAt={subscriptionExpiresAt}
-                            />
+                        <div className="relative z-10 w-80 max-w-[88vw] h-full bg-card border-r border-border shadow-2xl flex flex-col">
+                            <div className="flex items-center justify-between px-4 py-3 border-b border-border flex-shrink-0">
+                                <span className="text-xs font-black uppercase tracking-wider text-foreground">
+                                    {locale === "en" ? "Course Levels" : locale === "ru" ? "Уровни курса" : "Рівні курсу"}
+                                </span>
+                                <button
+                                    type="button"
+                                    onClick={() => setIsMobileSidebarOpen(false)}
+                                    className="p-2 rounded-xl bg-secondary/80 text-muted-foreground hover:text-foreground transition-colors"
+                                    aria-label="Close"
+                                >
+                                    <X className="w-4 h-4" />
+                                </button>
+                            </div>
+                            <div className="flex-1 min-h-0 overflow-hidden">
+                                <Sidebar
+                                    tracks={tracks}
+                                    getTrackProgress={getTrackProgress}
+                                    selectedTrackId={selectedTrackId}
+                                    setSelectedTrackId={(id) => {
+                                        setSelectedTrackId(id)
+                                        setIsMobileSidebarOpen(false)
+                                    }}
+                                    isAdmin={isAdmin}
+                                    role={role}
+                                    currentPath="/dashboard"
+                                    overallPct={overallPct}
+                                    hasPracticeAccess={hasPracticeAccess}
+                                    hasInterviewAccess={hasInterviewAccess}
+                                    isSubscriptionExpired={isSubscriptionExpired}
+                                    subscriptionExpiresAt={subscriptionExpiresAt}
+                                />
+                            </div>
                         </div>
                     </div>
                 )}

@@ -6,7 +6,7 @@ import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import {
     BookOpen, Code2, Info, X, ExternalLink, ArrowRight, CheckCircle2, Clock, ChevronRight, GraduationCap, AlertTriangle, FileCode2, HelpCircle,
-    BarChart2, Terminal, Layers, Star, Lock, Bell, User, Settings, Search, LayoutGrid, Sparkles, Target as TargetIcon
+    BarChart2, Terminal, Layers, Star, Lock, Bell, User, Settings, Search, LayoutGrid, Sparkles, Target as TargetIcon, Menu
 } from "lucide-react"
 
 import Sidebar from "@/components/layout/Sidebar"
@@ -97,6 +97,7 @@ export default function DashboardClient({
     const searchParams = useSearchParams()
     const urlTrackId = searchParams.get("trackId")
     const [showRulesModal, setShowRulesModal] = useState(false)
+    const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false)
     const [selectedTrackId, setSelectedTrackId] = useState<number>(
         urlTrackId ? parseInt(urlTrackId) : (tracks[0]?.id ?? 0)
     )
@@ -362,8 +363,52 @@ export default function DashboardClient({
             {/* Header removed in favor of global DynamicHeader */}
 
             {/* Below header: Sidebar + Main Content (Floating Layout) */}
-            <div className="flex px-4 pt-3 lg:pt-4 pb-4 gap-4 relative z-10 w-full max-w-[1600px] mx-auto">
-                <div className="flex-shrink-0 w-80 rounded-[2rem] overflow-hidden glass-card-premium border border-white/5 shadow-2xl sticky top-[4.75rem] self-start h-[calc(100vh-5.5rem)]">
+            <div className="flex flex-col lg:flex-row px-3 sm:px-4 pt-3 lg:pt-4 pb-4 gap-4 relative z-10 w-full max-w-[1600px] mx-auto">
+                {/* Mobile & Tablet Sidebar Drawer */}
+                <div className="lg:hidden flex items-center justify-between gap-2">
+                    <button
+                        type="button"
+                        onClick={() => setIsMobileSidebarOpen(true)}
+                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-card border border-border text-xs font-bold text-foreground shadow-sm hover:border-blue-500/40 transition-all"
+                    >
+                        <Menu className="w-4 h-4 text-blue-500" />
+                        <span>{locale === "en" ? "Course Levels" : locale === "ru" ? "Уровни курса" : "Рівні курсу"}</span>
+                    </button>
+                </div>
+
+                {isMobileSidebarOpen && (
+                    <div className="fixed inset-0 z-50 lg:hidden flex">
+                        <div
+                            className="fixed inset-0 bg-black/60 backdrop-blur-sm"
+                            onClick={() => setIsMobileSidebarOpen(false)}
+                        />
+                        <div className="relative z-10 w-80 max-w-[85vw] h-full bg-card border-r border-border shadow-2xl flex flex-col">
+                            <button
+                                type="button"
+                                onClick={() => setIsMobileSidebarOpen(false)}
+                                className="absolute top-3 right-3 z-50 p-2 rounded-xl bg-secondary/80 text-muted-foreground hover:text-foreground"
+                                aria-label="Close"
+                            >
+                                <X className="w-4 h-4" />
+                            </button>
+                            <Sidebar
+                                tracks={tracks}
+                                getTrackProgress={getTrackProgress}
+                                selectedTrackId={selectedTrackId}
+                                onSelectTrack={(id) => {
+                                    setSelectedTrackId(id)
+                                    setIsMobileSidebarOpen(false)
+                                }}
+                                currentPath="/dashboard"
+                                overallPct={overallPct}
+                                userRoleName={userRoleName}
+                                hasFullAccess={hasFullAccess}
+                            />
+                        </div>
+                    </div>
+                )}
+
+                <div className="hidden lg:block flex-shrink-0 w-80 rounded-[2rem] overflow-hidden glass-card-premium border border-white/5 shadow-2xl sticky top-[4.75rem] self-start h-[calc(100vh-5.5rem)]">
                     <Sidebar
                         tracks={tracks}
                         getTrackProgress={getTrackProgress}

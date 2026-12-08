@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server"
+import ts from "typescript"
 import { auth } from "@/lib/auth"
 import fs from "fs"
 import path from "path"
@@ -180,11 +181,15 @@ function checkKeywordTypos(code: string): { isValid: boolean, error?: string } {
 }
 
 function stripTypeScriptTypes(code: string): string {
-    return code
-        .replace(/:\s*(string|number|boolean|any|void|unknown|never|Record<[^>]+>|Array<[^>]+>|string\[\]|number\[\])\b/g, '')
-        .replace(/as\s+(string|number|boolean|any|unknown)\b/g, '')
-        .replace(/interface\s+\w+\s*\{[\s\S]*?\}/g, '')
-        .replace(/type\s+\w+\s*=[\s\S]*?;/g, '');
+    const withoutExports = code.replace(/^\s*export\s+(?=(?:async\s+)?(?:function|const|let|var|class|interface|type|enum)\b)/gm, "")
+    const result = ts.transpileModule(withoutExports, {
+        compilerOptions: {
+            target: ts.ScriptTarget.ES2022,
+            module: ts.ModuleKind.None,
+            removeComments: false,
+        },
+    })
+    return result.outputText
 }
 
 function executeInSandbox(code: string): { success: boolean, logs: string[], error?: string, scope: Record<string, any> } {

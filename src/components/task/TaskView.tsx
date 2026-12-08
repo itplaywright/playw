@@ -330,7 +330,13 @@ export default function TaskView({ task, isProduction, nextTask, submission, has
                     code: code
                 })
                 setTestPassedLocally(false)
-                toast.success("Код надіслано ментору на перевірку! Відповідь прийде в кабінет та Telegram.")
+                toast.success(
+                    locale === "en"
+                        ? "Code submitted to mentor for review! You'll get the response in your dashboard and Telegram."
+                        : locale === "ru"
+                            ? "Код отправлен ментору на проверку! Ответ придёт в кабинет и Telegram."
+                            : "Код надіслано ментору на перевірку! Відповідь прийде в кабінет та Telegram."
+                )
             } else {
                 const data = await res.json()
                 toast.error(data.error || t("codeSendFail"))

@@ -18,16 +18,64 @@ interface SendFeedbackEmailProps {
     taskTitle: string
     feedback: string
     status: "passed" | "failed" | string
+    locale?: "uk" | "ru" | "en"
 }
 
-export async function sendMentorFeedbackEmail({ toEmail, userName, taskTitle, feedback, status }: SendFeedbackEmailProps) {
+export async function sendMentorFeedbackEmail({ toEmail, userName, taskTitle, feedback, status, locale }: SendFeedbackEmailProps) {
     if (!process.env.SMTP_USER || !process.env.SMTP_PASSWORD) {
         console.warn("Email wasn't sent because SMTP credentials are not configured in .env.local")
         return false
     }
 
-    const isPassed = status === "reviewed"
-    const statusText = isPassed ? "Успішно складено ✅" : "Потребує доопрацювання ⚠️"
+    const isPassed = status === "reviewed" || status === "passed"
+    const lang: "uk" | "ru" | "en" = locale || (
+        /[іїєґІЇЄҐ]/.test(feedback) ? "uk" :
+        /[ыэёъЫЭЁЪ]/.test(feedback) ? "ru" :
+        !/[а-яА-ЯёЁіїєґІЇЄҐ]/.test(feedback) ? "en" : "uk"
+    )
+
+    const copy = {
+        uk: {
+            statusText: isPassed ? "Успішно складено ✅" : "Потребує доопрацювання ⚠️",
+            hello: `Привіт, ${userName}! 👋`,
+            body: isPassed
+                ? `Вітаємо! Ваше виконання завдання <strong>"${taskTitle}"</strong> було успішно схвалено ментором! 🎉`
+                : `Ваше виконання завдання <strong>"${taskTitle}"</strong> було перевірено ментором.`,
+            statusLabel: "Статус:",
+            ctaPrompt: "Увійдіть на платформу, щоб подивитися деталі та продовжити навчання!",
+            ctaBtn: "Перейти до платформи",
+            footer: "Це автоматичне повідомлення. Будь ласка, не відповідайте на нього.",
+            subject: `Перевірка завдання: ${taskTitle} ${isPassed ? "✅" : "⚠️"}`,
+            text: `Ваше завдання "${taskTitle}" перевірено.`,
+        },
+        ru: {
+            statusText: isPassed ? "Успешно зачтено ✅" : "Требует доработки ⚠️",
+            hello: `Привет, ${userName}! 👋`,
+            body: isPassed
+                ? `Поздравляем! Ваше решение задания <strong>"${taskTitle}"</strong> успешно одобрено ментором! 🎉`
+                : `Ваше решение задания <strong>"${taskTitle}"</strong> проверено ментором.`,
+            statusLabel: "Статус:",
+            ctaPrompt: "Войдите на платформу, чтобы посмотреть детали и продолжить обучение!",
+            ctaBtn: "Перейти на платформу",
+            footer: "Это автоматическое сообщение. Пожалуйста, не отвечайте на него.",
+            subject: `Проверка задания: ${taskTitle} ${isPassed ? "✅" : "⚠️"}`,
+            text: `Ваше задание "${taskTitle}" проверено.`,
+        },
+        en: {
+            statusText: isPassed ? "Approved ✅" : "Needs Revisions ⚠️",
+            hello: `Hi, ${userName}! 👋`,
+            body: isPassed
+                ? `Congratulations! Your submission for <strong>"${taskTitle}"</strong> has been approved by a mentor! 🎉`
+                : `Your submission for <strong>"${taskTitle}"</strong> has been reviewed by a mentor.`,
+            statusLabel: "Status:",
+            ctaPrompt: "Log in to the platform to view the details and continue learning!",
+            ctaBtn: "Go to Platform",
+            footer: "This is an automated message. Please do not reply.",
+            subject: `Task Review: ${taskTitle} ${isPassed ? "✅" : "⚠️"}`,
+            text: `Your task "${taskTitle}" has been reviewed.`,
+        },
+    }[lang]
+
     const statusColor = isPassed ? "#10b981" : "#f59e0b"
 
     // Construct the HTML content
@@ -38,33 +86,31 @@ export async function sendMentorFeedbackEmail({ toEmail, userName, taskTitle, fe
             </div>
             
             <div style="background-color: #ffffff; padding: 32px; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);">
-                <h2 style="color: #0f172a; margin-top: 0;">Привіт, ${userName}! 👋</h2>
+                <h2 style="color: #0f172a; margin-top: 0;">${copy.hello}</h2>
                 <p style="color: #475569; font-size: 16px; line-height: 1.5;">
-                    ${isPassed 
-                        ? `Вітаємо! Ваше виконання завдання <strong>"${taskTitle}"</strong> було успішно схвалено ментором! 🎉`
-                        : `Ваше виконання завдання <strong>"${taskTitle}"</strong> було перевірено ментором.`}
+                    ${copy.body}
                 </p>
                 
                 <div style="margin: 24px 0; padding: 16px; background-color: #f1f5f9; border-left: 4px solid ${statusColor}; border-radius: 4px;">
-                    <h3 style="margin-top: 0; color: #0f172a; font-size: 14px; text-transform: uppercase; letter-spacing: 0.05em;">Статус: <span style="color: ${statusColor}">${statusText}</span></h3>
+                    <h3 style="margin-top: 0; color: #0f172a; font-size: 14px; text-transform: uppercase; letter-spacing: 0.05em;">${copy.statusLabel} <span style="color: ${statusColor}">${copy.statusText}</span></h3>
                     <p style="margin-bottom: 0; color: #334155; font-style: italic;">
                         "${feedback}"
                     </p>
                 </div>
                 
                 <p style="color: #475569; font-size: 16px; line-height: 1.5;">
-                    Увійдіть на платформу, щоб подивитися деталі та продовжити навчання!
+                    ${copy.ctaPrompt}
                 </p>
                 
                 <div style="text-align: center; margin-top: 32px;">
-                    <a href="${process.env.NEXT_PUBLIC_APP_URL || "https://it-platform.vercel.app"}/dashboard" style="background-color: #4f46e5; color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block;">
-                        Перейти до платформи
+                    <a href="${process.env.NEXT_PUBLIC_APP_URL || "https://itplatform-three.vercel.app"}/dashboard" style="background-color: #4f46e5; color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block;">
+                        ${copy.ctaBtn}
                     </a>
                 </div>
             </div>
             
             <p style="text-align: center; color: #94a3b8; font-size: 12px; margin-top: 24px;">
-                Це автоматичне повідомлення. Будь ласка, не відповідайте на нього.
+                ${copy.footer}
             </p>
         </div>
     `
@@ -73,8 +119,8 @@ export async function sendMentorFeedbackEmail({ toEmail, userName, taskTitle, fe
         const info = await transporter.sendMail({
             from: process.env.SMTP_FROM || '"IT Platform Mentor" <noreply@itplatform.local>', // sender address
             to: toEmail, // list of receivers
-            subject: `Перевірка завдання: ${taskTitle} ${isPassed ? '✅' : '⚠️'}`, // Subject line
-            text: `Ваше завдання "${taskTitle}" перевірено. Статус: ${statusText}. Відгук ментора: ${feedback}`, // plain text body
+            subject: copy.subject, // Subject line
+            text: `${copy.text} ${copy.statusLabel} ${copy.statusText}. ${feedback}`, // plain text body
             html: htmlContent, // html body
         })
 

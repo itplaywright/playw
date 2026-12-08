@@ -395,14 +395,18 @@ export default function DashboardClient({
                                 tracks={tracks}
                                 getTrackProgress={getTrackProgress}
                                 selectedTrackId={selectedTrackId}
-                                onSelectTrack={(id) => {
+                                setSelectedTrackId={(id) => {
                                     setSelectedTrackId(id)
                                     setIsMobileSidebarOpen(false)
                                 }}
+                                isAdmin={isAdmin}
+                                role={role}
                                 currentPath="/dashboard"
                                 overallPct={overallPct}
-                                userRoleName={userRoleName}
-                                hasFullAccess={hasFullAccess}
+                                hasPracticeAccess={hasPracticeAccess}
+                                hasInterviewAccess={hasInterviewAccess}
+                                isSubscriptionExpired={isSubscriptionExpired}
+                                subscriptionExpiresAt={subscriptionExpiresAt}
                             />
                         </div>
                     </div>

@@ -16,6 +16,8 @@ export async function GET() {
             id: taskSubmissions.id as any,
             taskId: taskSubmissions.taskId as any,
             taskTitle: tasks.title,
+            taskTitleRu: tasks.titleRu,
+            taskTitleEn: tasks.titleEn,
             code: taskSubmissions.code,
             mentorFeedback: taskSubmissions.mentorFeedback,
             status: taskSubmissions.status,

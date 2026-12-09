@@ -926,7 +926,7 @@ export default function CabinetClient({ user, notificationSlot }: { user?: any; 
                                             <div key={s.id} className="bg-card rounded-2xl border border-border shadow-sm overflow-hidden flex flex-col">
                                                 <div className="p-6 border-b border-border flex items-start justify-between gap-4">
                                                     <div>
-                                                        <h3 className="font-black text-foreground text-lg mb-1 tracking-tight">{s.taskTitle}</h3>
+                                                        <h3 className="font-black text-foreground text-lg mb-1 tracking-tight">{locale === "en" ? (s.taskTitleEn || s.taskTitle) : locale === "ru" ? (s.taskTitleRu || s.taskTitle) : s.taskTitle}</h3>
                                                         <div className="flex items-center gap-2 text-xs text-muted-foreground font-bold">
                                                             <Clock className="w-3.5 h-3.5" />
                                                             {formatDate(s.createdAt)}

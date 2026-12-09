@@ -137,6 +137,7 @@ export default async function VerifyCertificatePage({ params }: Props) {
             </div>
 
             {/* Certificate Canvas / Card */}
+            <style dangerouslySetInnerHTML={{ __html: `@media print { * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; } @page { size: landscape; margin: 10mm; } }` }} />
             <div className="relative z-10 w-full max-w-4xl rounded-3xl p-1 bg-gradient-to-br from-white/20 via-blue-500/20 to-purple-500/20 shadow-2xl shadow-blue-500/10 print:shadow-none print:border-none">
                 <div className="relative bg-slate-950/95 backdrop-blur-xl rounded-[22px] p-8 sm:p-14 border border-white/10 overflow-hidden">
                     {/* Watermark Logo in BG */}
@@ -287,6 +288,7 @@ export default async function VerifyCertificatePage({ params }: Props) {
                 <CertificateActions
                     certNumber={cert.certificateNumber}
                     linkedInUrl={linkedInUrl}
+                    isSample={code === "sample"}
                 />
             </div>
         </div>

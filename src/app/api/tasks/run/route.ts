@@ -333,7 +333,7 @@ function validateAndSimulateTask(code: string, taskRecord: any): { isValid: bool
         const failedSteps: string[] = [];
 
         // Check specific Level 0 task requirements
-        if (combinedText.includes('appUrl')) {
+        if (combinedText.includes('appUrl') && combinedText.includes('ecommerce.test/login')) {
             if (/const\s+appUrl\s*=/.test(code)) {
                 if (code.includes('https://ecommerce.test/login')) {
                     passedSteps.push("Оголошено константу appUrl зі значенням 'https://ecommerce.test/login'");

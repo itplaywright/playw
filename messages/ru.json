@@ -651,7 +651,7 @@
     "reviewedAtTime": "Проверено {date} в {time}",
     "codeAwaitingReview": "Код ожидает проверки ментором...",
     "tabCertificates": "Сертификаты",
-    "certificatesTitle": "Официальные сертификаты Playwright",
+    "certificatesTitle": "Верифицированные сертификаты курса",
     "certificatesSubtitle": "Международное подтверждение вашей квалификации после проверки работ ментором",
     "viewCertificate": "Посмотреть сертификат",
     "addToLinkedIn": "Добавить в LinkedIn",

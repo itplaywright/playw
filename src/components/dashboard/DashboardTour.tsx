@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import { createPortal } from "react-dom"
 import { useLocale } from "next-intl"
 import { X, ChevronRight, ChevronLeft, HelpCircle, Sparkles, Compass, Layers, BookOpen, BarChart2, Play } from "lucide-react"
 
@@ -144,7 +145,7 @@ function StepIcon({ name }: { name: string }) {
     }
 }
 
-export default function DashboardTour() {
+export default function DashboardTour({ guideSlot }: { guideSlot: HTMLDivElement | null }) {
     const locale = useLocale()
     const t = tourCopy[locale as keyof typeof tourCopy] || tourCopy.uk
     const [isOpen, setIsOpen] = useState(false)
@@ -175,14 +176,28 @@ export default function DashboardTour() {
     const current = t.steps[step]
     const isLast = step === t.steps.length - 1
 
+    const restartTour = () => {
+        setStep(0)
+        setIsOpen(true)
+    }
+
     return (
         <>
+            {guideSlot && createPortal(
+                <button
+                    type="button"
+                    onClick={restartTour}
+                    className="flex w-full items-center gap-3 rounded-xl px-4 py-2.5 text-xs font-bold tracking-wide text-muted-foreground transition-colors hover:bg-secondary/50 hover:text-foreground"
+                >
+                    <HelpCircle className="w-4 h-4 text-blue-500" />
+                    {t.replayBtn}
+                </button>,
+                guideSlot
+            )}
             <button
-                onClick={() => {
-                    setStep(0)
-                    setIsOpen(true)
-                }}
-                className="fixed bottom-5 left-5 z-40 inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-card/90 backdrop-blur-md border border-border hover:border-blue-500/40 text-xs font-bold text-muted-foreground hover:text-foreground shadow-lg transition-all"
+                type="button"
+                onClick={restartTour}
+                className="fixed bottom-5 left-5 z-40 inline-flex lg:hidden items-center gap-2 px-3.5 py-2 rounded-full bg-card/90 backdrop-blur-md border border-border hover:border-blue-500/40 text-xs font-bold text-muted-foreground hover:text-foreground shadow-lg transition-all"
                 title={t.replayBtn}
             >
                 <HelpCircle className="w-4 h-4 text-blue-500" />

@@ -97,6 +97,7 @@ export default function DashboardClient({
     const searchParams = useSearchParams()
     const urlTrackId = searchParams.get("trackId")
     const [showRulesModal, setShowRulesModal] = useState(false)
+    const [guideSlot, setGuideSlot] = useState<HTMLDivElement | null>(null)
     const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false)
     const [selectedTrackId, setSelectedTrackId] = useState<number>(
         urlTrackId ? parseInt(urlTrackId) : (tracks[0]?.id ?? 0)
@@ -378,6 +379,7 @@ export default function DashboardClient({
 
                 <div className="hidden lg:block flex-shrink-0 w-80 rounded-[2rem] overflow-hidden glass-card-premium border border-white/5 shadow-2xl sticky top-[4.75rem] self-start h-[calc(100vh-5.5rem)]">
                     <Sidebar
+                        guideRef={setGuideSlot}
                         tracks={tracks}
                         getTrackProgress={getTrackProgress}
                         selectedTrackId={selectedTrackId}
@@ -1050,7 +1052,7 @@ export default function DashboardClient({
                     </div>
                 </div>
             )}
-            <DashboardTour />
+            <DashboardTour guideSlot={guideSlot} />
         </div>
     )
 }

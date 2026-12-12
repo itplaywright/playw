@@ -21,6 +21,7 @@ interface Role {
 }
 
 interface SidebarProps {
+    guideRef?: React.Ref<HTMLDivElement>
     tracks: Track[]
     getTrackProgress: (trackId: number) => { done: number, total: number }
     selectedTrackId?: number
@@ -36,6 +37,7 @@ interface SidebarProps {
 }
 
 export default function Sidebar({
+    guideRef,
     tracks,
     getTrackProgress,
     selectedTrackId,
@@ -77,7 +79,7 @@ export default function Sidebar({
     }
 
     return (
-        <aside className="w-full h-full bg-secondary/5 flex flex-col z-40">
+        <aside className="w-full h-full overflow-y-auto bg-secondary/5 flex flex-col z-40">
             {/* Header / Logo + Plan Area */}
             <div className="px-6 pt-3 pb-4 border-b border-border/50 space-y-3 flex-shrink-0">
                 <div className="flex items-center gap-3 group cursor-default">
@@ -305,6 +307,7 @@ export default function Sidebar({
                     <span className="tracking-wide">{t("finance")}</span>
                     <ArrowRight className="w-3 h-3 ml-auto opacity-40 group-hover:opacity-100 transition-all" />
                 </Link>
+                {guideRef && <div ref={guideRef} />}
             </div>
         </aside>
     )

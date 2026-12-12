@@ -6,7 +6,9 @@ import { db } from "@/db"
 import { users } from "@/db/schema"
 import { getCourseLanguage } from "@/lib/course-language"
 import { getUserPermissions } from "@/lib/permissions"
-import { demoLessons } from "@/lib/ai-module"
+import { demoLessons, demoMissions } from "@/lib/ai-module"
+import { missionsFor } from "./missions"
+import Lab from "./Lab"
 import { lessonsFor } from "./lessons"
 import Workshop from "./Workshop"
 
@@ -30,6 +32,13 @@ export default async function AiPage() {
         python: "Python · pytest-playwright (sync)",
         csharp: "C# · Microsoft.Playwright.NUnit",
     }[language]
-    return <Workshop key={id + language + locale} stack={stack} lessons={available}
-        titles={lessons.map(item => item.title)} storageKey={`ai-lessons:v1:${id}:${language}`} />
+    const missions = missionsFor(locale, language)
+    const playable = permissions.isDemo ? missions.slice(0, demoMissions) : missions
+    return (
+        <Lab key={id + language + locale + playable.length} stack={stack} missions={playable}
+            titles={missions.map(item => item.title)} storageKey={`ai-lab:v1:${id}:${language}`}>
+            <Workshop stack={stack} lessons={available}
+                titles={lessons.map(item => item.title)} storageKey={`ai-lessons:v1:${id}:${language}`} />
+        </Lab>
+    )
 }

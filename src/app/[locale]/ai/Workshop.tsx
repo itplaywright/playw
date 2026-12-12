@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { useLocale } from "next-intl"
-import { ArrowLeft, Check, Copy, Lock, RotateCcw, Sparkles } from "lucide-react"
+import { Check, Copy, Lock, RotateCcw } from "lucide-react"
 import { Link } from "@/i18n/routing"
 import type { lessonsFor } from "./lessons"
 
@@ -55,16 +55,7 @@ export default function Workshop({ stack, lessons, titles, storageKey }: Props) 
     }
 
     return (
-        <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-8">
-            <Link href="/dashboard" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
-                <ArrowLeft size={16} />{t("До курсу", "К курсу", "Back to course")}
-            </Link>
-            <div className="my-6 flex flex-wrap items-center gap-4">
-                <h1 className="flex items-center gap-3 text-3xl font-bold tracking-tight">
-                    <Sparkles className="text-violet-500" />{t("AI для QA", "AI для QA", "AI for QA")}
-                </h1>
-                <span className="rounded-full bg-violet-500/10 px-3 py-1 text-sm font-medium text-violet-700 dark:text-violet-300">{stack}</span>
-            </div>
+        <div>
             <div className="grid items-start gap-6 lg:grid-cols-[18rem_1fr]">
                 <nav className="rounded-2xl border border-border bg-card p-3">
                     <div className="flex justify-between px-3 py-3 text-sm font-semibold">

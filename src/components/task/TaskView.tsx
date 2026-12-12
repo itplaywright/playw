@@ -699,6 +699,11 @@ export default function TaskView({ task, isProduction, nextTask, submission, has
                                     onChange={(val) => setCode(val || "")}
                                 />
                             </div>
+                            {(testPassedLocally || currentSubmission?.status === "reviewed") && (
+                                <Link href={`/${locale}/ai`} className="block rounded-xl bg-violet-500/10 px-4 py-3 text-sm font-bold text-violet-700 dark:text-violet-300 hover:bg-violet-500/20">
+                                    ✨ AI Challenge · {locale === "en" ? "Review a test" : locale === "ru" ? "Разобрать тест" : "Розібрати тест"} →
+                                </Link>
+                            )}
                             {/* Pro Console Tabs */}
                             <div 
                                 ref={consoleRef} 
@@ -843,6 +848,9 @@ export default function TaskView({ task, isProduction, nextTask, submission, has
                                                     <span>{t("knowledgeConfirmed")}</span>
                                                     <CheckCircle2 className="w-5 h-5" />
                                                 </div>
+                                                <Link href={`/${locale}/ai`} className="block rounded-xl bg-violet-500/10 p-3 text-sm font-bold hover:bg-violet-500/20">
+                                                    ✨ AI Challenge →
+                                                </Link>
                                                 {nextTask && (
                                                     <Link href={`/tasks/${nextTask.id}`} className="block w-full bg-blue-600 text-white shadow-xl shadow-blue-600/30 px-8 py-4 rounded-2xl font-black hover:bg-blue-500 transition-all transform hover:scale-[1.02] active:scale-[0.98] uppercase tracking-wider">
                                                         {t("nextTask")}

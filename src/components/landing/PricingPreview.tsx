@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "next/link"
+import { aiFeature } from "@/lib/ai-module"
 import { useLocale } from "next-intl"
 import { Check, ArrowRight, Crown, Shield, Terminal, Users } from "lucide-react"
 
@@ -116,7 +117,7 @@ export default function PricingPreview() {
                                         {p.why}
                                     </div>
                                     <ul className="space-y-2.5 mb-6">
-                                        {p.features.map((f, i) => (
+                                        {[...p.features, aiFeature(locale, p.id === "demo")].map((f, i) => (
                                             <li key={i} className="flex items-start gap-2 text-xs text-slate-300">
                                                 <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
                                                 <span>{f}</span>

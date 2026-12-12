@@ -1,5 +1,7 @@
 "use client"
 
+import { aiFeature } from "@/lib/ai-module"
+
 import { useState } from "react"
 import { useTranslations, useLocale } from "next-intl"
 import { Link } from "@/i18n/routing"
@@ -417,6 +419,7 @@ export default function PricingClient({
                         const isCurrentPlan = currentRoleId === product.grantedRoleId
                         const { val, period } = formatPrice(product)
                         const features = getPlanFeatures(product.id)
+                        if (features.length) features.splice(1, 0, { text: aiFeature(locale, product.id === 1), included: true })
                         const badgeText = getProductBadge(product)
 
                         return (

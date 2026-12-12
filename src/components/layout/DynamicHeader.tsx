@@ -6,7 +6,7 @@ import { Link } from "@/i18n/routing"
 import {
     Menu, X, LogOut, User, LayoutGrid, Key, Settings,
     ChevronDown, Terminal, BookOpen, FolderKanban, GraduationCap,
-    Shield, CreditCard, Briefcase
+    Shield, CreditCard, Briefcase, Sparkles
 } from "lucide-react"
 import { logoutAction } from "@/app/actions"
 import { signOut } from "next-auth/react"
@@ -58,6 +58,7 @@ export default function DynamicHeader({ user }: { user?: any }) {
     const cleanPath = pathname?.replace(/^\/(uk|en|ru)/, '') || ''
     const isAppRoute = cleanPath.startsWith("/dashboard") ||
                        cleanPath.startsWith("/cabinet") ||
+                       cleanPath.startsWith("/ai") ||
                        cleanPath.startsWith("/theory") ||
                        cleanPath.startsWith("/projects") ||
                        cleanPath.startsWith("/interview") ||
@@ -332,6 +333,7 @@ export default function DynamicHeader({ user }: { user?: any }) {
     const navLinks = [
         { href: "/dashboard", label: t('dashboard'), icon: LayoutGrid },
         { href: "/theory", label: t('theory'), icon: BookOpen },
+        { href: "/ai", label: "AI", icon: Sparkles },
         { href: "/projects", label: t('projects'), icon: FolderKanban },
         { href: "/interview", label: t('interview') || "Interview", icon: Briefcase },
         { href: "/cabinet", label: t('myDashboard'), icon: User },
@@ -361,13 +363,15 @@ export default function DynamicHeader({ user }: { user?: any }) {
                     </Link>
 
                     {/* Desktop Nav */}
-                    <nav className="hidden md:flex items-center gap-0.5 bg-muted/40 rounded-lg p-0.5">
+                    <nav className="hidden md:flex items-center gap-0.5 bg-muted/40 rounded-lg p-0.5 max-xl:[&>a]:px-2">
                         {navLinks.map((link) => {
                             const active = isActive(link.href)
                             return (
                                 <Link
                                     key={link.href}
                                     href={link.href as any}
+                                    title={link.label}
+                                    aria-label={link.label}
                                     className={`flex items-center gap-1.5 px-3.5 py-1.5 text-[13px] font-medium rounded-md transition-all ${
                                         active
                                             ? 'bg-background text-foreground shadow-sm'
@@ -375,7 +379,7 @@ export default function DynamicHeader({ user }: { user?: any }) {
                                     }`}
                                 >
                                     <link.icon className="w-3.5 h-3.5" />
-                                    {link.label}
+                                    <span className={link.href === "/ai" ? "" : "hidden xl:inline whitespace-nowrap"}>{link.label}</span>
                                 </Link>
                             )
                         })}

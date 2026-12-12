@@ -3,7 +3,7 @@
 import { Link } from "@/i18n/routing"
 import { useTranslations, useLocale } from "next-intl"
 import {
-    Terminal, Layers, LayoutGrid, BarChart2, ArrowRight, Lock, Award, Briefcase, CreditCard
+    Terminal, Layers, LayoutGrid, BarChart2, ArrowRight, Lock, Award, Briefcase, CreditCard, Sparkles
 } from "lucide-react"
 
 interface Track {
@@ -185,6 +185,11 @@ export default function Sidebar({
                     {hasPracticeAccess === false && !isAdmin && (
                         <Lock className="w-3.5 h-3.5 text-amber-500 flex-shrink-0" />
                     )}
+                </Link>
+
+                <Link href="/ai" className="flex items-center gap-3 px-4 py-2.5 rounded-xl text-xs font-bold text-muted-foreground hover:text-foreground hover:bg-secondary/50">
+                    <Sparkles className="w-4 h-4 text-violet-500" />
+                    AI {locale === "en" ? "for QA" : "для QA"}
                 </Link>
 
                 {/* Technical Interview */}

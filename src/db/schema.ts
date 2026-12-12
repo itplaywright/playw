@@ -114,6 +114,9 @@ export const roles = mysqlTable("roles", {
     createdAt: timestamp("created_at").defaultNow(),
 })
 
+export const courseLanguageValues = ["typescript", "python", "csharp"] as const
+export type CourseLanguage = typeof courseLanguageValues[number]
+
 export const tracks = mysqlTable("tracks", {
     id: int("id").primaryKey().autoincrement(),
     title: varchar("title", { length: 255 }).notNull(),

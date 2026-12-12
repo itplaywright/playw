@@ -6,6 +6,9 @@ import { ArrowLeft, Check, Lock, RotateCcw, Sparkles, Trophy, X } from "lucide-r
 import { Link } from "@/i18n/routing"
 import type { missionsFor } from "./missions"
 import { ChallengePanel } from "./ChallengePanel"
+import { Briefing, Experiment } from "./Briefing"
+import { PromptLibrary } from "./PromptLibrary"
+import { generalPrompts } from "@/lib/ai-module"
 
 type Props = {
     missions: ReturnType<typeof missionsFor>
@@ -18,7 +21,11 @@ type Props = {
 export default function Lab({ missions, titles, stack, storageKey, children }: Props) {
     const locale = useLocale()
     const t = (ru: string, uk: string, en: string) => locale === "ru" ? ru : locale === "uk" ? uk : en
-    const [guide, setGuide] = useState(false)
+    const [tab, setTab] = useState(0)
+    const [template, setTemplate] = useState<number | null>(null)
+    const [focused, setFocused] = useState<boolean | null>(null)
+    const [reviewed, setReviewed] = useState(false)
+    const [earned, setEarned] = useState(0)
     const [index, setIndex] = useState(0)
     const [answers, setAnswers] = useState<boolean[]>([])
     const [evidence, setEvidence] = useState<number[]>([])
@@ -31,6 +38,12 @@ export default function Lab({ missions, titles, stack, storageKey, children }: P
     const complete = answers.length === 2
     const completed = missions.filter((_, i) => best[i] === 2).length
     const xp = missions.reduce((sum, _, i) => sum + (best[i] ?? 0) * 50, 0)
+    const ranks = ["AI Beginner", "Prompt Engineer", "AI QA Analyst", "AI Automation Engineer", "AI QA Master"]
+    const thresholds = [0,300,700,1200,2000]
+    const rank = thresholds.filter(value => xp >= value).length - 1
+    const nextRank = thresholds[rank+1]
+    const stage = focused === null ? 0 : !reviewed ? 1 : !complete ? 2 : 3
+    const attempted = missions.filter((_,i) => best[i] !== undefined).length
     const demo = missions.length < titles.length
     const skills = [
         ["trace", t("Анализ данных", "Аналіз даних", "Data analysis")],
@@ -53,10 +66,17 @@ export default function Lab({ missions, titles, stack, storageKey, children }: P
         } catch { setSaved(false) }
     }, [storageKey, titles, missions])
 
-    function start(i: number) {
+    function revealTop() {
         if (panel.current && panel.current.getBoundingClientRect().top < 0) {
             panel.current.scrollIntoView({ block: "start" })
         }
+    }
+
+    function start(i: number) {
+        revealTop()
+        setFocused(null)
+        setReviewed(false)
+        setEarned(0)
         setAnswers([])
         setEvidence([])
         setIndex(i)
@@ -68,6 +88,8 @@ export default function Lab({ missions, titles, stack, storageKey, children }: P
         setAnswers(result)
         if (result.length !== 2) return
         const score = result.filter(Boolean).length
+        setEarned(Math.max(0, score - (best[index] ?? 0)) * 50)
+        revealTop()
         const next = { ...best, [index]: Math.max(best[index] ?? 0, score) }
         setBest(next)
         try { localStorage.setItem(storageKey, JSON.stringify(next)) } catch { setSaved(false) }
@@ -113,26 +135,33 @@ export default function Lab({ missions, titles, stack, storageKey, children }: P
                     <h1 className="flex items-center gap-3 text-3xl font-bold tracking-tight"><Sparkles className="text-violet-500" />AI QA Lab</h1>
                     <p className="mt-2 text-sm text-muted-foreground">{stack}</p>
                 </div>
-                <div className="flex rounded-xl bg-muted p-1 text-sm font-semibold">
-                    {[t("Миссии", "Місії", "Missions"), t("Справочник", "Довідник", "Prompt guide")].map((label, i) =>
-                        <button key={label} aria-pressed={guide === Boolean(i)} onClick={() => setGuide(Boolean(i))}
-                            className={`rounded-lg px-4 py-2 ${guide === Boolean(i) ? "bg-background shadow-sm" : "text-muted-foreground"}`}>{label}</button>)}
+                <div className="flex w-full rounded-xl bg-muted p-1 text-xs font-semibold sm:w-auto sm:text-sm">
+                    {[t("Миссии", "Місії", "Missions"), t("Промпты", "Промпти", "Prompts"), t("Справочник", "Довідник", "Guide")].map((label, i) =>
+                        <button key={label} aria-pressed={tab === i} onClick={() => { setTemplate(null); setTab(i) }}
+                            className={`flex-1 whitespace-nowrap rounded-lg px-1 py-2 sm:px-4 ${tab === i ? "bg-background shadow-sm" : "text-muted-foreground"}`}>{label}
+                            {i===1 && <span className="ml-1 hidden rounded-md bg-violet-500/15 px-1.5 py-0.5 text-xs text-violet-700 dark:text-violet-300 sm:inline">{generalPrompts + missions.length}</span>}
+                        </button>)}
                 </div>
             </header>
-            <div hidden={!guide}>{children}</div>
-            <div hidden={guide}>
+            <div hidden={tab !== 1}>{tab === 1 && <PromptLibrary storageKey={storageKey} stack={stack} missions={missions} initialMission={template} />}</div>
+            <div hidden={tab !== 2}>{children}</div>
+            <div hidden={tab !== 0}>
                 <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[18rem_minmax(0,1fr)]">
                     <aside className="min-w-0 rounded-2xl border border-border bg-card p-4">
-                        <div className="flex items-center justify-between text-sm font-bold">
-                            <span className="flex items-center gap-2"><Trophy size={16} className="text-amber-500" />{xp} XP</span>
-                            {completed} / {missions.length}
+                        <div className="mb-4 rounded-xl border border-violet-500/20 bg-gradient-to-br from-violet-500/15 to-indigo-500/5 p-3">
+                            <div className="flex items-center gap-2 text-sm font-bold"><Trophy size={17} className="shrink-0 text-amber-500" />{ranks[rank]}</div>
+                            <div className="my-2.5 h-1.5 overflow-hidden rounded-full bg-violet-500/15"><div className="h-full rounded-full bg-violet-500 transition-[width] duration-500" style={{width: (nextRank ? (xp-thresholds[rank])/(nextRank-thresholds[rank]) : 1)*100+"%"}} /></div>
+                            <div className="flex justify-between text-xs font-semibold tabular-nums"><span>{xp} XP</span><span className="text-muted-foreground">{nextRank ? nextRank+" XP" : "MAX"}</span></div>
                         </div>
-                        <div className="my-3 h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full bg-violet-500" style={{width: completed / missions.length * 100 + "%"}} /></div>
+                        <div className="mb-2 flex items-center justify-between text-xs font-bold">
+                            <span>{t("Пройдено", "Пройдено", "Finished")}: {attempted}/{missions.length}</span>
+                            <span className="text-emerald-700 dark:text-emerald-400">{t("Без ошибок", "Без помилок", "Perfect")}: {completed}</span>
+                        </div>
                         <select aria-label={t("Миссия", "Місія", "Mission")} value={index} onChange={e => start(Number(e.target.value))}
                             className="w-full rounded-lg border bg-background p-2 text-sm lg:hidden">
                             {titles.map((title, i) => <option key={title} value={i} disabled={i >= missions.length}>{i+1}. {title} {i >= missions.length ? "🔒" : best[i] === 2 ? "✓" : ""}</option>)}
                         </select>
-                        <nav className="hidden max-h-[53vh] overflow-y-auto lg:block">
+                        <nav className="hidden max-h-[45vh] overflow-y-auto lg:block">
                             {titles.map((title, i) => <button key={title} disabled={i >= missions.length} onClick={() => start(i)}
                                 aria-current={index === i ? "step" : undefined}
                                 className={`flex w-full items-center gap-2 rounded-lg p-2.5 text-left text-sm disabled:opacity-50 ${i === index ? "bg-violet-500/10 font-semibold text-violet-700 dark:text-violet-300" : "enabled:hover:bg-muted"}`}>
@@ -149,26 +178,50 @@ export default function Lab({ missions, titles, stack, storageKey, children }: P
                             <span>100 XP</span>
                         </div>
                         <h2 className="mt-2 text-2xl font-bold">{m.title}</h2>
-                        <p className="mt-4 text-sm leading-6"><strong>Alex · QA Lead</strong><br />{m.brief}</p>
-                        {m.challenge?.kind !== "code" && m.challenge?.kind !== "prompt" &&
-                            <pre className="my-4 whitespace-pre-wrap break-words rounded-xl bg-slate-950 p-4 text-sm leading-6 text-cyan-200">{m.evidence}</pre>}
+                        <ol className="my-5 grid grid-cols-4 gap-1.5">
+                            {[t("Запрос","Запит","Prompt"),t("Проверка","Перевірка","Verify"),t("Решение","Рішення","Decide"),t("Итог","Підсумок","Result")].map((label,i) =>
+                                <li key={label} aria-current={stage === i ? "step" : undefined} className={`border-t-[3px] pt-2 text-[10px] font-semibold sm:text-xs ${stage === i ? "border-violet-500 text-violet-700 dark:text-violet-300" : stage > i ? "border-emerald-500 text-muted-foreground" : "border-muted text-muted-foreground"}`}>{label}</li>)}
+                        </ol>
+                        {stage === 0 && <Briefing key={index+"-"+round} mission={m} index={index} round={round} begin={value => { setFocused(value); revealTop() }} />}
+                        {stage === 1 && <>
+                        <p className="rounded-xl bg-muted/60 p-3 text-sm leading-6"><strong>QA Copilot · </strong>{focused ? m.sim.focused : m.sim.shallow}</p>
                         {m.challenge ? (
                             <ChallengePanel key={index + "-" + round} stack={stack} challenge={m.challenge} round={round}
                                 locked={answers.length > 0} onConfirm={(correct, picks) => { setEvidence(picks); choose(correct) }} />
                         ) : options(0, m.ask, m.trap)}
+                        {answers.length > 0 && <button onClick={() => {setReviewed(true); revealTop()}} className="mt-4 rounded-xl bg-violet-600 px-5 py-3 text-sm font-bold text-white hover:bg-violet-700">{t("Принять решение", "Ухвалити рішення", "Make a decision")} →</button>}
+                        </>}
                         <div aria-live="polite">
-                            {answers.length > 0 && <>
-                                <p className="mt-5 text-sm font-semibold">{final ? "Release manager · 17:58" : t("Новые данные", "Нові дані", "New evidence")}</p>
-                                <pre className="my-3 whitespace-pre-wrap break-words rounded-xl bg-slate-950 p-4 text-sm leading-6 text-amber-200">{final
-                                    ? t("«У нас готов откат. Можно выпускать сборку 419?»", "«Маємо готовий відкат. Можна випускати збірку 419?»", "“Rollback is ready. Can we ship build 419?”")
-                                    : m.reveal}</pre>
+                            {stage === 2 && <>
+                                {final ? <p className="my-4 rounded-xl bg-muted p-4 text-sm">Release manager · 17:58<br />{t("«У нас готов откат. Можно выпускать сборку 419?»", "«Маємо готовий відкат. Можна випускати збірку 419?»", "“Rollback is ready. Can we ship build 419?”")}</p>
+                                    : <Experiment index={index} mission={m} />}
                                 <h3 className="mt-5 font-bold">{t("Твоё решение", "Твоє рішення", "Your decision")}</h3>
                                 {options(1, m.fix, m.wrong)}
                             </>}
                             {complete && <div className="mt-5 space-y-3 rounded-xl bg-muted/60 p-4">
+                                <div className={`rounded-xl border p-4 motion-safe:animate-in motion-safe:fade-in ${answers[1] ? "border-emerald-500/30 bg-emerald-500/10" : "border-amber-500/30 bg-amber-500/10"}`}>
+                                    <div className="flex flex-wrap justify-between gap-2 font-bold">
+                                        {answers[1] ? t("Решение принято", "Рішення прийнято", "Decision accepted") : t("Риск остался", "Ризик залишився", "Risk remains")}
+                                        <span className="text-violet-700 dark:text-violet-300">+{earned} XP</span>
+                                    </div>
+                                    <p className="mt-2 font-mono text-xs">{answers[1] ? m.sim.success : m.sim.failure}</p>
+                                </div>
+                                <p className="text-sm">{t("Твой выбор", "Твій вибір", "Your choice")} · {answers[1] ? m.fix : m.wrong}</p>
+                                {!answers[1] && <p className="text-sm font-semibold">{t("Лучше", "Краще", "Better option")} · {m.fix}</p>}
                                 <h3 className="font-bold">{completed === missions.length && answers.every(Boolean) ? t("Все доступные миссии пройдены", "Усі доступні місії пройдено", "All available missions mastered") : t("Разбор", "Розбір", "Debrief")} · {answers.filter(Boolean).length}/2</h3>
                                 <p className="text-sm leading-6">{m.why}</p>
-                                {final ? (
+                                <details className="rounded-xl border border-border bg-background p-3 text-sm">
+                                    <summary className="cursor-pointer font-semibold">{t("Как запрос повлиял на ответ", "Як запит вплинув на відповідь", "How the prompt shaped the answer")}</summary>
+                                    <div className="mt-3 grid gap-4 sm:grid-cols-2">
+                                        {([ [m.trap, m.sim.shallow], [m.ask, m.sim.focused] ] as const).map(([request,reply],i) =>
+                                            <div key={request} className={`border-l-2 pl-3 ${i ? "border-emerald-500" : "border-amber-500"}`}>
+                                                <div className="mb-1 text-xs text-muted-foreground">{i ? t("Точнее", "Точніше", "Focused") : t("Риск ошибки", "Ризик помилки", "Risk of error")}</div>
+                                                <strong>{request}</strong>
+                                                <p className="mt-1 leading-6 text-muted-foreground">{reply}</p>
+                                            </div>)}
+                                    </div>
+                                </details>
+                                {final && (
                                     <a download="QA-419.txt" className="block text-sm font-semibold underline underline-offset-4"
                                         href={"data:text/plain;charset=utf-8," + encodeURIComponent([
                                             "AI QA Lab · QA-419 · " + stack, m.evidence,
@@ -179,12 +232,11 @@ export default function Lab({ missions, titles, stack, storageKey, children }: P
                                         ].join("\n"))}>
                                         ↓ {t("Скачать отчёт о релизе", "Завантажити звіт про реліз", "Download release report")}
                                     </a>
-                                ) : (
-                                    <details className="text-sm">
-                                        <summary className="cursor-pointer font-semibold">{t("Как попросить AI о помощи", "Як попросити AI про допомогу", "How to ask AI for help")}</summary>
-                                        <p className="mt-2 whitespace-pre-wrap rounded-lg bg-background p-3 leading-6">{stack}{"\n"}{m.evidence}{"\n"}{m.ask}.</p>
-                                    </details>
                                 )}
+                                <button className="inline-flex items-center gap-2 rounded-xl border border-violet-500/30 px-3 py-2 text-sm font-semibold hover:bg-violet-500/10"
+                                    onClick={() => { setTemplate(index); setTab(1) }}>
+                                    <Sparkles size={15} />{t("Адаптировать промпт миссии", "Адаптувати промпт місії", "Adapt this mission prompt")}
+                                </button>
                                 {(index === missions.length - 1 || completed === missions.length) && (
                                     <div className="space-y-3 rounded-xl border border-border bg-background p-4">
                                         <h4 className="flex items-center gap-2 text-sm font-bold">

@@ -1,5 +1,6 @@
 import type { CourseLanguage } from "@/db/schema"
 import { challengeFor } from "./challenges"
+import { simulationFor } from "./simulation"
 
 export function missionsFor(locale: string, language: CourseLanguage) {
     const t = (ru: string, uk: string, en: string) => locale === "ru" ? ru : locale === "uk" ? uk : en
@@ -205,5 +206,9 @@ export function missionsFor(locale: string, language: CourseLanguage) {
             t("Приостановить релиз до проверки обоих сценариев", "Призупинити реліз до перевірки обох сценаріїв", "Hold release until both checks pass"),
             t("Разрешить релиз по 98 успешным тестам", "Дозволити реліз за 98 успішними тестами", "Ship based on 98 passes"),
             t("Обе обязательные проверки пропущены. Процент успешных запусков не отражает покрытие критического пути.", "Обидві обов’язкові перевірки пропущено. Відсоток успішних запусків не відображає покриття критичного шляху.", "Both mandatory tests were skipped. A pass rate does not measure critical flow coverage.")),
-    ].map((mission, index) => ({ ...mission, challenge: challengeFor(index + 1, locale, language) }))
+    ].map((mission, index) => ({
+        ...mission,
+        challenge: challengeFor(index + 1, locale, language),
+        sim: simulationFor(index + 1, locale),
+    }))
 }

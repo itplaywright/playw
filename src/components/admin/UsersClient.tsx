@@ -41,6 +41,19 @@ import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { useLocale } from "next-intl"
 
+function courseLabel(language: string | null) {
+    switch (language) {
+        case "typescript": return "TypeScript"
+        case "python": return "Python"
+        case "csharp": return "C#"
+        default: return language || "—"
+    }
+}
+
+function interfaceLabel(locale: string | null) {
+    return locale === "uk" ? "Українська" : locale === "en" ? "English" : locale === "ru" ? "Русский" : "—"
+}
+
 export interface UserData {
     id: string
     name: string | null
@@ -53,6 +66,7 @@ export interface UserData {
     whatsapp: string | null
     learningPath: "theory" | "practice" | null
     programmingLanguage: string | null
+    interfaceLocale: string | null
     role: "user" | "admin" | null
     dynamicRoleId: number | null
     isBlocked: boolean | null
@@ -134,6 +148,8 @@ const translations = {
         whatsapp: "WhatsApp",
         learningPath: "Направление",
         programmingLanguage: "Язык",
+        languages: "Языки",
+        interfaceLocale: "Язык интерфейса",
         notSpecified: "Не указано",
         page: "Страница",
         rowsPerPage: "Строк:",
@@ -216,6 +232,8 @@ const translations = {
         whatsapp: "WhatsApp",
         learningPath: "Напрямок",
         programmingLanguage: "Мова",
+        languages: "Мови",
+        interfaceLocale: "Мова інтерфейсу",
         notSpecified: "Не вказано",
         page: "Сторінка",
         rowsPerPage: "Рядків:",
@@ -298,6 +316,8 @@ const translations = {
         whatsapp: "WhatsApp",
         learningPath: "Track",
         programmingLanguage: "Language",
+        languages: "Languages",
+        interfaceLocale: "Interface language",
         notSpecified: "Not specified",
         page: "Page",
         rowsPerPage: "Rows:",
@@ -553,10 +573,11 @@ export default function UsersClient({ initialUsers, roles, totalTasks }: UsersCl
             const res = await fetch("/api/admin/users/impersonate", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ userId })
+                body: JSON.stringify({ userId, adminLocale: locale })
             })
             if (res.ok) {
-                window.location.href = `/${locale}/dashboard`
+                const { dashboardLocale } = await res.json()
+                window.location.href = `/${dashboardLocale}/dashboard`
             } else {
                 const data = await res.json().catch(() => ({}))
                 toast.error(data.error || "Failed to enter user mode")
@@ -944,10 +965,11 @@ export default function UsersClient({ initialUsers, roles, totalTasks }: UsersCl
                 /* ─── DATA TABLE VIEW ─── */
                 <div className="bg-card rounded-2xl border border-border shadow-sm overflow-hidden">
                     <div className="overflow-x-auto">
-                        <table className="w-full text-left text-sm">
+                        <table className="w-full text-left text-sm [&_td]:px-2 [&_th]:px-2 [&_td:first-child]:pl-4 [&_th:first-child]:pl-4">
                             <thead className="bg-secondary/40 text-[11px] font-black uppercase tracking-wider text-muted-foreground border-b border-border">
                                 <tr>
                                     <th className="py-3.5 px-4">{t.colUser}</th>
+                                    <th className="py-3.5 px-4">{t.languages}</th>
                                     <th className="py-3.5 px-4">{t.colRole}</th>
                                     <th className="py-3.5 px-4">{t.colPlan}</th>
                                     <th className="py-3.5 px-4">{t.colProgress}</th>
@@ -993,7 +1015,7 @@ export default function UsersClient({ initialUsers, roles, totalTasks }: UsersCl
                                                             )}
                                                         </div>
                                                         <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-0.5">
-                                                            <span className="font-mono truncate max-w-[220px]" title={user.email || ""}>
+                                                            <span className="font-mono truncate max-w-[170px]" title={user.email || ""}>
                                                                 {user.email || "No email"}
                                                             </span>
                                                             {user.email && (
@@ -1016,6 +1038,10 @@ export default function UsersClient({ initialUsers, roles, totalTasks }: UsersCl
                                             </td>
 
                                             {/* System Role */}
+                                            <td className="py-4 whitespace-nowrap text-xs">
+                                                <div className="font-bold" title={t.programmingLanguage}>{courseLabel(user.programmingLanguage)}</div>
+                                                <div className="text-muted-foreground mt-1" title={t.interfaceLocale}>{interfaceLabel(user.interfaceLocale)}</div>
+                                            </td>
                                             <td className="py-4 px-4 whitespace-nowrap">
                                                 <button
                                                     onClick={(e) => { e.stopPropagation(); toggleSystemRole(user); }}
@@ -1053,7 +1079,7 @@ export default function UsersClient({ initialUsers, roles, totalTasks }: UsersCl
                                             </td>
 
                                             {/* Progress */}
-                                            <td className="py-4 px-4 min-w-[160px]">
+                                            <td className="py-4 px-4 min-w-[120px]">
                                                 <div className="space-y-1.5">
                                                     <div className="flex items-center justify-between text-xs">
                                                         <span className="font-bold text-foreground">
@@ -1412,7 +1438,7 @@ export default function UsersClient({ initialUsers, roles, totalTasks }: UsersCl
                                     <div className="p-2.5 rounded-xl bg-card border border-border/60">
                                         <span className="text-[10px] text-muted-foreground uppercase font-bold block">{t.programmingLanguage}</span>
                                         <span className="font-bold text-foreground capitalize mt-0.5 block">
-                                            {selectedUser.programmingLanguage || "TypeScript"}
+                                            {courseLabel(selectedUser.programmingLanguage)} · {interfaceLabel(selectedUser.interfaceLocale)}
                                         </span>
                                     </div>
                                 </div>

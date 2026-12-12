@@ -10,6 +10,7 @@ import { auth } from "@/lib/auth";
 import GlobalMentorNotification from "@/components/notifications/GlobalMentorNotification";
 import { UserHeartbeat } from "@/components/UserHeartbeat";
 import SupportChatWidget from "@/components/chat/SupportChatWidget";
+import { InterfaceLocaleSync } from "@/components/layout/InterfaceLocaleSync";
 import ImpersonationBanner from "@/components/layout/ImpersonationBanner";
 import { ThemeProvider } from "@/components/theme-provider";
 import { getMessages, getTranslations } from "next-intl/server";
@@ -54,6 +55,7 @@ export default async function RootLayout(props: {
             enableSystem
             disableTransitionOnChange
           >
+            {session?.user?.id && !(session.user as any).isImpersonating && <InterfaceLocaleSync />}
             <DynamicHeader user={session?.user} />
             <main className="flex-1 flex flex-col">
               {props.children}

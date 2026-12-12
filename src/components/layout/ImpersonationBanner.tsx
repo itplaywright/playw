@@ -11,8 +11,10 @@ export default function ImpersonationBanner({ studentLabel }: { studentLabel: st
     const handleExit = async () => {
         setExiting(true)
         try {
-            await fetch("/api/admin/users/impersonate", { method: "DELETE" })
-            window.location.href = `/${locale}/admin/users`
+            const response = await fetch("/api/admin/users/impersonate", { method: "DELETE" })
+            if (!response.ok) throw new Error("Failed to exit student mode")
+            const { adminLocale } = await response.json()
+            window.location.href = `/${adminLocale}/admin/users`
         } catch {
             setExiting(false)
         }

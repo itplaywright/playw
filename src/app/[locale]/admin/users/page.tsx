@@ -20,6 +20,7 @@ export default async function AdminUsersPage() {
         whatsapp: users.whatsapp,
         learningPath: users.learningPath,
         programmingLanguage: users.programmingLanguage,
+        interfaceLocale: users.interfaceLocale,
         role: users.role,
         dynamicRoleId: users.dynamicRoleId,
         isBlocked: users.isBlocked,

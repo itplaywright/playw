@@ -56,7 +56,7 @@ export default function Workshop({ stack, lessons, titles, storageKey }: Props) 
 
     return (
         <div>
-            <div className="grid items-start gap-6 lg:grid-cols-[18rem_1fr]">
+            <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[18rem_minmax(0,1fr)]">
                 <nav className="rounded-2xl border border-border bg-card p-3">
                     <div className="flex justify-between px-3 py-3 text-sm font-semibold">
                         {t("Уроки", "Уроки", "Lessons")}

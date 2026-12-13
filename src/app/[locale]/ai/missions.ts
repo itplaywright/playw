@@ -1,6 +1,7 @@
 import type { CourseLanguage } from "@/db/schema"
 import { challengeFor } from "./challenges"
 import { simulationFor } from "./simulation"
+import { auditFor } from "./audits"
 
 export function missionsFor(locale: string, language: CourseLanguage) {
     const t = (ru: string, uk: string, en: string) => locale === "ru" ? ru : locale === "uk" ? uk : en
@@ -210,5 +211,6 @@ export function missionsFor(locale: string, language: CourseLanguage) {
         ...mission,
         challenge: challengeFor(index + 1, locale, language),
         sim: simulationFor(index + 1, locale),
+        audit: auditFor(index, locale),
     }))
 }

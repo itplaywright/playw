@@ -6,11 +6,12 @@ import { Copy, Search, Star, X } from "lucide-react"
 import { promptPacks } from "./packs"
 import type { missionsFor } from "./missions"
 
-export function PromptLibrary({ stack, storageKey, missions, initialMission }: {
+export function PromptLibrary({ stack, storageKey, missions, initialMission, initialDraft }: {
     stack: string
     storageKey: string
     missions: ReturnType<typeof missionsFor>
     initialMission: number | null
+    initialDraft: string
 }) {
     const locale = useLocale()
     const t = (ru: string, uk: string, en: string) => locale === "ru" ? ru : locale === "uk" ? uk : en
@@ -35,7 +36,7 @@ export function PromptLibrary({ stack, storageKey, missions, initialMission }: {
     const [query, setQuery] = useState("")
     const [selected, setSelected] = useState<number | null>(initial?.id ?? null)
     const [context, setContext] = useState(initial?.input ?? "")
-    const [goal, setGoal] = useState(initial?.task ?? "")
+    const [goal, setGoal] = useState(initialDraft || initial?.task || "")
     const [format, setFormat] = useState(initial?.format ?? "")
     const [notice, setNotice] = useState("")
     const key = storageKey + ":stars"

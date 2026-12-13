@@ -9,6 +9,8 @@ import { ChallengePanel } from "./ChallengePanel"
 import { Briefing, Experiment } from "./Briefing"
 import { PromptLibrary } from "./PromptLibrary"
 import { generalPrompts } from "@/lib/ai-module"
+import { Audit } from "./Audit"
+import { reviewPrompt } from "./coach"
 
 type Props = {
     missions: ReturnType<typeof missionsFor>
@@ -24,6 +26,8 @@ export default function Lab({ missions, titles, stack, storageKey, children }: P
     const [tab, setTab] = useState(0)
     const [template, setTemplate] = useState<number | null>(null)
     const [focused, setFocused] = useState<boolean | null>(null)
+    const [draft, setDraft] = useState("")
+    const [audits, setAudits] = useState<number[]>([])
     const [reviewed, setReviewed] = useState(false)
     const [earned, setEarned] = useState(0)
     const [index, setIndex] = useState(0)
@@ -34,6 +38,7 @@ export default function Lab({ missions, titles, stack, storageKey, children }: P
     const [saved, setSaved] = useState(true)
     const panel = useRef<HTMLElement>(null)
     const m = missions[index]
+    const feedback = draft ? reviewPrompt(draft, index, locale, m.ask) : null
     const final = m.challenge?.kind === "final"
     const complete = answers.length === 2
     const completed = missions.filter((_, i) => best[i] === 2).length
@@ -61,6 +66,8 @@ export default function Lab({ missions, titles, stack, storageKey, children }: P
                 if ([0, 1, 2].includes(data?.[i])) scores[i] = data[i]
             })
             setBest(scores)
+            const stored = JSON.parse(localStorage.getItem(storageKey + ":audits") || "[]")
+            if (Array.isArray(stored)) setAudits(stored.filter(Number.isInteger))
             const first = missions.findIndex((_, i) => scores[i] !== 2)
             setIndex(first < 0 ? 0 : first)
         } catch { setSaved(false) }
@@ -75,6 +82,7 @@ export default function Lab({ missions, titles, stack, storageKey, children }: P
     function start(i: number) {
         revealTop()
         setFocused(null)
+        setDraft("")
         setReviewed(false)
         setEarned(0)
         setAnswers([])
@@ -143,7 +151,7 @@ export default function Lab({ missions, titles, stack, storageKey, children }: P
                         </button>)}
                 </div>
             </header>
-            <div hidden={tab !== 1}>{tab === 1 && <PromptLibrary storageKey={storageKey} stack={stack} missions={missions} initialMission={template} />}</div>
+            <div hidden={tab !== 1}>{tab === 1 && <PromptLibrary storageKey={storageKey} stack={stack} missions={missions} initialMission={template} initialDraft={template === index ? draft : ""} />}</div>
             <div hidden={tab !== 2}>{children}</div>
             <div hidden={tab !== 0}>
                 <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[18rem_minmax(0,1fr)]">
@@ -169,7 +177,8 @@ export default function Lab({ missions, titles, stack, storageKey, children }: P
                                 {title}
                             </button>)}
                         </nav>
-                        <p className="mt-3 text-xs leading-5 text-muted-foreground">{saved ? t("Лучший результат в этом браузере", "Найкращий результат у цьому браузері", "Best scores in this browser") : t("Прогресс только на время сеанса", "Прогрес лише на час сеансу", "Session progress only")}</p>
+                        <p className="mt-3 text-xs font-bold">{t("Аудиты без ошибок", "Аудити без помилок", "Perfect audits")} · {missions.filter((_, i) => audits.includes(i)).length}/{missions.length}</p>
+                        <p className="mt-1 text-xs leading-5 text-muted-foreground">{saved ? t("Лучший результат в этом браузере", "Найкращий результат у цьому браузері", "Best scores in this browser") : t("Прогресс только на время сеанса", "Прогрес лише на час сеансу", "Session progress only")}</p>
                         {demo && <div className="mt-3">{plans}</div>}
                     </aside>
                     <section ref={panel} className="min-w-0 scroll-mt-20 rounded-2xl border border-border bg-card p-5 sm:p-7">
@@ -182,9 +191,9 @@ export default function Lab({ missions, titles, stack, storageKey, children }: P
                             {[t("Запрос","Запит","Prompt"),t("Проверка","Перевірка","Verify"),t("Решение","Рішення","Decide"),t("Итог","Підсумок","Result")].map((label,i) =>
                                 <li key={label} aria-current={stage === i ? "step" : undefined} className={`border-t-[3px] pt-2 text-[10px] font-semibold sm:text-xs ${stage === i ? "border-violet-500 text-violet-700 dark:text-violet-300" : stage > i ? "border-emerald-500 text-muted-foreground" : "border-muted text-muted-foreground"}`}>{label}</li>)}
                         </ol>
-                        {stage === 0 && <Briefing key={index+"-"+round} mission={m} index={index} round={round} begin={value => { setFocused(value); revealTop() }} />}
+                        {stage === 0 && <Briefing key={index+"-"+round} mission={m} index={index} round={round} begin={(value, text) => { setDraft(text ?? ""); setFocused(value); revealTop() }} />}
                         {stage === 1 && <>
-                        <p className="rounded-xl bg-muted/60 p-3 text-sm leading-6"><strong>QA Copilot · </strong>{focused ? m.sim.focused : m.sim.shallow}</p>
+                        <p className="rounded-xl bg-muted/60 p-3 text-sm leading-6"><strong>QA Copilot · </strong>{draft && !focused ? m.ask : focused ? m.sim.focused : m.sim.shallow}</p>
                         {m.challenge ? (
                             <ChallengePanel key={index + "-" + round} stack={stack} challenge={m.challenge} round={round}
                                 locked={answers.length > 0} onConfirm={(correct, picks) => { setEvidence(picks); choose(correct) }} />
@@ -210,6 +219,16 @@ export default function Lab({ missions, titles, stack, storageKey, children }: P
                                 {!answers[1] && <p className="text-sm font-semibold">{t("Лучше", "Краще", "Better option")} · {m.fix}</p>}
                                 <h3 className="font-bold">{completed === missions.length && answers.every(Boolean) ? t("Все доступные миссии пройдены", "Усі доступні місії пройдено", "All available missions mastered") : t("Разбор", "Розбір", "Debrief")} · {answers.filter(Boolean).length}/2</h3>
                                 <p className="text-sm leading-6">{m.why}</p>
+                                {feedback && <div className="rounded-xl bg-background p-4 text-sm">
+                                    <strong>{t("Твой промпт", "Твій промпт", "Your prompt")} · {feedback.count}/4</strong>
+                                    <p className="my-2 whitespace-pre-wrap text-muted-foreground">{draft}</p>
+                                    <p>{feedback.checks.find(c => !c.word)?.tip ?? t("Попробуй уточнить, что опровергнет вывод.", "Спробуй уточнити, що спростує висновок.", "Try asking what would disprove the conclusion.")}</p>
+                                </div>}
+                                <Audit key={index} data={m.audit} mastered={audits.includes(index)} onPass={() => {
+                                    const updated = [...new Set([...audits, index])]
+                                    setAudits(updated)
+                                    try { localStorage.setItem(storageKey + ":audits", JSON.stringify(updated)) } catch { setSaved(false) }
+                                }} />
                                 <details className="rounded-xl border border-border bg-background p-3 text-sm">
                                     <summary className="cursor-pointer font-semibold">{t("Как запрос повлиял на ответ", "Як запит вплинув на відповідь", "How the prompt shaped the answer")}</summary>
                                     <div className="mt-3 grid gap-4 sm:grid-cols-2">

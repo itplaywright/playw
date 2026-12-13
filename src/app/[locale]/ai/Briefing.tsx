@@ -4,6 +4,7 @@ import { useState } from "react"
 import { useLocale } from "next-intl"
 import { ArrowRight, ArrowUpRight, Bot, Check, ChevronRight, CreditCard, FlaskConical, Play, Terminal, UserRound } from "lucide-react"
 import type { missionsFor } from "./missions"
+import { PromptCoach } from "./PromptCoach"
 
 type Mission = ReturnType<typeof missionsFor>[number]
 
@@ -13,10 +14,11 @@ function useCopy() {
 }
 
 export function Briefing({ mission, index, round, begin }: {
-    mission: Mission, index: number, round: number, begin: (focused: boolean) => void
+    mission: Mission, index: number, round: number, begin: (focused: boolean, draft?: string) => void
 }) {
     const t = useCopy()
     const [selected, setSelected] = useState<boolean | null>(null)
+    const [custom, setCustom] = useState(true)
     const [sent, setSent] = useState<boolean[]>([])
     const order = (index * 3 + round) % 7 < 3 ? [false,true] : [true,false]
     const lead = ["Alex", "Maya", "Leo"][index % 3]
@@ -50,7 +52,13 @@ export function Briefing({ mission, index, round, begin }: {
             <h3 className="flex items-center gap-2 text-sm font-bold"><Bot size={19} className="text-violet-500" />QA Copilot</h3>
             <span className="text-xs text-muted-foreground">{t("Симуляция · без внешнего AI", "Симуляція · без зовнішнього AI", "Simulation · no external AI")}</span>
         </div>
-        {sent.length === 0 ? <>
+        <div className="grid grid-cols-2 rounded-xl bg-muted p-1 text-sm font-semibold">
+            {[t("Свой промпт", "Власний промпт", "Write a prompt"), t("Готовые варианты", "Готові варіанти", "Use examples")].map((name,i) =>
+                <button key={name} onClick={() => setCustom(i === 0)} aria-pressed={custom === (i === 0)}
+                    className={`rounded-lg px-2 py-2 ${custom === (i === 0) ? "bg-background shadow-sm" : "text-muted-foreground"}`}>{name}</button>)}
+        </div>
+        <div hidden={!custom}><PromptCoach mission={mission} index={index} begin={begin} /></div>
+        {!custom && (sent.length === 0 ? <>
             <p className="text-sm text-muted-foreground">{t("Какой запрос отправишь вместе с данными задачи?", "Який запит надішлеш разом із даними задачі?", "Which prompt would you send with the task data?")}</p>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {order.map((focus, i) => <button key={i} aria-pressed={selected === focus} onClick={() => setSelected(focus)}
@@ -80,7 +88,7 @@ export function Briefing({ mission, index, round, begin }: {
                     {t("Проверить ответ", "Перевірити відповідь", "Verify the answer")} <ArrowRight size={16} />
                 </button>
             </div>
-        </div>}
+        </div>)}
     </div>
 }
 

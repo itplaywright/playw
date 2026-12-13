@@ -119,6 +119,7 @@ export const courseLanguageValues = ["typescript", "python", "csharp"] as const
 export type CourseLanguage = typeof courseLanguageValues[number]
 
 export const tracks = mysqlTable("tracks", {
+    courseLanguage: mysqlEnum("course_language", courseLanguageValues).notNull().default("typescript"),
     id: int("id").primaryKey().autoincrement(),
     title: varchar("title", { length: 255 }).notNull(),
     titleEn: varchar("title_en", { length: 255 }),

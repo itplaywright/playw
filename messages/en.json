@@ -560,10 +560,34 @@
     "free": "Free"
   },
   "Theory": {
+    "lockedLevel": "View plans",
     "title": "Theory",
-    "subtitle": "Course materials, lectures, and other theoretical knowledge will appear here soon.",
-    "underDev": "This section is currently under development. But you can proceed directly to practice.",
-    "goToPractice": "Go to practice"
+    "subtitle": "Read worked examples and find the theory for each level of your course.",
+    "goToPractice": "Go to practice",
+    "reference": "Worked examples",
+    "codeExample": "Code example",
+    "lessons": "Theory by level",
+    "lessonsIntro": "Choose a level and open a lesson. Each lesson page brings together its theory, examples, and assignment.",
+    "empty": "This course has no published lessons yet.",
+    "localWorkshop": "Local NUnit workshop",
+    "topics": {
+      "boundaries": {
+        "title": "Boundary values",
+        "body": "If a form accepts 1 to 5 tickets, test 0, 1, 5, and 6. These cases catch mistakes at both ends of the range. Define the quantity validation function in your project."
+      },
+      "locators": {
+        "title": "Role and label locators",
+        "body": "Find the field by its label and the button by its role and accessible name. Exact matching helps distinguish Send from Send later."
+      },
+      "assertions": {
+        "title": "Retrying assertions",
+        "body": "The UI may take time to update after form submission. Playwright retries the text assertion until its timeout, so there is no need for a fixed delay."
+      },
+      "isolation": {
+        "title": "Test isolation",
+        "body": "Give each test its own browser context. Configure the base URL and prepare the initial cart state before running the test. If the cart is stored on the server, use distinct test data or accounts."
+      }
+    }
   },
   "OnboardingChoice": {
     "title": "Choose your path",

@@ -14,18 +14,19 @@ function useCopy() {
     return (ru: string, uk: string, en: string) => locale === "ru" ? ru : locale === "uk" ? uk : en
 }
 
-export function Briefing({ mission, index, step, advance, begin }: {
-    mission: Mission, index: number, step: number, advance: (step: number) => void, begin: (text: string) => void
+export function Briefing({ mission, index, step, advance, begin, round }: {
+    mission: Mission, index: number, step: number, advance: (step: number) => void, round: number, begin: (text: string, points: number) => void
 }) {
     const t = useCopy()
     const lesson = promptLesson(useLocale(), mission, index)
+    const demo = mission.lesson
     const lead = ["Alex", "Maya", "Leo"][index % 3]
     const role = ["QA Lead", "Frontend", "Product"][index % 3]
     return <div className="space-y-4">
         {step === 0 && <>
         <div className="rounded-xl border border-violet-500/25 bg-violet-500/5 p-4 text-sm leading-6">
             <strong>{t("Цель", "Мета", "Goal")} · </strong>{lesson.goal}
-            <p className="mt-2">{t("Сначала опиши ситуацию, затем задай действие, укажи источник доказательств и формат ответа. Такой ответ проще проверить.", "Спочатку опиши ситуацію, далі задай дію, джерело доказів та формат відповіді. Так відповідь легше перевірити.", "Describe the situation, action, evidence source and output format. This makes the response easier to verify.")}</p>
+            <p className="mt-2">{demo.theory}</p>
         </div>
         <div className="flex items-start gap-3">
             <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-teal-300 to-cyan-500 text-sm font-black text-slate-950">{lead[0]}</div>
@@ -49,26 +50,43 @@ export function Briefing({ mission, index, step, advance, begin }: {
                 </div>
             </div> :
             <pre className="flex items-start gap-3 whitespace-pre-wrap rounded-xl bg-slate-950 p-4 font-mono text-sm leading-6 text-cyan-200 [overflow-wrap:anywhere]"><Terminal size={18} className="mt-0.5 shrink-0" />{mission.evidence}</pre>}
-        <p className="text-xs leading-5 text-muted-foreground">{t("Черновик без оценки. 50 XP за эксперимент и 50 XP за аудит без ошибок (три вердикта и уточняющий запрос). Учитывается лучший результат.", "Чернетка без оцінки. 50 XP за експеримент і 50 XP за аудит без помилок (три вердикти й уточнювальний запит). Враховується найкращий результат.", "Drafts are ungraded. Earn 50 XP for the experiment and 50 XP for a perfect audit (three verdicts and a follow-up). Your best score counts.")}</p>
+        <p className="text-xs leading-5 text-muted-foreground">{t("За четыре блока промпта можно получить 40 XP, за практику и аудит по 30 XP. Сохраняется лучший результат.", "За чотири блоки промпту можна отримати 40 XP, за практику й аудит по 30 XP. Зберігається найкращий результат.", "Earn 40 XP for the four prompt blocks and 30 XP each for practice and audit. Your best score counts.")}</p>
         <button onClick={() => advance(1)} className="rounded-xl bg-violet-600 px-4 py-3 text-sm font-bold text-white">{t("Разобрать пример", "Розібрати приклад", "Explore example")} →</button>
         </>}
         {step === 1 && <>
-            <h3 className="flex items-center gap-2 text-sm font-bold"><Bot size={18}/>{t("Сравни два запроса и ответы симулятора", "Порівняй два запити й відповіді симулятора", "Compare two prompts and their simulated replies")}</h3>
-            <div className="space-y-2 rounded-xl border border-amber-500/30 bg-amber-500/5 p-4 text-sm leading-6">
-                <strong>{t("Что можно упустить", "Що можна пропустити", "Blind spot")}</strong>
-                <p>{mission.trap}</p><p className="text-muted-foreground">QA Copilot · {mission.sim.shallow}</p>
+            <h3 className="flex items-center gap-2 text-sm font-bold"><Bot size={18}/>{t("Учебный пример · другой запуск", "Навчальний приклад · інший запуск", "Worked example · a different run")}</h3>
+            <pre className="whitespace-pre-wrap rounded-xl bg-slate-950 p-4 font-mono text-sm leading-6 text-cyan-200">{demo.input}</pre>
+            <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-4 text-sm leading-6">
+                <strong>{t("Запрос с пробелом", "Чого бракує в запиті", "Incomplete prompt")}</strong>
+                <p>{demo.weak}</p>
+                <p className="mt-1 text-muted-foreground">QA Copilot · {demo.partial}</p>
             </div>
             <div className="space-y-2 rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4 text-sm leading-6">
-                <strong>{t("Запрос с проверяемым результатом", "Запит із перевірюваним результатом", "A verifiable request")}</strong>
-                <p className="whitespace-pre-wrap">{lesson.example}</p><p className="text-muted-foreground">QA Copilot · {mission.sim.focused}</p>
+                <strong>{t("Проверяемый запрос", "Запит, який можна перевірити", "Verifiable request")}</strong>
+                <p>{demo.instruction} {lesson.demoRequest}</p>
             </div>
-            <p className="text-sm">{t("Второй запрос задаёт способ проверки и просит назвать недостающие данные. Если доказательств мало, вывод нужно отложить.", "Другий запит визначає спосіб перевірки й просить назвати відсутні дані. Якщо доказів мало, висновок варто відкласти.", "The second prompt asks for a check and identifies missing evidence. Withhold judgement if the data is incomplete.")}</p>
+            <div className="text-sm leading-6">
+                <h4 className="mb-2 font-bold">{t("Пример ответа симулятора", "Приклад відповіді симулятора", "Simulated reply")}</h4>
+                {demo.patch ? <>
+                    <p>{demo.finding} <code>{demo.observation}</code></p>
+                    <pre className="my-3 whitespace-pre-wrap rounded-xl bg-slate-950 p-4 font-mono text-sm text-emerald-300">{demo.patch}</pre>
+                    <p>{demo.verify}</p>
+                </> : <table className="w-full table-fixed text-left text-xs leading-5 sm:text-sm">
+                    <thead className="bg-muted"><tr>{[t("Факт","Факт","Fact"), t("Вывод","Висновок","Inference"), t("Проверка","Перевірка","Check")].map(h =>
+                        <th key={h} scope="col" className="p-2">{h}</th>)}</tr></thead>
+                    <tbody><tr className="border-b border-border align-top">
+                        <td className="p-2 font-mono text-xs leading-5">{demo.observation}</td>
+                        <td className="p-2">{demo.finding}</td>
+                        <td className="p-2">{demo.verify}</td>
+                    </tr></tbody>
+                </table>}
+            </div>
             <button onClick={() => advance(2)} className="rounded-xl bg-violet-600 px-4 py-3 text-sm font-bold text-white">{t("Попробовать самостоятельно","Спробувати самостійно","Try it yourself")} →</button>
         </>}
         <div hidden={step !== 2}>
             <p className="mb-3 text-sm leading-6">{mission.brief}</p>
             <details className="mb-4 text-sm"><summary className="cursor-pointer">{t("Данные задачи", "Дані завдання", "Case data")}</summary><pre className="mt-2 whitespace-pre-wrap">{lesson.context}</pre></details>
-            <PromptCoach mission={mission} index={index} begin={begin} />
+            <PromptCoach round={round} mission={mission} index={index} begin={begin} />
         </div>
         {step > 0 && <button className="block text-sm text-muted-foreground" onClick={() => advance(step-1)}>← {t("Назад","Назад","Back")}</button>}
     </div>

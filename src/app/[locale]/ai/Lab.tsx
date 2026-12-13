@@ -9,6 +9,8 @@ import { ChallengePanel } from "./ChallengePanel"
 import { Briefing, Experiment } from "./Briefing"
 import { PromptLibrary } from "./PromptLibrary"
 import { generalPrompts } from "@/lib/ai-module"
+import { Glossary } from "./Glossary"
+import { attemptPoints, restoreScore } from "./coach"
 import { Audit, AuditReview, type Verdict } from "./Audit"
 
 
@@ -26,6 +28,7 @@ export default function Lab({ missions, titles, stack, storageKey, children }: P
     const [tab, setTab] = useState(0)
     const [template, setTemplate] = useState<number | null>(null)
     const [stage, setStage] = useState(0)
+    const [promptPoints, setPromptPoints] = useState(0)
     const [draft, setDraft] = useState("")
     const [audits, setAudits] = useState<number[]>([])
     const [request, setRequest] = useState(-1)
@@ -41,8 +44,8 @@ export default function Lab({ missions, titles, stack, storageKey, children }: P
     const m = missions[index]
     const final = m.challenge?.kind === "final"
     const complete = answers.length === 2
-    const completed = missions.filter((_, i) => best[i] === 2).length
-    const xp = missions.reduce((sum, _, i) => sum + (best[i] ?? 0) * 50, 0)
+    const completed = missions.filter((_, i) => best[i] === 100).length
+    const xp = missions.reduce((sum, _, i) => sum + (best[i] ?? 0), 0)
     const ranks = ["AI Beginner", "Prompt Engineer", "AI QA Analyst", "AI Automation Engineer", "AI QA Master"]
     const thresholds = [0,300,700,1200,2000]
     const rank = thresholds.filter(value => xp >= value).length - 1
@@ -56,18 +59,19 @@ export default function Lab({ missions, titles, stack, storageKey, children }: P
         ["duel", t("Сравнение решений", "Порівняння рішень", "Comparing solutions")],
         ["final", t("Решение о релизе", "Рішення про реліз", "Release decision")],
     ] as const
-    const nextPractice = missions.findIndex((_, i) => i !== index && best[i] !== 2)
+    const nextPractice = missions.findIndex((_, i) => i !== index && best[i] !== 100)
     useEffect(() => {
         try {
             const data = JSON.parse(localStorage.getItem(storageKey) || "{}")
             const scores: Record<number, number> = {}
             titles.forEach((_, i) => {
-                if ([0, 1, 2].includes(data?.[i])) scores[i] = data[i]
+                const score = restoreScore(data?.[i])
+                if (score !== undefined) scores[i] = score
             })
             setBest(scores)
             const stored = JSON.parse(localStorage.getItem(storageKey + ":audits") || "[]")
             if (Array.isArray(stored)) setAudits(stored.filter(Number.isInteger))
-            const first = missions.findIndex((_, i) => scores[i] !== 2)
+            const first = missions.findIndex((_, i) => scores[i] !== 100)
             setIndex(first < 0 ? 0 : first)
         } catch { setSaved(false) }
     }, [storageKey, titles, missions])
@@ -82,6 +86,7 @@ export default function Lab({ missions, titles, stack, storageKey, children }: P
         revealTop()
         setStage(0)
         setDraft("")
+        setPromptPoints(0)
         setDecisions([])
         setEarned(0)
         setAnswers([])
@@ -98,10 +103,10 @@ export default function Lab({ missions, titles, stack, storageKey, children }: P
     function finish(verdicts: Verdict[], choice: number) {
         setRequest(choice)
         const passed = choice === 0 && verdicts.every(v => v.variant === v.answer)
-        const score = Number(answers[0]) + Number(passed)
+        const score = attemptPoints(promptPoints, answers[0], passed)
         setDecisions(verdicts)
         setAnswers([answers[0], passed])
-        setEarned(Math.max(0, score - (best[index] ?? 0)) * 50)
+        setEarned(Math.max(0, score - (best[index] ?? 0)))
         const next = { ...best, [index]: Math.max(best[index] ?? 0, score) }
         const updated = passed ? [...new Set([...audits, index])] : audits
         setBest(next)
@@ -151,13 +156,13 @@ export default function Lab({ missions, titles, stack, storageKey, children }: P
                         </div>
                         <select aria-label={t("Миссия", "Місія", "Mission")} value={index} onChange={e => start(Number(e.target.value))}
                             className="w-full rounded-lg border bg-background p-2 text-sm lg:hidden">
-                            {titles.map((title, i) => <option key={title} value={i} disabled={i >= missions.length}>{i+1}. {title} {i >= missions.length ? "🔒" : best[i] === 2 ? "✓" : ""}</option>)}
+                            {titles.map((title, i) => <option key={title} value={i} disabled={i >= missions.length}>{i+1}. {title} {i >= missions.length ? "🔒" : best[i] === 100 ? "✓" : ""}</option>)}
                         </select>
                         <nav className="hidden max-h-[45vh] overflow-y-auto lg:block">
                             {titles.map((title, i) => <button key={title} disabled={i >= missions.length} onClick={() => start(i)}
                                 aria-current={index === i ? "step" : undefined}
                                 className={`flex w-full items-center gap-2 rounded-lg p-2.5 text-left text-sm disabled:opacity-50 ${i === index ? "bg-violet-500/10 font-semibold text-violet-700 dark:text-violet-300" : "enabled:hover:bg-muted"}`}>
-                                <span className="w-5 shrink-0 font-mono text-xs">{i >= missions.length ? <Lock size={13} /> : best[i] === 2 ? <Check className="text-emerald-500" size={15} /> : String(i+1).padStart(2,"0")}</span>
+                                <span className="w-5 shrink-0 font-mono text-xs">{i >= missions.length ? <Lock size={13} /> : best[i] === 100 ? <Check className="text-emerald-500" size={15} /> : String(i+1).padStart(2,"0")}</span>
                                 {title}
                             </button>)}
                         </nav>
@@ -178,8 +183,9 @@ export default function Lab({ missions, titles, stack, storageKey, children }: P
                                     {i+1}. {label}
                                 </li>)}
                         </ol>
-                        {stage <= 2 && <Briefing key={index+"-"+round} mission={m} index={index} step={stage} advance={advance}
-                            begin={text => { setDraft(text); advance(3) }} />}
+                        <Glossary key={index} terms={m.lesson.terms} />
+                        {stage <= 2 && <Briefing round={round} key={index+"-"+round} mission={m} index={index} step={stage} advance={advance}
+                            begin={(text, points) => { setPromptPoints(points); setDraft(text); advance(3) }} />}
                         {stage === 3 && m.challenge && <>
                             <p className="text-sm leading-6">{m.brief}</p>
                             {index < 3 ? <Experiment index={index} mission={m} /> : <pre className="my-3 whitespace-pre-wrap rounded-xl bg-slate-950 p-4 text-sm text-cyan-200">{m.evidence}</pre>}
@@ -194,14 +200,15 @@ export default function Lab({ missions, titles, stack, storageKey, children }: P
                         <div aria-live="polite">
                             {complete && <div className="mt-5 space-y-3 rounded-xl bg-muted/60 p-4">
                                 <h3 className="flex flex-wrap justify-between gap-2 font-bold">
-                                    {t("Результат попытки", "Результат спроби", "Attempt result")} · {answers.filter(Boolean).length * 50}/100 XP
+                                    {t("Результат попытки", "Результат спроби", "Attempt result")} · {attemptPoints(promptPoints, answers[0], answers[1])}/100 XP
                                     <span className="text-violet-700 dark:text-violet-300">+{earned} XP</span>
                                 </h3>
                                 <p className="text-xs text-muted-foreground">{t("К общему опыту добавляется только улучшение лучшего результата.", "До загального досвіду додається лише покращення найкращого результату.", "Only improvements over your best score add XP.")}</p>
-                                <h4 className="font-bold">{t("Практика","Практика","Practice")} · {answers[0] ? 50 : 0} XP</h4>
+                                <h4 className="font-bold">{t("Промпт","Промпт","Prompt")} · {promptPoints}/40 XP</h4>
+                                <h4 className="font-bold">{t("Практика","Практика","Practice")} · {answers[0] ? 30 : 0} XP</h4>
                                 <pre className="whitespace-pre-wrap rounded-lg bg-background p-3 text-xs">{m.reveal}</pre>
                                 <p className="text-sm">{m.fix}. {m.why}</p>
-                                <h4 className="font-bold">{t("Аудит","Аудит","Audit")} · {decisions.filter(v => v.answer === v.variant).length + Number(request === 0)}/4 · {answers[1] ? 50 : 0} XP</h4>
+                                <h4 className="font-bold">{t("Аудит","Аудит","Audit")} · {decisions.filter(v => v.answer === v.variant).length + Number(request === 0)}/4 · {answers[1] ? 30 : 0} XP</h4>
                                 <AuditReview request={request} data={m.audit} answers={decisions} />
                                 <div className="rounded-xl bg-background p-4 text-sm">
                                     <strong>{t("Твой промпт", "Твій промпт", "Your prompt")}</strong>
@@ -218,7 +225,7 @@ export default function Lab({ missions, titles, stack, storageKey, children }: P
                                             m.audit.claim, m.audit.sample, m.audit.followUp[request],
                                             ...decisions.map(v => [m.audit.lines[v.variant], m.audit.labels[v.answer], "→", m.audit.labels[v.variant]].join(" · ")),
                                             t("Разбор", "Розбір", "Debrief") + " · " + m.challenge!.reason,
-                                            m.fix, m.why, answers.filter(Boolean).length * 50 + " / 100 XP",
+                                            m.fix, m.why, attemptPoints(promptPoints, answers[0], answers[1]) + " / 100 XP",
                                         ].join("\n"))}>
                                         ↓ {t("Скачать отчёт о релизе", "Завантажити звіт про реліз", "Download release report")}
                                     </a>
@@ -236,13 +243,13 @@ export default function Lab({ missions, titles, stack, storageKey, children }: P
                                         {skills.map(([kind, label]) => {
                                             const group = missions.map((item, i) => item.challenge?.kind === kind ? i : -1).filter(i => i >= 0)
                                             if (!group.length) return null
-                                            const mastered = group.filter(i => best[i] === 2).length
+                                            const mastered = group.filter(i => best[i] === 100).length
                                             return <div key={kind}>
                                                 <div className="mb-1 flex justify-between gap-2 text-xs font-medium">
                                                     <span>{label}</span><span>{mastered}/{group.length}</span>
                                                 </div>
                                                 <div className="flex gap-1" aria-hidden="true">
-                                                    {group.map(i => <span key={i} className={`h-1.5 flex-1 rounded-full ${best[i] === 2 ? "bg-emerald-500" : best[i] === 1 ? "bg-amber-500" : "bg-muted"}`} />)}
+                                                    {group.map(i => <span key={i} className={`h-1.5 flex-1 rounded-full ${best[i] === 100 ? "bg-emerald-500" : best[i] > 0 ? "bg-amber-500" : "bg-muted"}`} />)}
                                                 </div>
                                             </div>
                                         })}

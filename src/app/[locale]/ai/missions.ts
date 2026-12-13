@@ -1,3 +1,4 @@
+import { lessonCase } from "./lessonCases"
 import type { CourseLanguage } from "@/db/schema"
 import { challengeFor } from "./challenges"
 import { simulationFor } from "./simulation"
@@ -209,6 +210,7 @@ export function missionsFor(locale: string, language: CourseLanguage) {
             t("Обе обязательные проверки пропущены. Процент успешных запусков не отражает покрытие критического пути.", "Обидві обов’язкові перевірки пропущено. Відсоток успішних запусків не відображає покриття критичного шляху.", "Both mandatory tests were skipped. A pass rate does not measure critical flow coverage.")),
     ].map((mission, index) => ({
         ...mission,
+        lesson: lessonCase(index,locale,language),
         challenge: challengeFor(index + 1, locale, language),
         sim: simulationFor(index + 1, locale),
         audit: auditFor(index, locale),

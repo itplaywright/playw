@@ -29,12 +29,51 @@ export function promptLesson(locale: string, mission: ReturnType<typeof missions
         ? t("Укажи строку, предложи минимальную правку и тест, который покажет разницу.", "Вкажи рядок, запропонуй мінімальну правку й тест, що покаже різницю.", "Identify the line, suggest a minimal fix and give a test that demonstrates the difference.")
         : t("Верни таблицу «наблюдение → вывод → как проверить». Отметь, каких данных не хватает.", "Поверни таблицю «спостереження → висновок → як перевірити». Познач, яких даних бракує.", "Return an observation → conclusion → verification table. Identify any missing evidence.")
     const context = t("Задача", "Завдання", "Case") + " — " + mission.title + ".\n" + source
-    const checks = [
-        t("Понятно, что случилось и в каком сценарии?", "Зрозуміло, що сталося й у якому сценарії?", "Is the scenario clear?"),
-        t("Что именно должен сделать помощник?", "Що саме має зробити помічник?", "What should the assistant do?"),
-        t("Какие данные подтвердят или опровергнут вывод?", "Які дані підтвердять або спростують висновок?", "What evidence could confirm or refute the claim?"),
-        t("Как должен выглядеть ответ?", "Який вигляд має мати відповідь?", "What should the output look like?"),
+    const code = Boolean(mission.lesson.patch)
+    const demoRequest = code
+        ? format
+        : t("Разбери данные в таблице «факт → вывод → следующая проверка».", "Розбери дані в таблиці «факт → висновок → наступна перевірка».", "Analyze this case in a fact → inference → next check table.")
+    const blocks = [
+        {
+            name: t("Контекст", "Контекст", "Context"),
+            options: [source, mission.lesson.input],
+            reason: t("Сверь входные данные с текущей задачей. В учебном примере другой запуск.", "Звір вхідні дані з поточним завданням. У навчальному прикладі інший запуск.", "Check the current task data. The worked example uses a different run."),
+        },
+        {
+            name: t("Действие", "Дія", "Action"),
+            options: [mission.ask, mission.trap],
+            reason: mission.sim.focused,
+        },
+        {
+            name: t("Доказательства", "Докази", "Evidence"),
+            options: mission.lesson.basis,
+            reason: mission.lesson.theory,
+        },
+        {
+            name: t("Формат ответа", "Формат відповіді", "Response format"),
+            options: [format, code
+                ? t("Опиши назначение каждой строки и предложи более понятные имена.", "Опиши призначення кожного рядка й запропонуй зрозуміліші назви.", "Describe each line and suggest clearer names.")
+                : t("Дай краткое резюме и укажи вероятность успеха в процентах.", "Дай стислий підсумок і вкажи ймовірність успіху у відсотках.", "Summarize the case and estimate a percentage chance of success.")],
+            reason: code
+                ? t("Попроси изменение, которое можно проверить повторным запуском.", "Запроси зміну, яку можна перевірити повторним запуском.", "Request a change that a second run can verify.")
+                : t("Свяжи вывод с фактом и способом его проверить. Процент уверенности не даёт такой связи.", "Пов’яжи висновок із фактом і способом його перевірки. Відсоток упевненості цього не дає.", "Connect each inference to a fact and a verification step. Confidence alone cannot do that."),
+        },
     ]
-    const example = [context, mission.ask + ".", format].join("\n\n")
-    return { goal: goals[index], context, example, checks, format }
+    return { goal: goals[index], context, demoRequest, blocks }
+}
+
+export function validCriterion(text: string) {
+    const words = text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []
+    return new Set(words).size >= 3 && words.some(word => /\p{L}{2}/u.test(word))
+}
+
+export function attemptPoints(prompt: number, practice: boolean, audit: boolean) {
+    return prompt + (practice ? 30 : 0) + (audit ? 30 : 0)
+}
+
+export function restoreScore(value: unknown) {
+    if (typeof value !== "number" || !Number.isInteger(value) || value < 0 || value > 100) return undefined
+    // v1 stored the number of completed halves. New scores are multiples of ten.
+    if (value <= 2) return value * 50
+    return value % 10 === 0 ? value : undefined
 }

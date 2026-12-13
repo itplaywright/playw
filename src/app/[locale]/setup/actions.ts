@@ -2,7 +2,7 @@
 
 import { db } from "@/db"
 import { users } from "@/db/schema"
-import { eq } from "drizzle-orm"
+import { and, eq, isNull, or } from "drizzle-orm"
 import { auth } from "@/lib/auth"
 import { revalidatePath } from "next/cache"
 
@@ -13,14 +13,33 @@ export async function completeOnboarding(programmingLanguage: string) {
         throw new Error("Unauthorized")
     }
 
-    await db.update(users)
+    if (!["typescript", "python", "csharp"].includes(programmingLanguage)) {
+        throw new Error("Invalid programming language")
+    }
+
+    const [result] = await db.update(users)
         .set({ 
             onboardingCompleted: true,
             programmingLanguage: programmingLanguage
         })
-        .where(eq(users.id, session.user.id))
+        .where(and(
+            eq(users.id, session.user.id),
+            or(
+                eq(users.programmingLanguage, programmingLanguage),
+                and(isNull(users.programmingLanguage), isNull(users.learningStartedAt))
+            )
+        ))
+
+    if (result.affectedRows === 0) {
+        const user = await db.query.users.findFirst({
+            where: eq(users.id, session.user.id),
+            columns: { programmingLanguage: true },
+        })
+        if (user?.programmingLanguage !== programmingLanguage) return "locked"
+    }
 
     revalidatePath("/")
     revalidatePath("/dashboard")
     revalidatePath("/setup")
+    return "saved"
 }

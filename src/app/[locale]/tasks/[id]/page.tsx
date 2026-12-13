@@ -7,6 +7,7 @@ import { notFound, redirect } from "next/navigation"
 import TaskView from "@/components/task/TaskView"
 import AdBlock from "@/components/ads/AdBlock"
 import { checkHasAccess } from "@/lib/access"
+import { FirstTaskOpened } from "@/components/layout/LearningLanguageProvider"
 import { getUserPermissions } from "@/lib/permissions"
 import { getLocale } from "next-intl/server"
 
@@ -147,6 +148,7 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
     return (
         <div>
             <AdBlock placement="task" position="before" />
+            {!permissions.isAdmin && task.trackId && <FirstTaskOpened taskId={taskId} />}
             <TaskView 
                 task={task} 
                 isProduction={isProduction} 

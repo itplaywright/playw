@@ -10,6 +10,10 @@ import { auth } from "@/lib/auth";
 import GlobalMentorNotification from "@/components/notifications/GlobalMentorNotification";
 import { UserHeartbeat } from "@/components/UserHeartbeat";
 import SupportChatWidget from "@/components/chat/SupportChatWidget";
+import { db } from "@/db";
+import { users } from "@/db/schema";
+import { eq } from "drizzle-orm";
+import { LearningLanguageProvider } from "@/components/layout/LearningLanguageProvider";
 import { InterfaceLocaleSync } from "@/components/layout/InterfaceLocaleSync";
 import ImpersonationBanner from "@/components/layout/ImpersonationBanner";
 import { ThemeProvider } from "@/components/theme-provider";
@@ -42,6 +46,12 @@ export default async function RootLayout(props: {
   const params = await props.params;
   const session = await auth();
   const messages = await getMessages();
+  const userId = session?.user?.id;
+  const learner = userId ? await db.query.users.findFirst({
+    where: eq(users.id, userId),
+    columns: { role: true, learningStartedAt: true, interfaceLocale: true },
+  }) : null;
+  const languageLocked = learner?.role !== "admin" && Boolean(learner?.learningStartedAt);
 
   return (
     <html lang={params.locale} suppressHydrationWarning>
@@ -55,19 +65,24 @@ export default async function RootLayout(props: {
             enableSystem
             disableTransitionOnChange
           >
-            {session?.user?.id && !(session.user as any).isImpersonating && <InterfaceLocaleSync />}
-            <DynamicHeader user={session?.user} />
-            <main className="flex-1 flex flex-col">
+            <LearningLanguageProvider key={userId ?? "guest"} initiallyLocked={languageLocked}>
+              {session?.user?.id && !(session.user as any).isImpersonating && (
+                <InterfaceLocaleSync lockedLocale={languageLocked && learner?.interfaceLocale &&
+                  ["uk", "en", "ru"].includes(learner.interfaceLocale) ? learner.interfaceLocale : undefined} />
+              )}
+              <DynamicHeader user={session?.user} />
+              <main className="flex-1 flex flex-col">
               {props.children}
-            </main>
-            <Footer />
-            <Toaster />
-            {session?.user && <GlobalMentorNotification />}
-            {session?.user && <UserHeartbeat />}
-            <SupportChatWidget user={session?.user} />
-            {(session?.user as any)?.isImpersonating && (
+              </main>
+              <Footer />
+              <Toaster />
+              {session?.user && <GlobalMentorNotification />}
+              {session?.user && <UserHeartbeat />}
+              <SupportChatWidget user={session?.user} />
+              {(session?.user as any)?.isImpersonating && (
               <ImpersonationBanner studentLabel={session?.user?.name || session?.user?.email || "Student"} />
-            )}
+              )}
+            </LearningLanguageProvider>
           </ThemeProvider>
         </NextIntlClientProvider>
       </body>

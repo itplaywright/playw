@@ -144,6 +144,7 @@
     "rights": "All rights reserved."
   },
   "Header": {
+    "languageLockedAfterStart": "The interface language is locked after you start learning.",
     "program": "Curriculum",
     "howItWorks": "How it works",
     "faq": "FAQ",

@@ -41,6 +41,7 @@ export const users = mysqlTable("user", {
     onboardingCompleted: boolean("onboarding_completed").default(false),
     learningPath: mysqlEnum("learning_path", learningPathEnumValues),
     programmingLanguage: varchar("programming_language", { length: 50 }),
+    learningStartedAt: timestamp("learning_started_at"),
     interfaceLocale: varchar("interface_locale", { length: 10 }),
     createdAt: timestamp("created_at").defaultNow(),
     lastSeenAt: timestamp("last_seen_at"),

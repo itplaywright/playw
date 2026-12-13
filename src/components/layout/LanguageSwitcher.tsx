@@ -1,12 +1,15 @@
 "use client";
 
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { usePathname, useRouter } from "@/i18n/routing";
 import { useState, useEffect } from "react";
-import { Globe, ChevronDown } from "lucide-react";
+import { Globe, ChevronDown, Lock } from "lucide-react";
+import { useLearningLanguage } from "./LearningLanguageProvider";
 
 export function LanguageSwitcher({ activeLocales = ['uk', 'en', 'ru'] }: { activeLocales?: string[] }) {
   const locale = useLocale();
+  const t = useTranslations("Header");
+  const { locked } = useLearningLanguage();
   const router = useRouter();
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
@@ -31,6 +34,16 @@ export function LanguageSwitcher({ activeLocales = ['uk', 'en', 'ru'] }: { activ
   }
 
   const currentLang = languages.find((l) => l.code === locale) || languages[0];
+
+  if (locked) {
+    return (
+      <span className="flex items-center gap-2 p-2 text-muted-foreground" title={t("languageLockedAfterStart")}>
+        <Lock className="w-4 h-4" aria-hidden="true" />
+        <span className="text-sm font-bold">{currentLang.label}</span>
+        <span className="sr-only">{t("languageLockedAfterStart")}</span>
+      </span>
+    );
+  }
 
   const switchLanguage = (newLocale: string) => {
     setIsOpen(false);

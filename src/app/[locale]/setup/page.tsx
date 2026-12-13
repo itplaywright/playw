@@ -476,7 +476,10 @@ function FinishButton({ programmingLanguage, t }: { programmingLanguage: string,
     const handleFinish = async () => {
         setIsPending(true)
         try {
-            await completeOnboarding(programmingLanguage)
+            if (await completeOnboarding(programmingLanguage) === "locked") {
+                toast.error(t("error"))
+                return
+            }
             toast.success(t('success'))
             router.push("/dashboard")
         } catch (error) {

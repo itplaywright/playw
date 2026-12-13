@@ -144,6 +144,7 @@
     "rights": "Усі права захищені."
   },
   "Header": {
+    "languageLockedAfterStart": "Мову інтерфейсу зафіксовано після початку навчання.",
     "program": "Програма",
     "howItWorks": "Як це працює",
     "faq": "FAQ",

@@ -1,7 +1,7 @@
 "use server"
 
 import { hasLocale } from "next-intl"
-import { eq } from "drizzle-orm"
+import { and, eq, isNull, or } from "drizzle-orm"
 import { auth } from "@/lib/auth"
 import { db } from "@/db"
 import { users } from "@/db/schema"
@@ -12,5 +12,8 @@ export async function saveInterfaceLocale(locale: string) {
     const session = await auth()
     const user = session?.user
     if (!user?.id || ("isImpersonating" in user && user.isImpersonating)) return
-    await db.update(users).set({ interfaceLocale: locale }).where(eq(users.id, user.id))
+    await db.update(users).set({ interfaceLocale: locale }).where(and(
+        eq(users.id, user.id),
+        or(eq(users.role, "admin"), isNull(users.learningStartedAt), isNull(users.interfaceLocale)),
+    ))
 }

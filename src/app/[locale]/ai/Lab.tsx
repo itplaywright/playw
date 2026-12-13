@@ -2,15 +2,15 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { useLocale } from "next-intl"
-import { ArrowLeft, Check, Lock, RotateCcw, Sparkles, Trophy, X } from "lucide-react"
+import { ArrowLeft, Check, Lock, RotateCcw, Sparkles, Trophy } from "lucide-react"
 import { Link } from "@/i18n/routing"
 import type { missionsFor } from "./missions"
 import { ChallengePanel } from "./ChallengePanel"
 import { Briefing, Experiment } from "./Briefing"
 import { PromptLibrary } from "./PromptLibrary"
 import { generalPrompts } from "@/lib/ai-module"
-import { Audit } from "./Audit"
-import { reviewPrompt } from "./coach"
+import { Audit, AuditReview, type Verdict } from "./Audit"
+
 
 type Props = {
     missions: ReturnType<typeof missionsFor>
@@ -25,10 +25,11 @@ export default function Lab({ missions, titles, stack, storageKey, children }: P
     const t = (ru: string, uk: string, en: string) => locale === "ru" ? ru : locale === "uk" ? uk : en
     const [tab, setTab] = useState(0)
     const [template, setTemplate] = useState<number | null>(null)
-    const [focused, setFocused] = useState<boolean | null>(null)
+    const [stage, setStage] = useState(0)
     const [draft, setDraft] = useState("")
     const [audits, setAudits] = useState<number[]>([])
-    const [reviewed, setReviewed] = useState(false)
+    const [request, setRequest] = useState(-1)
+    const [decisions, setDecisions] = useState<Verdict[]>([])
     const [earned, setEarned] = useState(0)
     const [index, setIndex] = useState(0)
     const [answers, setAnswers] = useState<boolean[]>([])
@@ -38,7 +39,6 @@ export default function Lab({ missions, titles, stack, storageKey, children }: P
     const [saved, setSaved] = useState(true)
     const panel = useRef<HTMLElement>(null)
     const m = missions[index]
-    const feedback = draft ? reviewPrompt(draft, index, locale, m.ask) : null
     const final = m.challenge?.kind === "final"
     const complete = answers.length === 2
     const completed = missions.filter((_, i) => best[i] === 2).length
@@ -47,7 +47,6 @@ export default function Lab({ missions, titles, stack, storageKey, children }: P
     const thresholds = [0,300,700,1200,2000]
     const rank = thresholds.filter(value => xp >= value).length - 1
     const nextRank = thresholds[rank+1]
-    const stage = focused === null ? 0 : !reviewed ? 1 : !complete ? 2 : 3
     const attempted = missions.filter((_,i) => best[i] !== undefined).length
     const demo = missions.length < titles.length
     const skills = [
@@ -81,9 +80,9 @@ export default function Lab({ missions, titles, stack, storageKey, children }: P
 
     function start(i: number) {
         revealTop()
-        setFocused(null)
+        setStage(0)
         setDraft("")
-        setReviewed(false)
+        setDecisions([])
         setEarned(0)
         setAnswers([])
         setEvidence([])
@@ -91,42 +90,27 @@ export default function Lab({ missions, titles, stack, storageKey, children }: P
         setRound(n => n + 1)
     }
 
-    function choose(correct: boolean) {
-        const result = [...answers, correct]
-        setAnswers(result)
-        if (result.length !== 2) return
-        const score = result.filter(Boolean).length
-        setEarned(Math.max(0, score - (best[index] ?? 0)) * 50)
+    function advance(step: number) {
         revealTop()
-        const next = { ...best, [index]: Math.max(best[index] ?? 0, score) }
-        setBest(next)
-        try { localStorage.setItem(storageKey, JSON.stringify(next)) } catch { setSaved(false) }
+        setStage(step)
     }
 
-    function options(step: number, good: string, bad: string) {
-        const order = [true, false]
-        if ((index * 7 + step * 3 + round) % 11 < 5) order.reverse()
-        return (
-            <div className="mt-3 grid grid-cols-1 gap-2">
-                {order.map((correct, i) => {
-                    const picked = answers[step] === correct
-                    const reveal = complete && correct
-                    return (
-                        <button key={i} disabled={step !== answers.length} onClick={() => choose(correct)}
-                            aria-pressed={picked}
-                            className={`flex items-start gap-3 rounded-xl border p-3 text-left text-sm leading-6 transition-colors [overflow-wrap:anywhere] ${reveal
-                                ? "border-emerald-500/60 bg-emerald-500/10"
-                                : picked ? complete ? "border-red-500/50 bg-red-500/10" : "border-violet-500 bg-violet-500/10"
-                                : "border-border enabled:hover:border-violet-500 enabled:hover:bg-violet-500/5"}`}>
-                            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-muted font-mono text-xs">
-                                {reveal ? <Check size={16} /> : picked && complete ? <X size={16} /> : i ? "B" : "A"}
-                            </span>
-                            {correct ? good : bad}
-                        </button>
-                    )
-                })}
-            </div>
-        )
+    function finish(verdicts: Verdict[], choice: number) {
+        setRequest(choice)
+        const passed = choice === 0 && verdicts.every(v => v.variant === v.answer)
+        const score = Number(answers[0]) + Number(passed)
+        setDecisions(verdicts)
+        setAnswers([answers[0], passed])
+        setEarned(Math.max(0, score - (best[index] ?? 0)) * 50)
+        const next = { ...best, [index]: Math.max(best[index] ?? 0, score) }
+        const updated = passed ? [...new Set([...audits, index])] : audits
+        setBest(next)
+        setAudits(updated)
+        try {
+            localStorage.setItem(storageKey, JSON.stringify(next))
+            localStorage.setItem(storageKey + ":audits", JSON.stringify(updated))
+        } catch { setSaved(false) }
+        advance(5)
     }
 
     const retry = t("Ещё раз", "Ще раз", "Try again")
@@ -187,65 +171,52 @@ export default function Lab({ missions, titles, stack, storageKey, children }: P
                             <span>100 XP</span>
                         </div>
                         <h2 className="mt-2 text-2xl font-bold">{m.title}</h2>
-                        <ol className="my-5 grid grid-cols-4 gap-1.5">
-                            {[t("Запрос","Запит","Prompt"),t("Проверка","Перевірка","Verify"),t("Решение","Рішення","Decide"),t("Итог","Підсумок","Result")].map((label,i) =>
-                                <li key={label} aria-current={stage === i ? "step" : undefined} className={`border-t-[3px] pt-2 text-[10px] font-semibold sm:text-xs ${stage === i ? "border-violet-500 text-violet-700 dark:text-violet-300" : stage > i ? "border-emerald-500 text-muted-foreground" : "border-muted text-muted-foreground"}`}>{label}</li>)}
+                        <ol className="my-5 grid grid-cols-3 gap-2 sm:grid-cols-6">
+                            {[t("Цель","Мета","Goal"), t("Пример","Приклад","Example"), t("Промпт","Промпт","Prompt"), t("Практика","Практика","Practice"), t("Аудит","Аудит","Audit"), t("Разбор","Розбір","Debrief")].map((label,i) =>
+                                <li key={label} aria-current={stage === i ? "step" : undefined}
+                                    className={"border-t-[3px] pt-1.5 text-xs font-semibold " + (stage === i ? "border-violet-500 text-violet-700 dark:text-violet-300" : stage > i ? "border-emerald-500 text-muted-foreground" : "border-muted text-muted-foreground")}>
+                                    {i+1}. {label}
+                                </li>)}
                         </ol>
-                        {stage === 0 && <Briefing key={index+"-"+round} mission={m} index={index} round={round} begin={(value, text) => { setDraft(text ?? ""); setFocused(value); revealTop() }} />}
-                        {stage === 1 && <>
-                        <p className="rounded-xl bg-muted/60 p-3 text-sm leading-6"><strong>QA Copilot · </strong>{draft && !focused ? m.ask : focused ? m.sim.focused : m.sim.shallow}</p>
-                        {m.challenge ? (
+                        {stage <= 2 && <Briefing key={index+"-"+round} mission={m} index={index} step={stage} advance={advance}
+                            begin={text => { setDraft(text); advance(3) }} />}
+                        {stage === 3 && m.challenge && <>
+                            <p className="text-sm leading-6">{m.brief}</p>
+                            {index < 3 ? <Experiment index={index} mission={m} /> : <pre className="my-3 whitespace-pre-wrap rounded-xl bg-slate-950 p-4 text-sm text-cyan-200">{m.evidence}</pre>}
                             <ChallengePanel key={index + "-" + round} stack={stack} challenge={m.challenge} round={round}
-                                locked={answers.length > 0} onConfirm={(correct, picks) => { setEvidence(picks); choose(correct) }} />
-                        ) : options(0, m.ask, m.trap)}
-                        {answers.length > 0 && <button onClick={() => {setReviewed(true); revealTop()}} className="mt-4 rounded-xl bg-violet-600 px-5 py-3 text-sm font-bold text-white hover:bg-violet-700">{t("Принять решение", "Ухвалити рішення", "Make a decision")} →</button>}
+                                locked={answers.length > 0} onConfirm={(correct, picks) => { setEvidence(picks); setAnswers([correct]) }} />
+                            {answers.length > 0 && <button onClick={() => advance(4)}
+                                className="mt-4 rounded-xl bg-violet-600 px-5 py-3 text-sm font-bold text-white hover:bg-violet-700">
+                                {t("К самостоятельному заданию", "До самостійного завдання", "Independent task")} →
+                            </button>}
                         </>}
+                        {stage === 4 && <Audit data={m.audit} onSubmit={finish} />}
                         <div aria-live="polite">
-                            {stage === 2 && <>
-                                {final ? <p className="my-4 rounded-xl bg-muted p-4 text-sm">Release manager · 17:58<br />{t("«У нас готов откат. Можно выпускать сборку 419?»", "«Маємо готовий відкат. Можна випускати збірку 419?»", "“Rollback is ready. Can we ship build 419?”")}</p>
-                                    : <Experiment index={index} mission={m} />}
-                                <h3 className="mt-5 font-bold">{t("Твоё решение", "Твоє рішення", "Your decision")}</h3>
-                                {options(1, m.fix, m.wrong)}
-                            </>}
                             {complete && <div className="mt-5 space-y-3 rounded-xl bg-muted/60 p-4">
-                                <div className={`rounded-xl border p-4 motion-safe:animate-in motion-safe:fade-in ${answers[1] ? "border-emerald-500/30 bg-emerald-500/10" : "border-amber-500/30 bg-amber-500/10"}`}>
-                                    <div className="flex flex-wrap justify-between gap-2 font-bold">
-                                        {answers[1] ? t("Решение принято", "Рішення прийнято", "Decision accepted") : t("Риск остался", "Ризик залишився", "Risk remains")}
-                                        <span className="text-violet-700 dark:text-violet-300">+{earned} XP</span>
-                                    </div>
-                                    <p className="mt-2 font-mono text-xs">{answers[1] ? m.sim.success : m.sim.failure}</p>
-                                </div>
-                                <p className="text-sm">{t("Твой выбор", "Твій вибір", "Your choice")} · {answers[1] ? m.fix : m.wrong}</p>
-                                {!answers[1] && <p className="text-sm font-semibold">{t("Лучше", "Краще", "Better option")} · {m.fix}</p>}
-                                <h3 className="font-bold">{completed === missions.length && answers.every(Boolean) ? t("Все доступные миссии пройдены", "Усі доступні місії пройдено", "All available missions mastered") : t("Разбор", "Розбір", "Debrief")} · {answers.filter(Boolean).length}/2</h3>
-                                <p className="text-sm leading-6">{m.why}</p>
-                                {feedback && <div className="rounded-xl bg-background p-4 text-sm">
-                                    <strong>{t("Твой промпт", "Твій промпт", "Your prompt")} · {feedback.count}/4</strong>
+                                <h3 className="flex flex-wrap justify-between gap-2 font-bold">
+                                    {t("Результат попытки", "Результат спроби", "Attempt result")} · {answers.filter(Boolean).length * 50}/100 XP
+                                    <span className="text-violet-700 dark:text-violet-300">+{earned} XP</span>
+                                </h3>
+                                <p className="text-xs text-muted-foreground">{t("К общему опыту добавляется только улучшение лучшего результата.", "До загального досвіду додається лише покращення найкращого результату.", "Only improvements over your best score add XP.")}</p>
+                                <h4 className="font-bold">{t("Практика","Практика","Practice")} · {answers[0] ? 50 : 0} XP</h4>
+                                <pre className="whitespace-pre-wrap rounded-lg bg-background p-3 text-xs">{m.reveal}</pre>
+                                <p className="text-sm">{m.fix}. {m.why}</p>
+                                <h4 className="font-bold">{t("Аудит","Аудит","Audit")} · {decisions.filter(v => v.answer === v.variant).length + Number(request === 0)}/4 · {answers[1] ? 50 : 0} XP</h4>
+                                <AuditReview request={request} data={m.audit} answers={decisions} />
+                                <div className="rounded-xl bg-background p-4 text-sm">
+                                    <strong>{t("Твой промпт", "Твій промпт", "Your prompt")}</strong>
                                     <p className="my-2 whitespace-pre-wrap text-muted-foreground">{draft}</p>
-                                    <p>{feedback.checks.find(c => !c.word)?.tip ?? t("Попробуй уточнить, что опровергнет вывод.", "Спробуй уточнити, що спростує висновок.", "Try asking what would disprove the conclusion.")}</p>
-                                </div>}
-                                <Audit key={index} data={m.audit} mastered={audits.includes(index)} onPass={() => {
-                                    const updated = [...new Set([...audits, index])]
-                                    setAudits(updated)
-                                    try { localStorage.setItem(storageKey + ":audits", JSON.stringify(updated)) } catch { setSaved(false) }
-                                }} />
-                                <details className="rounded-xl border border-border bg-background p-3 text-sm">
-                                    <summary className="cursor-pointer font-semibold">{t("Как запрос повлиял на ответ", "Як запит вплинув на відповідь", "How the prompt shaped the answer")}</summary>
-                                    <div className="mt-3 grid gap-4 sm:grid-cols-2">
-                                        {([ [m.trap, m.sim.shallow], [m.ask, m.sim.focused] ] as const).map(([request,reply],i) =>
-                                            <div key={request} className={`border-l-2 pl-3 ${i ? "border-emerald-500" : "border-amber-500"}`}>
-                                                <div className="mb-1 text-xs text-muted-foreground">{i ? t("Точнее", "Точніше", "Focused") : t("Риск ошибки", "Ризик помилки", "Risk of error")}</div>
-                                                <strong>{request}</strong>
-                                                <p className="mt-1 leading-6 text-muted-foreground">{reply}</p>
-                                            </div>)}
-                                    </div>
-                                </details>
+                                    <p>{answers[1]
+                                        ? t("Попробуй добавить условие, при котором помощник должен воздержаться от вывода.", "Спробуй додати умову, за якої помічник має утриматися від висновку.", "Try adding a condition under which the assistant should withhold judgement.")
+                                        : t("Попроси отделить факт от предположения и указать недостающее доказательство.", "Попроси відокремити факт від припущення й вказати відсутній доказ.", "Ask the assistant to separate facts from assumptions and name the missing evidence.")}</p>
+                                </div>
                                 {final && (
                                     <a download="QA-419.txt" className="block text-sm font-semibold underline underline-offset-4"
                                         href={"data:text/plain;charset=utf-8," + encodeURIComponent([
                                             "AI QA Lab · QA-419 · " + stack, m.evidence,
                                             ...evidence.map(i => m.challenge!.items[i]),
-                                            t("Мой вердикт", "Мій вердикт", "My verdict") + " · " + (answers[1] ? m.fix : m.wrong),
+                                            m.audit.claim, m.audit.sample, m.audit.followUp[request],
+                                            ...decisions.map(v => [m.audit.lines[v.variant], m.audit.labels[v.answer], "→", m.audit.labels[v.variant]].join(" · ")),
                                             t("Разбор", "Розбір", "Debrief") + " · " + m.challenge!.reason,
                                             m.fix, m.why, answers.filter(Boolean).length * 50 + " / 100 XP",
                                         ].join("\n"))}>

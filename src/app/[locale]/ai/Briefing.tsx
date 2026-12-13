@@ -2,8 +2,9 @@
 
 import { useState } from "react"
 import { useLocale } from "next-intl"
-import { ArrowRight, ArrowUpRight, Bot, Check, ChevronRight, CreditCard, FlaskConical, Play, Terminal, UserRound } from "lucide-react"
+import { Bot, ChevronRight, CreditCard, FlaskConical, Play, Terminal } from "lucide-react"
 import type { missionsFor } from "./missions"
+import { promptLesson } from "./coach"
 import { PromptCoach } from "./PromptCoach"
 
 type Mission = ReturnType<typeof missionsFor>[number]
@@ -13,19 +14,19 @@ function useCopy() {
     return (ru: string, uk: string, en: string) => locale === "ru" ? ru : locale === "uk" ? uk : en
 }
 
-export function Briefing({ mission, index, round, begin }: {
-    mission: Mission, index: number, round: number, begin: (focused: boolean, draft?: string) => void
+export function Briefing({ mission, index, step, advance, begin }: {
+    mission: Mission, index: number, step: number, advance: (step: number) => void, begin: (text: string) => void
 }) {
     const t = useCopy()
-    const [selected, setSelected] = useState<boolean | null>(null)
-    const [custom, setCustom] = useState(true)
-    const [sent, setSent] = useState<boolean[]>([])
-    const order = (index * 3 + round) % 7 < 3 ? [false,true] : [true,false]
+    const lesson = promptLesson(useLocale(), mission, index)
     const lead = ["Alex", "Maya", "Leo"][index % 3]
     const role = ["QA Lead", "Frontend", "Product"][index % 3]
-    const prompt = (focus: boolean) => focus ? mission.ask : mission.trap
-    const response = (focus: boolean) => focus ? mission.sim.focused : mission.sim.shallow
-    return <div className="space-y-5">
+    return <div className="space-y-4">
+        {step === 0 && <>
+        <div className="rounded-xl border border-violet-500/25 bg-violet-500/5 p-4 text-sm leading-6">
+            <strong>{t("Цель", "Мета", "Goal")} · </strong>{lesson.goal}
+            <p className="mt-2">{t("Сначала опиши ситуацию, затем задай действие, укажи источник доказательств и формат ответа. Такой ответ проще проверить.", "Спочатку опиши ситуацію, далі задай дію, джерело доказів та формат відповіді. Так відповідь легше перевірити.", "Describe the situation, action, evidence source and output format. This makes the response easier to verify.")}</p>
+        </div>
         <div className="flex items-start gap-3">
             <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-teal-300 to-cyan-500 text-sm font-black text-slate-950">{lead[0]}</div>
             <div className="min-w-0 flex-1">
@@ -48,47 +49,28 @@ export function Briefing({ mission, index, round, begin }: {
                 </div>
             </div> :
             <pre className="flex items-start gap-3 whitespace-pre-wrap rounded-xl bg-slate-950 p-4 font-mono text-sm leading-6 text-cyan-200 [overflow-wrap:anywhere]"><Terminal size={18} className="mt-0.5 shrink-0" />{mission.evidence}</pre>}
-        <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="flex items-center gap-2 text-sm font-bold"><Bot size={19} className="text-violet-500" />QA Copilot</h3>
-            <span className="text-xs text-muted-foreground">{t("Симуляция · без внешнего AI", "Симуляція · без зовнішнього AI", "Simulation · no external AI")}</span>
-        </div>
-        <div className="grid grid-cols-2 rounded-xl bg-muted p-1 text-sm font-semibold">
-            {[t("Свой промпт", "Власний промпт", "Write a prompt"), t("Готовые варианты", "Готові варіанти", "Use examples")].map((name,i) =>
-                <button key={name} onClick={() => setCustom(i === 0)} aria-pressed={custom === (i === 0)}
-                    className={`rounded-lg px-2 py-2 ${custom === (i === 0) ? "bg-background shadow-sm" : "text-muted-foreground"}`}>{name}</button>)}
-        </div>
-        <div hidden={!custom}><PromptCoach mission={mission} index={index} begin={begin} /></div>
-        {!custom && (sent.length === 0 ? <>
-            <p className="text-sm text-muted-foreground">{t("Какой запрос отправишь вместе с данными задачи?", "Який запит надішлеш разом із даними задачі?", "Which prompt would you send with the task data?")}</p>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {order.map((focus, i) => <button key={i} aria-pressed={selected === focus} onClick={() => setSelected(focus)}
-                    className={`flex items-start gap-3 rounded-xl border p-4 text-left text-sm leading-6 transition-colors hover:border-violet-500 ${selected === focus ? "border-violet-500 bg-violet-500/10" : "border-border bg-background/50"}`}>
-                    <span className="grid h-6 w-6 shrink-0 place-items-center rounded-md bg-violet-500/15 text-xs font-bold text-violet-700 dark:text-violet-300">{selected === focus ? <Check size={14}/> : i ? "B" : "A"}</span>
-                    {prompt(focus)}
-                </button>)}
+        <p className="text-xs leading-5 text-muted-foreground">{t("Черновик без оценки. 50 XP за эксперимент и 50 XP за аудит без ошибок (три вердикта и уточняющий запрос). Учитывается лучший результат.", "Чернетка без оцінки. 50 XP за експеримент і 50 XP за аудит без помилок (три вердикти й уточнювальний запит). Враховується найкращий результат.", "Drafts are ungraded. Earn 50 XP for the experiment and 50 XP for a perfect audit (three verdicts and a follow-up). Your best score counts.")}</p>
+        <button onClick={() => advance(1)} className="rounded-xl bg-violet-600 px-4 py-3 text-sm font-bold text-white">{t("Разобрать пример", "Розібрати приклад", "Explore example")} →</button>
+        </>}
+        {step === 1 && <>
+            <h3 className="flex items-center gap-2 text-sm font-bold"><Bot size={18}/>{t("Сравни два запроса и ответы симулятора", "Порівняй два запити й відповіді симулятора", "Compare two prompts and their simulated replies")}</h3>
+            <div className="space-y-2 rounded-xl border border-amber-500/30 bg-amber-500/5 p-4 text-sm leading-6">
+                <strong>{t("Что можно упустить", "Що можна пропустити", "Blind spot")}</strong>
+                <p>{mission.trap}</p><p className="text-muted-foreground">QA Copilot · {mission.sim.shallow}</p>
             </div>
-            <button disabled={selected === null} onClick={() => { if (selected !== null) setSent([selected]) }}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-violet-600 px-5 py-3 text-sm font-bold text-white hover:bg-violet-700 disabled:opacity-50 sm:ml-auto sm:w-auto">
-                {t("Отправить запрос", "Надіслати запит", "Send prompt")} <ArrowUpRight size={16}/>
-            </button>
-        </> : <div aria-live="polite" className="space-y-4">
-            {sent.map(focus => <div key={String(focus)} className="space-y-3 motion-safe:animate-in motion-safe:fade-in">
-                <div className="ml-auto flex w-fit max-w-[94%] items-start gap-2 rounded-2xl rounded-tr-sm bg-violet-600 px-4 py-3 text-sm leading-6 text-white">
-                    <UserRound size={16} className="mt-1 shrink-0" />{prompt(focus)}
-                </div>
-                <div className="flex items-start gap-3 rounded-2xl rounded-tl-sm bg-muted/70 p-4 text-sm leading-6">
-                    <Bot size={19} className="mt-0.5 shrink-0 text-violet-500" />{response(focus)}
-                </div>
-            </div>)}
-            <div className="flex flex-wrap items-center justify-between gap-3">
-                {sent.length === 1 && <button className="text-sm font-medium underline underline-offset-4" onClick={() => setSent([...sent, !sent[0]])}>
-                    {t("Сравнить со вторым запросом", "Порівняти з другим запитом", "Compare the other prompt")}
-                </button>}
-                <button onClick={() => begin(sent.includes(true))} className="ml-auto flex items-center gap-2 rounded-xl bg-violet-600 px-5 py-3 text-sm font-bold text-white hover:bg-violet-700">
-                    {t("Проверить ответ", "Перевірити відповідь", "Verify the answer")} <ArrowRight size={16} />
-                </button>
+            <div className="space-y-2 rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4 text-sm leading-6">
+                <strong>{t("Запрос с проверяемым результатом", "Запит із перевірюваним результатом", "A verifiable request")}</strong>
+                <p className="whitespace-pre-wrap">{lesson.example}</p><p className="text-muted-foreground">QA Copilot · {mission.sim.focused}</p>
             </div>
-        </div>)}
+            <p className="text-sm">{t("Второй запрос задаёт способ проверки и просит назвать недостающие данные. Если доказательств мало, вывод нужно отложить.", "Другий запит визначає спосіб перевірки й просить назвати відсутні дані. Якщо доказів мало, висновок варто відкласти.", "The second prompt asks for a check and identifies missing evidence. Withhold judgement if the data is incomplete.")}</p>
+            <button onClick={() => advance(2)} className="rounded-xl bg-violet-600 px-4 py-3 text-sm font-bold text-white">{t("Попробовать самостоятельно","Спробувати самостійно","Try it yourself")} →</button>
+        </>}
+        <div hidden={step !== 2}>
+            <p className="mb-3 text-sm leading-6">{mission.brief}</p>
+            <details className="mb-4 text-sm"><summary className="cursor-pointer">{t("Данные задачи", "Дані завдання", "Case data")}</summary><pre className="mt-2 whitespace-pre-wrap">{lesson.context}</pre></details>
+            <PromptCoach mission={mission} index={index} begin={begin} />
+        </div>
+        {step > 0 && <button className="block text-sm text-muted-foreground" onClick={() => advance(step-1)}>← {t("Назад","Назад","Back")}</button>}
     </div>
 }
 
@@ -96,7 +78,6 @@ export function Experiment({ index, mission }: { index: number, mission: Mission
     const t = useCopy()
     const [attempt, setAttempt] = useState<number | null>(null)
     const [qty, setQty] = useState(1)
-    if (index > 2) return <pre className="my-4 whitespace-pre-wrap rounded-xl bg-slate-950 p-4 text-sm leading-6 text-amber-200">{mission.reveal}</pre>
     const samples = index === 0
         ? [t("Один клик", "Один клік", "One click"),t("Двойной клик", "Подвійний клік", "Double click")]
         : [t("Баннер виден", "Банер видно", "Banner visible"), t("Баннер скрыт", "Банер приховано", "Banner hidden")]

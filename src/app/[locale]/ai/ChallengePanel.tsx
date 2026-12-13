@@ -95,7 +95,7 @@ export function ChallengePanel({ challenge, locked, onConfirm, round, stack }: P
             ) : (
                 <div role="status" className="mt-4 rounded-xl bg-muted/60 p-4 text-sm leading-6">
                     <strong className={correct ? "text-emerald-700 dark:text-emerald-400" : "text-amber-700 dark:text-amber-400"}>
-                        {correct ? t("Точно! 50/50 XP", "Влучно! 50/50 XP", "Correct! 50/50 XP") : t("Есть упущение", "Є недолік", "Something was missed")}
+                        {correct ? t("Верно", "Правильно", "Correct") : t("Есть упущение", "Є недолік", "Something was missed")}
                     </strong>
                     <p>{reason}</p>
                     {ordered && !correct && <p className="mt-2">{answer.map(i => items[i]).join(" → ")}</p>}

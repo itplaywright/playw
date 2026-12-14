@@ -2,9 +2,10 @@ import { auth } from "@/lib/auth"
 import { db } from "@/db"
 import { tasks, tracks, results, projectBoards, users, roles, taskSubmissions } from "@/db/schema"
 import { redirect } from "next/navigation"
-import { eq, asc, desc } from "drizzle-orm"
+import { and, asc, desc, eq, inArray, isNull, or } from "drizzle-orm"
 import DashboardClient from "@/components/dashboard/DashboardClient"
 import { checkHasAccess } from "@/lib/access"
+import { getCourseLanguage } from "@/lib/course-language"
 import { getUserPermissions } from "@/lib/permissions"
 
 import { getLocale } from "next-intl/server"
@@ -24,6 +25,7 @@ export default async function Dashboard() {
 
     const userWithRole = await db.select({
         id: users.id,
+        programmingLanguage: users.programmingLanguage,
         createdAt: users.createdAt,
         firstName: users.firstName,
         telegram: users.telegram,
@@ -49,13 +51,30 @@ export default async function Dashboard() {
     )
     if (!hasAccess) redirect("/pricing")
 
-    const permissions = await getUserPermissions(session.user.id!, (session.user as any).role)
-
-    const allTracks = await db.select().from(tracks).orderBy(asc(tracks.order))
-    const allTasks = await db.select().from(tasks).orderBy(asc(tasks.order), asc(tasks.id))
-    const userResults = await db.select().from(results).where(eq(results.userId, session.user.id!))
-    const userSubmissions = await db.select().from(taskSubmissions).where(eq(taskSubmissions.userId, session.user.id!)).orderBy(desc(taskSubmissions.createdAt))
-    const boards = await db.select().from(projectBoards)
+    const userId = session.user.id!
+    const courseLanguage = getCourseLanguage(userWithRole?.programmingLanguage)
+    const courseTracks = db.select({ id: tracks.id }).from(tracks).where(eq(tracks.courseLanguage, courseLanguage))
+    const trackedTask = inArray(tasks.trackId, courseTracks)
+    const courseFilter = courseLanguage === "typescript" ? or(trackedTask, isNull(tasks.trackId)) : trackedTask
+    const courseTasks = db.select({ id: tasks.id }).from(tasks).where(courseFilter)
+    const courseResult = inArray(results.taskId, courseTasks)
+    const [permissions, allTracks, allTasks, userResults, userSubmissions, boards] = await Promise.all([
+        getUserPermissions(userId, (session.user as any).role),
+        db.select().from(tracks).where(eq(tracks.courseLanguage, courseLanguage)).orderBy(asc(tracks.order)),
+        db.select({
+            id: tasks.id, trackId: tasks.trackId, title: tasks.title, titleRu: tasks.titleRu, titleEn: tasks.titleEn,
+            description: tasks.description, descriptionRu: tasks.descriptionRu, descriptionEn: tasks.descriptionEn,
+            type: tasks.type, difficulty: tasks.difficulty, numbering: tasks.numbering, order: tasks.order, isActive: tasks.isActive,
+        }).from(tasks).where(courseFilter).orderBy(asc(tasks.order), asc(tasks.id)),
+        db.select({ taskId: results.taskId, status: results.status, createdAt: results.createdAt }).from(results)
+            .where(and(eq(results.userId, userId), courseLanguage === "typescript" ? or(courseResult, isNull(results.taskId)) : courseResult)),
+        db.select({
+            taskId: taskSubmissions.taskId, status: taskSubmissions.status,
+            createdAt: taskSubmissions.createdAt, code: taskSubmissions.code,
+        }).from(taskSubmissions).where(and(eq(taskSubmissions.userId, userId), inArray(taskSubmissions.taskId, courseTasks)))
+            .orderBy(desc(taskSubmissions.createdAt), desc(taskSubmissions.id)),
+        db.select().from(projectBoards),
+    ])
 
     const isAdmin = (session.user as any).role === "admin"
 
@@ -69,7 +88,6 @@ export default async function Dashboard() {
         ...t,
         title: locale === 'en' ? (t.titleEn || t.title) : locale === 'ru' ? (t.titleRu || t.title) : t.title,
         description: locale === 'en' ? (t.descriptionEn || t.description) : locale === 'ru' ? (t.descriptionRu || t.description) : t.description,
-        initialCode: locale === 'en' ? (t.initialCodeEn || t.initialCode) : locale === 'ru' ? (t.initialCodeRu || t.initialCode) : t.initialCode,
     }))
 
     const visibleTracks = isAdmin ? localizedTracks : localizedTracks.filter(t => t.isActive)
@@ -78,9 +96,14 @@ export default async function Dashboard() {
     // Pre-compute status map for all tasks
     // RULE: Without mentor review, code tasks are NOT counted as completed!
     const statusMap: Record<number, "completed" | "pending" | "rejected" | "in_progress" | "not_started"> = {}
+    const latestSubmissions = new Map<number, (typeof userSubmissions)[number]>()
+    for (const submission of userSubmissions) {
+        if (!latestSubmissions.has(submission.taskId)) latestSubmissions.set(submission.taskId, submission)
+    }
+    const attempted = new Set(userResults.map(result => result.taskId))
+    const passed = new Set(userResults.filter(result => result.status === "passed").map(result => result.taskId))
     for (const task of visibleTasks) {
-        const taskSubs = userSubmissions.filter(s => s.taskId === task.id)
-        const latestSub = taskSubs[0]
+        const latestSub = latestSubmissions.get(task.id)
 
         if (latestSub) {
             if (latestSub.status === 'reviewed') {
@@ -91,10 +114,9 @@ export default async function Dashboard() {
                 statusMap[task.id] = "rejected"
             }
         } else {
-            const taskResults = userResults.filter(r => r.taskId === task.id)
-            if (task.type === 'quiz' && taskResults.some(r => r.status === 'passed')) {
+            if (task.type === 'quiz' && passed.has(task.id)) {
                 statusMap[task.id] = "completed"
-            } else if (taskResults.length > 0) {
+            } else if (attempted.has(task.id)) {
                 statusMap[task.id] = "in_progress"
             } else {
                 statusMap[task.id] = "not_started"
@@ -162,6 +184,7 @@ export default async function Dashboard() {
 
     return (
         <DashboardClient
+            courseLanguage={courseLanguage}
             userId={session.user.id!}
             botUsername={process.env.TELEGRAM_BOT_USERNAME || 'PlaywrightMentorBot'}
             tracks={visibleTracks as any}

@@ -1,4 +1,6 @@
 "use client"
+
+import type { CourseLanguage } from "@/db/schema"
 import { useLocale, useTranslations } from 'next-intl';
 
 import { useState, useEffect } from "react"
@@ -27,6 +29,7 @@ interface Task {
 
 interface Track {
     id: number
+    courseLanguage: CourseLanguage
     title: string
     description: string | null
     order: number | null
@@ -42,6 +45,7 @@ interface Project {
 type TaskStatus = "completed" | "pending" | "rejected" | "in_progress" | "not_started"
 
 interface Props {
+    courseLanguage?: CourseLanguage
     tracks: Track[]
     tasks: Task[]
     statusMap: Record<number, TaskStatus>
@@ -74,6 +78,12 @@ const DIFFICULTY_LABELS: Record<string, string> = {
     hard: "Складно",
 }
 
+const COURSE_LANGUAGE_LABELS: Record<CourseLanguage, string> = {
+    typescript: "TypeScript",
+    python: "Python",
+    csharp: "C#",
+}
+
 const DIFFICULTY_COLORS: Record<string, string> = {
     easy: "bg-emerald-500",
     medium: "bg-amber-500",
@@ -83,7 +93,7 @@ const DIFFICULTY_COLORS: Record<string, string> = {
 
 
 export default function DashboardClient({
- tracks, tasks, statusMap, isAdmin, userName, userImage, firstName, hasContacts, projects, role, userId, botUsername, realStreak, realLinesOfCode, pendingReviewCount, rejectedCount, hasPracticeAccess, hasInterviewAccess, isSubscriptionExpired, subscriptionExpiresAt }: Props) {
+ courseLanguage = "typescript", tracks, tasks, statusMap, isAdmin, userName, userImage, firstName, hasContacts, projects, role, userId, botUsername, realStreak, realLinesOfCode, pendingReviewCount, rejectedCount, hasPracticeAccess, hasInterviewAccess, isSubscriptionExpired, subscriptionExpiresAt }: Props) {
 
   const locale = useLocale();
   const t = useTranslations("Dashboard");
@@ -181,12 +191,10 @@ export default function DashboardClient({
             return badges
         }
 
-        const trackTitle = (track?.title || '').toLowerCase()
-        const isTsTrack = trackTitle.includes('typescript') || trackTitle.includes('рівень 0')
-
-        if (isTsTrack || text.includes('const') || text.includes('let') || text.includes('типи') || text.includes('type') || text.includes('interface') || text.includes('function') || text.includes('string') || text.includes('number')) {
-            badges.push({ label: 'TypeScript', color: 'bg-blue-500/10 border-blue-500/20 text-blue-400' })
-        }
+        badges.push({
+            label: COURSE_LANGUAGE_LABELS[track?.courseLanguage ?? courseLanguage],
+            color: 'bg-blue-500/10 border-blue-500/20 text-blue-400',
+        })
 
         if (text.includes('locator') || text.includes('selector') || text.includes('getby') || text.includes('селектор') || text.includes('локатор')) {
             badges.push({ label: 'Locators', color: 'bg-purple-500/10 border-purple-500/20 text-purple-400' })
@@ -200,20 +208,12 @@ export default function DashboardClient({
             badges.push({ label: 'Actions', color: 'bg-cyan-500/10 border-cyan-500/20 text-cyan-400' })
         }
 
-        if (text.includes('api') || text.includes('endpoint') || text.includes('http') || text.includes('request')) {
+        if (/\b(?:api|endpoint|apirequestcontext|apirequest|http status|http request)\b|ендпо[иії]нт|эндпоинт|\/api\//i.test(text)) {
             badges.push({ label: 'API', color: 'bg-amber-500/10 border-amber-500/20 text-amber-400' })
         }
 
         if (text.includes('hook') || text.includes('beforeeach') || text.includes('aftereach') || text.includes('fixture')) {
             badges.push({ label: 'Hooks', color: 'bg-indigo-500/10 border-indigo-500/20 text-indigo-400' })
-        }
-
-        if (badges.length === 0) {
-            if (isTsTrack) {
-                badges.push({ label: 'Basics', color: 'bg-blue-500/10 border-blue-500/20 text-blue-400' })
-            } else {
-                badges.push({ label: 'Playwright', color: 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400' })
-            }
         }
 
         return badges.slice(0, 2)

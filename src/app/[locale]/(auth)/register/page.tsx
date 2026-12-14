@@ -7,6 +7,7 @@ import { Link } from "@/i18n/routing"
 import { motion } from "framer-motion"
 import { UserPlus, Mail, Lock, ArrowRight, Loader2 } from "lucide-react"
 import { useTranslations } from "next-intl"
+import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton"
 
 export default function RegisterPage() {
     const t = useTranslations('Auth')
@@ -154,6 +155,7 @@ export default function RegisterPage() {
                             )}
                         </button>
                     </form>
+                    <GoogleSignInButton disabled={isLoading} />
 
                     <div className="mt-8 pt-8 border-t border-border text-center">
                         <p className="text-muted-foreground text-sm">

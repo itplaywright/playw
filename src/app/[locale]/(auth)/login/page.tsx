@@ -7,6 +7,7 @@ import { Link } from "@/i18n/routing"
 import { motion } from "framer-motion"
 import { LogIn, Mail, Lock, ArrowRight, Loader2, KeyRound } from "lucide-react"
 import { useTranslations, useLocale } from "next-intl"
+import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton"
 
 export default function LoginPage() {
     const t = useTranslations('Auth')
@@ -14,6 +15,7 @@ export default function LoginPage() {
     const router = useRouter()
     const searchParams = useSearchParams()
     const callbackUrl = searchParams.get("callbackUrl") || "/dashboard"
+    const authError = searchParams.get("error")
 
     const [email, setEmail] = useState("")
     const [password, setPassword] = useState("")
@@ -145,6 +147,12 @@ export default function LoginPage() {
                             )}
                         </button>
                     </form>
+                    <GoogleSignInButton redirectTo={searchParams.get("callbackUrl") ?? undefined} disabled={isLoading} />
+                    {authError && (
+                        <p role="alert" className="mt-3 text-center text-sm text-destructive">
+                            {t(authError === "OAuthAccountNotLinked" ? "oauthAccountExists" : "errorOccurred")}
+                        </p>
+                    )}
 
                     <div className="mt-8 pt-8 border-t border-border text-center">
                         <p className="text-muted-foreground text-sm">

@@ -1,12 +1,15 @@
 import NextAuth from "next-auth"
 import Credentials from "next-auth/providers/credentials"
 import GitHub from "next-auth/providers/github"
+import Google from "next-auth/providers/google"
 import { DrizzleAdapter } from "@auth/drizzle-adapter"
 import { db } from "@/db"
 import { accounts, sessions, users, verificationTokens, roles } from "@/db/schema"
-import { eq, or } from "drizzle-orm"
+import { and, eq, or } from "drizzle-orm"
 import bcrypt from "bcryptjs"
 import { cookies } from "next/headers"
+
+export const googleSignInEnabled = Boolean(process.env.AUTH_GOOGLE_ID && process.env.AUTH_GOOGLE_SECRET)
 
 export const { handlers, auth: rawAuth, signIn, signOut } = NextAuth({
     trustHost: true,
@@ -17,6 +20,7 @@ export const { handlers, auth: rawAuth, signIn, signOut } = NextAuth({
         verificationTokensTable: verificationTokens,
     }) as any,
     providers: [
+        ...(googleSignInEnabled ? [Google] : []),
         GitHub({
             clientId: process.env.AUTH_GITHUB_ID,
             clientSecret: process.env.AUTH_GITHUB_SECRET,
@@ -35,11 +39,11 @@ export const { handlers, auth: rawAuth, signIn, signOut } = NextAuth({
                     where: eq(users.email, credentials.email as string),
                 })
 
-                if (!user || user.isBlocked) {
+                if (!user?.passwordHash || user.isBlocked) {
                     return null
                 }
 
-                const isValid = await bcrypt.compare(credentials.password as string, user.passwordHash!)
+                const isValid = await bcrypt.compare(credentials.password as string, user.passwordHash)
 
                 if (!isValid) {
                     return null
@@ -56,6 +60,17 @@ export const { handlers, auth: rawAuth, signIn, signOut } = NextAuth({
         }),
     ],
     callbacks: {
+        async signIn({ account, profile }) {
+            if (account?.provider !== "google") return true
+            if (profile?.email_verified !== true || !profile.email) return false
+
+            const [linkedUser] = await db.select({ isBlocked: users.isBlocked })
+                .from(accounts)
+                .innerJoin(users, eq(accounts.userId, users.id))
+                .where(and(eq(accounts.provider, account.provider), eq(accounts.providerAccountId, account.providerAccountId)))
+                .limit(1)
+            return !linkedUser?.isBlocked
+        },
         async jwt({ token, user }) {
             if (user) {
                 token.id = user.id
@@ -114,6 +129,7 @@ export const { handlers, auth: rawAuth, signIn, signOut } = NextAuth({
     },
     pages: {
         signIn: "/login",
+        error: "/login",
     },
 })
 

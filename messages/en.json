@@ -241,6 +241,9 @@
     "privacy": "Privacy"
   },
   "Auth": {
+    "continueWithGoogle": "Continue with Google",
+    "googleSignInFailed": "Could not sign in with Google. Try again.",
+    "oauthAccountExists": "An account with this email already exists. Sign in using the method you used to register.",
     "loginTitle": "Log in to the Platform",
     "loginSubtitle": "Continue your automation practice",
     "email": "Email",

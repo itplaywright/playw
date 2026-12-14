@@ -1,0 +1,49 @@
+"use client"
+
+import { createContext, useContext, useState, type ReactNode } from "react"
+import { Loader2 } from "lucide-react"
+import { signIn } from "next-auth/react"
+import { useLocale, useTranslations } from "next-intl"
+import { getPathname } from "@/i18n/routing"
+
+const GoogleEnabled = createContext(false)
+
+export function GoogleSignInContext({ enabled, children }: { enabled: boolean; children: ReactNode }) {
+    return <GoogleEnabled.Provider value={enabled}>{children}</GoogleEnabled.Provider>
+}
+
+export function GoogleSignInButton({ redirectTo, disabled }: { redirectTo?: string; disabled: boolean }) {
+    const enabled = useContext(GoogleEnabled)
+    const locale = useLocale()
+    const t = useTranslations("Auth")
+    const [pending, setPending] = useState(false)
+    const [error, setError] = useState(false)
+
+    if (!enabled) return null
+
+    async function continueWithGoogle() {
+        setPending(true)
+        setError(false)
+        try {
+            await signIn("google", { redirectTo: redirectTo || getPathname({ locale, href: "/dashboard" }) })
+        } catch {
+            setError(true)
+            setPending(false)
+        }
+    }
+
+    return (
+        <div className="mt-5">
+            <button
+                type="button"
+                onClick={continueWithGoogle}
+                disabled={pending || disabled}
+                className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-border bg-background px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50"
+            >
+                {pending && <Loader2 aria-hidden="true" className="size-4 animate-spin" />}
+                {t("continueWithGoogle")}
+            </button>
+            {error && <p role="alert" className="mt-2 text-center text-sm text-destructive">{t("googleSignInFailed")}</p>}
+        </div>
+    )
+}

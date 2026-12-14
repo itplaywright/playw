@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useState, type ReactNode } from "react"
 import { Loader2 } from "lucide-react"
+import Image from "next/image"
 import { signIn } from "next-auth/react"
 import { useLocale, useTranslations } from "next-intl"
 import { getPathname } from "@/i18n/routing"
@@ -40,7 +41,13 @@ export function GoogleSignInButton({ redirectTo, disabled }: { redirectTo?: stri
                 disabled={pending || disabled}
                 className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-border bg-background px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50"
             >
-                {pending && <Loader2 aria-hidden="true" className="size-4 animate-spin" />}
+                {pending ? (
+                    <Loader2 aria-hidden="true" className="size-5 shrink-0 animate-spin" />
+                ) : (
+                    <span className="grid size-5 shrink-0 place-items-center rounded bg-white">
+                        <Image src="/google-sign-in.png" alt="" width={18} height={18} unoptimized />
+                    </span>
+                )}
                 {t("continueWithGoogle")}
             </button>
             {error && <p role="alert" className="mt-2 text-center text-sm text-destructive">{t("googleSignInFailed")}</p>}

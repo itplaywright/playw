@@ -1,4 +1,7 @@
 import { NextResponse } from "next/server"
+import { hasLocale } from "next-intl"
+import { getTranslations } from "next-intl/server"
+import { routing } from "@/i18n/routing"
 import ts from "typescript"
 import { auth } from "@/lib/auth"
 import fs from "fs"
@@ -20,11 +23,18 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
 
+    const json = await req.json().catch(() => null)
+    const requestedLocale = json?.locale
+    const locale = hasLocale(routing.locales, requestedLocale) ? requestedLocale : routing.defaultLocale
+    const t = await getTranslations({ locale, namespace: "TaskRunner" })
+
     try {
         const permissions = await getUserPermissions(session.user.id, (session.user as any).role)
 
         let taskId: number | undefined;
-        const json = await req.json();
+        if (!json || (json.code != null && typeof json.code !== "string")) {
+            return NextResponse.json({ error: t("invalidRequest") }, { status: 400 })
+        }
         const code = json.code || "";
         taskId = json.taskId;
 
@@ -34,6 +44,8 @@ export async function POST(req: Request) {
                 .select({
                     id: tasks.id,
                     title: tasks.title,
+                    titleRu: tasks.titleRu,
+                    titleEn: tasks.titleEn,
                     description: tasks.description,
                     initialCode: tasks.initialCode,
                     type: tasks.type,
@@ -49,7 +61,10 @@ export async function POST(req: Request) {
                 .where(eq(tasks.id, Number(taskId)))
                 .limit(1)
 
-            taskRecord = foundTask || null
+            if (foundTask) {
+                const title = locale === "ru" ? foundTask.titleRu : locale === "en" ? foundTask.titleEn : foundTask.title
+                taskRecord = { ...foundTask, title: title || t("defaultTitle") }
+            }
 
             if (taskRecord?.track?.order !== undefined && taskRecord?.track?.order !== null && !permissions.canAccessTrack(taskRecord.track.order)) {
                 return NextResponse.json({
@@ -72,7 +87,7 @@ export async function POST(req: Request) {
         const isPureCodeTask = !code.includes("test(") && !code.includes("@playwright/test");
 
         if (process.env.NODE_ENV === "production" && (!browserServiceUrl || isPureCodeTask)) {
-            const report = validateAndSimulateTask(code, taskRecord);
+            const report = validateAndSimulateTask(code, taskRecord, t);
             logs = report.logs;
             status = report.isValid ? "passed" : "failed";
         } else {
@@ -121,7 +136,7 @@ export default defineConfig({
                 status = "passed"
             } catch (error: any) {
                 // If Playwright execution failed locally or fallback needed
-                const report = validateAndSimulateTask(code, taskRecord);
+                const report = validateAndSimulateTask(code, taskRecord, t);
                 if (report.isValid) {
                     logs = report.logs;
                     status = "passed";
@@ -152,14 +167,16 @@ export default defineConfig({
     } catch (error: any) {
         console.error("--- CRITICAL TASK EXECUTION ERROR ---", error)
         return NextResponse.json({ 
-            logs: `Помилка виконання: ${error.message || "Не вдалося виконати завдання"}`, 
+            logs: t("executionError", { error: error.message || t("executionFailed") }),
             status: "failed",
             error: error.message 
         }, { status: 200 })
     }
 }
 
-function checkKeywordTypos(code: string): { isValid: boolean, error?: string } {
+type RunnerTranslations = Awaited<ReturnType<typeof getTranslations<"TaskRunner">>>
+
+function checkKeywordTypos(code: string, t: RunnerTranslations): { isValid: boolean, error?: string } {
     const keywords = ['await', 'expect', 'test', 'async'];
     const lines = code.split('\n');
     for (const line of lines) {
@@ -172,7 +189,7 @@ function checkKeywordTypos(code: string): { isValid: boolean, error?: string } {
             if (match) {
                 const found = match[0].toLowerCase();
                 if (found !== kw && !found.startsWith('expect') && !found.startsWith('test')) {
-                    return { isValid: false, error: `Невідоме ключове слово "${found}". Можливо, ви мали на увазі "${kw}"?` };
+                    return { isValid: false, error: t("keywordTypo", { found, expected: kw }) };
                 }
             }
         }
@@ -242,21 +259,21 @@ function executeInSandbox(code: string): { success: boolean, logs: string[], err
     }
 }
 
-function validateAndSimulateTask(code: string, taskRecord: any): { isValid: boolean, logs: string } {
-    const taskTitle = taskRecord?.title || "Автоматизований тест";
+function validateAndSimulateTask(code: string, taskRecord: any, t: RunnerTranslations): { isValid: boolean, logs: string } {
+    const taskTitle = taskRecord?.title || t("defaultTitle");
     const combinedText = `${taskRecord?.description || ''} ${taskRecord?.initialCode || ''}`;
     const isPureCodeTask = !code.includes("test(") && !code.includes("@playwright/test");
 
     // 1. Keyword typo check
-    const typoCheck = checkKeywordTypos(code);
+    const typoCheck = checkKeywordTypos(code, t);
     if (!typoCheck.isValid) {
         const errorLog = [
-            `Running 1 test using 1 worker`,
+            t("starting"),
             `[1/1] active.spec.ts › ${taskTitle}`,
             ``,
             `  ✗ ${typoCheck.error}`,
             ``,
-            `1 failed (42ms)`
+            t("failed", { time: 42 })
         ].join('\n');
         return { isValid: false, logs: errorLog };
     }
@@ -270,39 +287,29 @@ function validateAndSimulateTask(code: string, taskRecord: any): { isValid: bool
         .trim();
 
     if (cleanUserCode === cleanInitialCode) {
-        const lang = /[іїєґІЇЄҐ]/.test(code) ? "uk" : /[ыэёъЫЭЁЪ]/.test(code) ? "ru" : !/[а-яА-ЯёЁіїєґІЇЄҐ]/.test(code) ? "en" : "uk";
-        const msg1 = lang === "en"
-            ? "  ✗ Task not completed: code has no changes compared to the initial template."
-            : lang === "ru"
-                ? "  ✗ Задание не выполнено: код не содержит изменений относительно начального шаблона."
-                : "  ✗ Завдання не виконано: код не містить змін відносно початкового шаблону.";
-        const msg2 = lang === "en"
-            ? "  💡 Please complete the TODO instructions in the code."
-            : lang === "ru"
-                ? "  💡 Пожалуйста, выполните инструкции TODO в коде."
-                : "  💡 Будь ласка, виконайте інструкції TODO у коді.";
         const errorLog = [
-            `Running 1 test using 1 worker`,
+            t("starting"),
             `[1/1] active.spec.ts › ${taskTitle}`,
             ``,
-            msg1,
-            msg2,
+            `  ✗ ${t("unchanged")}`,
+            `  💡 ${t("todo")}`,
             ``,
-            `1 failed (38ms)`
+            t("failed", { time: 38 })
         ].join('\n');
         return { isValid: false, logs: errorLog };
     }
 
     // 3. Check for leftover placeholder comments like /* впишіть код сюди */
-    if (code.includes('/* впишіть код сюди */') || code.includes('/* впишите код сюда */') || code.includes('/* your code here */')) {
+    const comment = ['/* впишіть код сюди */', '/* впишите код сюда */', '/* your code here */'].find(placeholder => code.includes(placeholder));
+    if (comment) {
         const errorLog = [
-            `Running 1 test using 1 worker`,
+            t("starting"),
             `[1/1] active.spec.ts › ${taskTitle}`,
             ``,
-            `  ✗ Ви не завершили всі завдання: у коді залишився коментар "/* впишіть код сюди */".`,
-            `  💡 Замініть усі коментарі-підказки на відповідні значення або вирази.`,
+            `  ✗ ${t("placeholder", { comment })}`,
+            `  💡 ${t("replacePlaceholder")}`,
             ``,
-            `1 failed (35ms)`
+            t("failed", { time: 35 })
         ].join('\n');
         return { isValid: false, logs: errorLog };
     }
@@ -312,126 +319,126 @@ function validateAndSimulateTask(code: string, taskRecord: any): { isValid: bool
 
     let consoleSection = "";
     if (execution.logs.length > 0) {
-        consoleSection = `[Консоль]\n${execution.logs.join('\n')}\n\n`;
+        consoleSection = `[${t("console")}]\n${execution.logs.join('\n')}\n\n`;
     }
 
     if (!execution.success && isPureCodeTask) {
         const errorLog = [
-            consoleSection + `Running 1 test using 1 worker`,
+            consoleSection + t("starting"),
             `[1/1] active.spec.ts › ${taskTitle}`,
             ``,
-            `  ✗ Помилка виконання коду: ${execution.error}`,
+            `  ✗ ${t("executionError", { error: execution.error || t("executionFailed") })}`,
             ``,
-            `1 failed (45ms)`
+            t("failed", { time: 45 })
         ].join('\n');
         return { isValid: false, logs: errorLog };
     }
 
     // 5. Handling Pure TypeScript/JavaScript Tasks (Level 0)
     if (isPureCodeTask) {
-        const passedSteps: string[] = ["Синтаксис коду валідовано (TypeScript / JavaScript VM)"];
+        const passedSteps: string[] = [t("syntax")];
         const failedSteps: string[] = [];
 
         // Check specific Level 0 task requirements
         if (combinedText.includes('appUrl') && combinedText.includes('ecommerce.test/login')) {
             if (/const\s+appUrl\s*=/.test(code)) {
                 if (code.includes('https://ecommerce.test/login')) {
-                    passedSteps.push("Оголошено константу appUrl зі значенням 'https://ecommerce.test/login'");
+                    passedSteps.push(t("appUrlSet"));
                 } else {
-                    failedSteps.push("Невірне значення appUrl: очікується 'https://ecommerce.test/login'");
+                    failedSteps.push(t("appUrlValue"));
                 }
             } else {
-                failedSteps.push("Оголосіть константу appUrl за допомогою ключового слова const");
+                failedSteps.push(t("appUrlMissing"));
             }
         }
 
         if (combinedText.includes('maxRetries')) {
             if (/const\s+maxRetries\s*=/.test(code)) {
                 if (/maxRetries\s*=\s*3\b/.test(code)) {
-                    passedSteps.push("Оголошено константу maxRetries зі значенням 3");
+                    passedSteps.push(t("maxRetriesSet"));
                 } else {
-                    failedSteps.push("Невірне значення maxRetries: очікується число 3");
+                    failedSteps.push(t("maxRetriesValue"));
                 }
             } else {
-                failedSteps.push("Оголосіть константу maxRetries за допомогою ключового слова const");
+                failedSteps.push(t("maxRetriesMissing"));
             }
         }
 
         if (combinedText.includes('currentAttempt')) {
             if (/let\s+currentAttempt\s*=/.test(code)) {
-                passedSteps.push("Оголошено змінну currentAttempt за допомогою let");
+                passedSteps.push(t("attemptDeclared"));
                 if (code.includes('currentAttempt++') || code.includes('++currentAttempt') || code.includes('currentAttempt += 1') || code.includes('currentAttempt+=1') || code.includes('currentAttempt + 1') || code.includes('currentAttempt+1')) {
-                    passedSteps.push("Оновлено стан: лічильник currentAttempt збільшено на 1");
+                    passedSteps.push(t("attemptIncreased"));
                 } else {
-                    failedSteps.push("Збільшіть значення currentAttempt на 1 (currentAttempt = currentAttempt + 1, currentAttempt += 1 або currentAttempt++)");
+                    failedSteps.push(t("attemptIncrease"));
                 }
             } else {
-                failedSteps.push("Оголосіть змінну currentAttempt за допомогою ключового слова let");
+                failedSteps.push(t("attemptMissing"));
             }
         }
 
         if (combinedText.includes('isLoggedIn')) {
             if (/let\s+isLoggedIn\s*=/.test(code)) {
-                passedSteps.push("Оголошено змінну isLoggedIn за допомогою let");
+                passedSteps.push(t("loginDeclared"));
                 if (/isLoggedIn\s*=\s*true\b/.test(code)) {
-                    passedSteps.push("Оновлено стан: змінній isLoggedIn присвоєно значення true");
+                    passedSteps.push(t("loginSet"));
                 } else {
-                    failedSteps.push("Змініть значення isLoggedIn на true");
+                    failedSteps.push(t("loginValue"));
                 }
             } else {
-                failedSteps.push("Оголосіть змінну isLoggedIn за допомогою ключового слова let");
+                failedSteps.push(t("loginMissing"));
             }
         }
 
         if (code.includes('console.log')) {
-            passedSteps.push("Виконано виведення результатів у консоль (console.log)");
+            passedSteps.push(t("consoleLog"));
         }
 
         // Default verification if no specific rules triggered
         if (passedSteps.length === 1 && failedSteps.length === 0) {
-            passedSteps.push("Код успішно виконано без помилок");
+            passedSteps.push(t("success"));
         }
 
         if (failedSteps.length > 0) {
             const errorLog = [
-                consoleSection + `Running 1 test using 1 worker`,
+                consoleSection + t("starting"),
                 `[1/1] active.spec.ts › ${taskTitle}`,
                 ``,
                 ...passedSteps.map(s => `  ✓ ${s}`),
                 ...failedSteps.map(s => `  ✗ ${s}`),
                 ``,
-                `1 failed (65ms)`
+                t("failed", { time: 65 })
             ].join('\n');
             return { isValid: false, logs: errorLog };
         }
 
         const successLog = [
-            consoleSection + `Running 1 test using 1 worker`,
+            consoleSection + t("starting"),
             `[1/1] active.spec.ts › ${taskTitle}`,
             ``,
             ...passedSteps.map(s => `  ✓ ${s}`),
             ``,
-            `1 passed (120ms)`
+            t("passed", { time: 120 })
         ].join('\n');
         return { isValid: true, logs: successLog };
     }
 
     // 6. Playwright Test Requirements validation (Level 1+)
-    const passedSteps: string[] = ["Синтаксис тесту валідовано (Chromium Headless)"];
+    const passedSteps: string[] = [t("browserSyntax")];
     const failedSteps: string[] = [];
 
     // Test declaration check
     if (/test\s*\(/.test(code)) {
-        passedSteps.push("Оголошено тест через функцію test()");
+        passedSteps.push(t("testDeclared"));
     } else {
-        failedSteps.push("Відсутня функція тесту: test('назва', async ({ page }) => { ... })");
+        failedSteps.push(t("testMissing"));
     }
 
     // Callback argument check
     if (/async\s*\(\s*\{\s*page\s*\}\s*\)/.test(code) || /async\s*\(page\)/.test(code)) {
-        passedSteps.push("Передано фікстуру { page } в асинхронний колбек");
+        passedSteps.push(t("pageFixture"));
     } else if (taskRecord?.initialCode?.includes('{ page }')) {
-        failedSteps.push("Відсутня фікстура { page } в аргументах колбеку (async ({ page }) => { ... })");
+        failedSteps.push(t("pageFixtureMissing"));
     }
 
     // URL / Navigation requirement
@@ -444,12 +451,12 @@ function validateAndSimulateTask(code: string, taskRecord: any): { isValid: bool
         if (code.includes('page.goto')) {
             const hasCorrectUrl = code.includes(targetUrl) || code.includes(urlDomain);
             if (hasCorrectUrl) {
-                passedSteps.push(`Перехід на ${targetUrl} (await page.goto)`);
+                passedSteps.push(t("navigationChecked", { url: targetUrl }));
             } else {
-                failedSteps.push(`Невірний URL у page.goto: очікується перехід на '${targetUrl}'`);
+                failedSteps.push(t("navigationWrongUrl", { url: targetUrl }));
             }
         } else {
-            failedSteps.push(`Відсутній перехід на сторінку: використайте await page.goto('${targetUrl}')`);
+            failedSteps.push(t("navigationMissing", { url: targetUrl }));
         }
     }
 
@@ -463,77 +470,77 @@ function validateAndSimulateTask(code: string, taskRecord: any): { isValid: bool
         if (/expect\s*\(/.test(code)) {
             if (combinedText.includes('toHaveTitle')) {
                 if (code.includes('toHaveTitle')) {
-                    passedSteps.push("Перевірка заголовка вкладки через await expect(page).toHaveTitle(...)");
+                    passedSteps.push(t("titleChecked"));
                 } else {
-                    failedSteps.push("Відсутня перевірка заголовка вкладки: очікується await expect(page).toHaveTitle(...)");
+                    failedSteps.push(t("titleMissing"));
                 }
             } else if (combinedText.includes('toHaveText')) {
                 if (code.includes('toHaveText')) {
-                    passedSteps.push("Перевірка тексту через await expect(locator).toHaveText(...)");
+                    passedSteps.push(t("textChecked"));
                 } else {
-                    failedSteps.push("Відсутня перевірка тексту елемента: очікується await expect(locator).toHaveText(...)");
+                    failedSteps.push(t("textMissing"));
                 }
             } else if (combinedText.includes('toBeVisible')) {
                 if (code.includes('toBeVisible')) {
-                    passedSteps.push("Перевірка видимості через await expect(locator).toBeVisible()");
+                    passedSteps.push(t("visibilityChecked"));
                 } else {
-                    failedSteps.push("Відсутня перевірка видимості: очікується await expect(locator).toBeVisible()");
+                    failedSteps.push(t("visibilityMissing"));
                 }
             } else if (combinedText.includes('toHaveCount')) {
                 if (code.includes('toHaveCount')) {
-                    passedSteps.push("Перевірка кількості через await expect(locator).toHaveCount(...)");
+                    passedSteps.push(t("countChecked"));
                 } else {
-                    failedSteps.push("Відсутня перевірка кількості елементів: очікується await expect(locator).toHaveCount(...)");
+                    failedSteps.push(t("countMissing"));
                 }
             } else {
-                passedSteps.push("Виконано перевірку результату через expect(...)");
+                passedSteps.push(t("assertionChecked"));
             }
         } else {
-            failedSteps.push("Відсутнє твердження (assertion): використайте await expect(...) для валідації результату");
+            failedSteps.push(t("assertionMissing"));
         }
     }
 
     // Click requirement
     if (combinedText.includes('.click(') || combinedText.includes('клік')) {
         if (code.includes('.click(')) {
-            passedSteps.push("Виконано клік по елементу (.click())");
+            passedSteps.push(t("clickChecked"));
         } else {
-            failedSteps.push("Відсутня дія кліку: використайте await locator.click()");
+            failedSteps.push(t("clickMissing"));
         }
     }
 
     // Fill requirement
     if (combinedText.includes('.fill(') || combinedText.includes('введення тексту')) {
         if (code.includes('.fill(')) {
-            passedSteps.push("Виконано введення тексту (.fill())");
+            passedSteps.push(t("fillChecked"));
         } else {
-            failedSteps.push("Відсутнє введення тексту в інпут: використайте await locator.fill('значення')");
+            failedSteps.push(t("fillMissing"));
         }
     }
 
     // If any failed steps exist
     if (failedSteps.length > 0) {
         const errorLog = [
-            consoleSection + `Running 1 test using 1 worker`,
+            consoleSection + t("starting"),
             `[1/1] active.spec.ts › ${taskTitle}`,
             ``,
             ...passedSteps.map(s => `  ✓ ${s}`),
             ...failedSteps.map(s => `  ✗ ${s}`),
             ``,
-            `Error: Test assertion failed. Some requirements are not met.`,
-            `1 failed (95ms)`
+            t("requirementsFailed"),
+            t("failed", { time: 95 })
         ].join('\n');
         return { isValid: false, logs: errorLog };
     }
 
     // All requirements passed!
     const successLog = [
-        consoleSection + `Running 1 test using 1 worker`,
+        consoleSection + t("starting"),
         `[1/1] active.spec.ts › ${taskTitle}`,
         ``,
         ...passedSteps.map(s => `  ✓ ${s}`),
         ``,
-        `1 passed (280ms)`
+        t("passed", { time: 280 })
     ].join('\n');
 
     return { isValid: true, logs: successLog };

@@ -189,7 +189,7 @@ export default function TaskView({ task, isProduction, nextTask, submission, has
             const res = await fetch("/api/tasks/run", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ code, taskId: task.id }),
+                body: JSON.stringify({ code, taskId: task.id, locale }),
             })
 
             const data = await res.json()

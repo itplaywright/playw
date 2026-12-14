@@ -68,20 +68,20 @@ export async function POST(
             return NextResponse.json({ error: "Conversation not found" }, { status: 404 })
         }
 
-        const [insertRes] = await db.insert(supportMessages).values({
-            conversationId: convId,
-            senderType: "admin",
-            senderName: session?.user?.name || "Ментор / Підтримка",
-            content: trimmed,
-        })
-
-        await db.update(supportConversations)
-            .set({
-                unreadByUser: true,
-                unreadByAdmin: false,
-                lastMessageAt: new Date(),
+        const savedMessage = await db.transaction(async (tx) => {
+            await tx.update(supportConversations)
+                .set({ unreadByUser: true, unreadByAdmin: false, lastMessageAt: new Date() })
+                .where(eq(supportConversations.id, convId))
+            const [insertRes] = await tx.insert(supportMessages).values({
+                conversationId: convId,
+                senderType: "admin",
+                senderName: session?.user?.name || "Ментор / Підтримка",
+                content: trimmed,
             })
-            .where(eq(supportConversations.id, convId))
+            const [message] = await tx.select().from(supportMessages)
+                .where(eq(supportMessages.id, insertRes.insertId))
+            return message
+        })
 
         // If user has connected Telegram, notify them there too
         if (conv.userId && process.env.TELEGRAM_BOT_TOKEN) {
@@ -105,10 +105,6 @@ export async function POST(
                 }
             }
         }
-
-        const [savedMessage] = await db.select()
-            .from(supportMessages)
-            .where(eq(supportMessages.id, insertRes.insertId))
 
         return NextResponse.json({ message: savedMessage })
     } catch (error) {

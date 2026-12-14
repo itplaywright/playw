@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useMemo } from "react"
+import { useEffect, useState, useMemo } from "react"
 import {
     User as UserIcon,
     Shield,
@@ -40,6 +40,7 @@ import {
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { useLocale } from "next-intl"
+import { useRouter as useLocalizedRouter } from "@/i18n/routing"
 
 function courseLabel(language: string | null) {
     switch (language) {
@@ -84,6 +85,7 @@ interface UsersClientProps {
     initialUsers: UserData[]
     roles: Role[]
     totalTasks: number
+    initialPresenceAt: number
 }
 
 const translations = {
@@ -341,11 +343,74 @@ const translations = {
     }
 }
 
-export default function UsersClient({ initialUsers, roles, totalTasks }: UsersClientProps) {
+export default function UsersClient({ initialUsers, roles, totalTasks, initialPresenceAt }: UsersClientProps) {
     const locale = useLocale()
     const t = translations[locale as "ru" | "uk" | "en"] || translations.ru
 
     const [users, setUsers] = useState<UserData[]>(initialUsers)
+    const [presence, setPresence] = useState<{ now: number; activity: Record<string, string> }>({ now: initialPresenceAt, activity: {} })
+    const [openingChat, setOpeningChat] = useState<string | null>(null)
+    const localizedRouter = useLocalizedRouter()
+    const chatLabels = locale === "uk"
+        ? { online: "Онлайн", offline: "Офлайн", write: "Написати", error: "Не вдалося відкрити чат", lastSeen: "Остання активність" }
+        : locale === "ru"
+            ? { online: "Онлайн", offline: "Офлайн", write: "Написать", error: "Не удалось открыть чат", lastSeen: "Последняя активность" }
+            : { online: "Online", offline: "Offline", write: "Message", error: "Could not open the chat", lastSeen: "Last active" }
+
+    useEffect(() => {
+        const controller = new AbortController()
+        let pending = false
+        let lastRefresh = performance.now()
+        async function refreshPresence() {
+            if (document.visibilityState !== "visible" || pending) return
+            pending = true
+            try {
+                const res = await fetch("/api/admin/users/presence", { signal: controller.signal, cache: "no-store" })
+                if (!res.ok) throw new Error("Presence request failed")
+                const { now, activity } = await res.json() as { now: number; activity: { id: string; lastSeenAt: string }[] }
+                if (controller.signal.aborted) return
+                setPresence(previous => ({
+                    now,
+                    activity: { ...previous.activity, ...Object.fromEntries(activity.map(row => [row.id, row.lastSeenAt])) },
+                }))
+            } catch {
+                if (!controller.signal.aborted) {
+                    const elapsed = performance.now() - lastRefresh
+                    setPresence(previous => ({ ...previous, now: previous.now + elapsed }))
+                }
+            } finally {
+                lastRefresh = performance.now()
+                pending = false
+            }
+        }
+        void refreshPresence()
+        const interval = window.setInterval(refreshPresence, 45_000)
+        document.addEventListener("visibilitychange", refreshPresence)
+        return () => {
+            controller.abort()
+            window.clearInterval(interval)
+            document.removeEventListener("visibilitychange", refreshPresence)
+        }
+    }, [])
+
+    async function openSupportChat(user: UserData) {
+        if (openingChat) return
+        setOpeningChat(user.id)
+        try {
+            const res = await fetch("/api/admin/chat", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ userId: user.id }),
+            })
+            if (!res.ok) throw new Error("Could not open chat")
+            const { id } = await res.json()
+            localizedRouter.push({ pathname: "/admin/chat", query: { conversationId: id } })
+        } catch {
+            toast.error(chatLabels.error)
+        } finally {
+            setOpeningChat(null)
+        }
+    }
     const [searchTerm, setSearchTerm] = useState("")
     const [statusFilter, setStatusFilter] = useState<"all" | "active" | "admin" | "subscribed" | "blocked" | "online">("all")
     const [roleFilter, setRoleFilter] = useState<string>("all")
@@ -459,10 +524,34 @@ export default function UsersClient({ initialUsers, roles, totalTasks }: UsersCl
     const maxTasks = totalTasks > 0 ? totalTasks : 30
 
     // KPI Metrics
-    const isUserOnline = (lastSeenAt?: Date | string | null) => {
-        if (!lastSeenAt) return false
-        return Date.now() - new Date(lastSeenAt).getTime() < 5 * 60 * 1000
+    const lastSeen = (user: UserData) => presence.activity[user.id] || user.lastSeenAt
+    const isUserOnline = (user: UserData) => {
+        const seen = lastSeen(user)
+        return Boolean(seen && presence.now && !user.isBlocked && presence.now - new Date(seen).getTime() < 5 * 60_000)
     }
+    const relativeTime = new Intl.RelativeTimeFormat(locale, { numeric: "always", style: "short" })
+    const renderPresence = (user: UserData) => {
+        const online = isUserOnline(user)
+        const seen = lastSeen(user)
+        const minutes = seen && presence.now ? Math.floor((presence.now - new Date(seen).getTime()) / 60_000) : 0
+        const recent = minutes >= 1440 ? relativeTime.format(-Math.floor(minutes / 1440), "day")
+            : minutes >= 60 ? relativeTime.format(-Math.floor(minutes / 60), "hour")
+                : minutes > 0 ? relativeTime.format(-minutes, "minute") : ""
+        return (
+            <span className={`mt-1.5 flex items-center gap-1.5 text-xs ${online ? "text-emerald-500" : "text-muted-foreground"}`}
+                title={!online && seen ? `${chatLabels.lastSeen}: ${new Date(seen).toLocaleString(locale)}` : undefined}>
+                <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-current" />
+                {online ? chatLabels.online : [chatLabels.offline, recent].filter(Boolean).join(" · ")}
+            </span>
+        )
+    }
+    const renderChatButton = (user: UserData) => user.role !== "admin" && (
+        <button type="button" onClick={() => openSupportChat(user)} disabled={openingChat !== null}
+            className="inline-flex items-center gap-1.5 rounded-lg p-2 text-xs font-semibold text-blue-500 hover:bg-blue-500/10 disabled:opacity-50">
+            <Send aria-hidden="true" className="size-4" />
+            {chatLabels.write}
+        </button>
+    )
 
     const kpi = useMemo(() => {
         const total = users.length
@@ -470,9 +559,9 @@ export default function UsersClient({ initialUsers, roles, totalTasks }: UsersCl
         const admins = users.filter(u => u.role === "admin").length
         const subscribed = users.filter(u => u.dynamicRoleId !== null).length
         const blocked = users.filter(u => u.isBlocked).length
-        const online = users.filter(u => isUserOnline(u.lastSeenAt)).length
+        const online = users.filter(isUserOnline).length
         return { total, active, admins, subscribed, blocked, online }
-    }, [users])
+    }, [users, presence])
 
     // Filter and Sort
     const filteredUsers = useMemo(() => {
@@ -496,7 +585,7 @@ export default function UsersClient({ initialUsers, roles, totalTasks }: UsersCl
             if (statusFilter === "admin" && user.role !== "admin") return false
             if (statusFilter === "subscribed" && user.dynamicRoleId === null) return false
             if (statusFilter === "blocked" && !user.isBlocked) return false
-            if (statusFilter === "online" && !isUserOnline(user.lastSeenAt)) return false
+            if (statusFilter === "online" && !isUserOnline(user)) return false
 
             // Role / Plan filter
             if (roleFilter === "none" && user.dynamicRoleId !== null) return false
@@ -525,7 +614,7 @@ export default function UsersClient({ initialUsers, roles, totalTasks }: UsersCl
             }
             return 0
         })
-    }, [users, searchTerm, statusFilter, roleFilter, sortBy])
+    }, [users, searchTerm, statusFilter, roleFilter, sortBy, presence])
 
     // Paginated Users
     const paginatedUsers = useMemo(() => {
@@ -1124,11 +1213,13 @@ export default function UsersClient({ initialUsers, roles, totalTasks }: UsersCl
                                                         </>
                                                     )}
                                                 </button>
+                                                {renderPresence(user)}
                                             </td>
 
                                             {/* Actions */}
                                             <td className="py-4 px-4 whitespace-nowrap text-right">
                                                 <div className="flex items-center justify-end gap-1" onClick={(e) => e.stopPropagation()}>
+                                                    {renderChatButton(user)}
                                                     <button
                                                         onClick={() => impersonateUser(user.id)}
                                                         disabled={isRowUpdating}
@@ -1222,6 +1313,7 @@ export default function UsersClient({ initialUsers, roles, totalTasks }: UsersCl
                                                 <p className="text-xs text-muted-foreground font-mono truncate mt-0.5" title={user.email || ""}>
                                                     {user.email || "No email"}
                                                 </p>
+                                                {renderPresence(user)}
                                             </div>
                                         </div>
 
@@ -1284,7 +1376,7 @@ export default function UsersClient({ initialUsers, roles, totalTasks }: UsersCl
                                 </div>
 
                                 {/* Card Bottom Details */}
-                                <div className="pt-3 border-t border-border/50 flex items-center justify-between text-[11px] text-muted-foreground">
+                                <div className="pt-3 border-t border-border/50 flex flex-wrap items-center justify-between text-[11px] text-muted-foreground">
                                     <span className="flex items-center gap-1 font-medium">
                                         <Calendar className="w-3 h-3 opacity-50" />
                                         {user.createdAt ? new Date(user.createdAt).toLocaleDateString() : "—"}
@@ -1295,6 +1387,9 @@ export default function UsersClient({ initialUsers, roles, totalTasks }: UsersCl
                                     >
                                         {user.role === "admin" ? t.roleAdmin : t.roleUser}
                                     </button>
+                                    {user.role !== "admin" && (
+                                        <div onClick={(e) => e.stopPropagation()}>{renderChatButton(user)}</div>
+                                    )}
                                 </div>
                             </div>
                         )

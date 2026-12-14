@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useCallback } from "react"
 import { MessagesSquare, Send, Loader2, User, Clock, RefreshCw, Trash2 } from "lucide-react"
 import { toast } from "sonner"
+import { useSearchParams } from "next/navigation"
 
 interface Conversation {
     id: number
@@ -28,8 +29,10 @@ interface ChatMessage {
 }
 
 export default function AdminChatPage() {
+    const searchParams = useSearchParams()
+    const linkedId = Number(searchParams.get("conversationId")) || null
     const [conversations, setConversations] = useState<Conversation[]>([])
-    const [selectedId, setSelectedId] = useState<number | null>(null)
+    const [selectedId, setSelectedId] = useState<number | null>(linkedId)
     const [messages, setMessages] = useState<ChatMessage[]>([])
     const [reply, setReply] = useState("")
     const [isLoading, setIsLoading] = useState(true)
@@ -38,7 +41,7 @@ export default function AdminChatPage() {
 
     const fetchConversations = useCallback(async () => {
         try {
-            const res = await fetch("/api/admin/chat")
+            const res = await fetch(selectedId ? `/api/admin/chat?conversationId=${selectedId}` : "/api/admin/chat")
             if (res.ok) {
                 const data = await res.json()
                 setConversations(data)
@@ -48,20 +51,21 @@ export default function AdminChatPage() {
         } finally {
             setIsLoading(false)
         }
-    }, [])
+    }, [selectedId])
 
-    const fetchMessages = useCallback(async (id: number) => {
+    const fetchMessages = useCallback(async (id: number, signal?: AbortSignal) => {
         try {
-            const res = await fetch(`/api/admin/chat/${id}`)
+            const res = await fetch(`/api/admin/chat/${id}`, { signal })
             if (res.ok) {
                 const data = await res.json()
+                if (signal?.aborted) return
                 setMessages(data.messages || [])
                 setConversations(prev =>
                     prev.map(c => (c.id === id ? { ...c, unreadByAdmin: false } : c))
                 )
             }
         } catch (err) {
-            console.error(err)
+            if (!signal?.aborted) console.error(err)
         }
     }, [])
 
@@ -72,10 +76,20 @@ export default function AdminChatPage() {
     }, [fetchConversations])
 
     useEffect(() => {
+        setSelectedId(linkedId)
+    }, [linkedId])
+
+    useEffect(() => {
+        setMessages([])
+        setReply("")
         if (!selectedId) return
-        fetchMessages(selectedId)
-        const interval = setInterval(() => fetchMessages(selectedId), 6000)
-        return () => clearInterval(interval)
+        const controller = new AbortController()
+        fetchMessages(selectedId, controller.signal)
+        const interval = setInterval(() => fetchMessages(selectedId, controller.signal), 6000)
+        return () => {
+            controller.abort()
+            clearInterval(interval)
+        }
     }, [selectedId, fetchMessages])
 
     useEffect(() => {

@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useCallback } from "react"
 import { usePathname } from "next/navigation"
 import { useLocale } from "next-intl"
 import { MessageCircle, X, Send, Loader2, Sparkles, CheckCheck } from "lucide-react"
+import { toast } from "sonner"
 
 interface ChatMessage {
     id: number
@@ -54,6 +55,10 @@ export default function SupportChatWidget({ user }: Props) {
     const [guestToken, setGuestToken] = useState("")
 
     const messagesEndRef = useRef<HTMLDivElement>(null)
+    const notifiedMessage = useRef<number | null>(null)
+    const newMessageLabel = locale === "uk" ? "Нове повідомлення від підтримки"
+        : locale === "ru" ? "Новое сообщение от поддержки" : "New message from support"
+    const openChatLabel = locale === "uk" ? "Відкрити чат" : locale === "ru" ? "Открыть чат" : "Open chat"
 
     useEffect(() => {
         if (!user?.id) {
@@ -81,7 +86,7 @@ export default function SupportChatWidget({ user }: Props) {
     }, [user?.id, guestToken])
 
     useEffect(() => {
-        if (isHiddenRoute) return
+        if (isHiddenRoute || user?.role === "admin") return
         if (!user?.id && !guestToken) return
 
         setIsLoading(true)
@@ -92,7 +97,19 @@ export default function SupportChatWidget({ user }: Props) {
         }, isOpen ? 6000 : 25000)
 
         return () => clearInterval(interval)
-    }, [isHiddenRoute, user?.id, guestToken, isOpen, fetchMessages])
+    }, [isHiddenRoute, user?.id, user?.role, guestToken, isOpen, fetchMessages])
+
+    useEffect(() => {
+        if (!user?.id || user.role === "admin" || isHiddenRoute || isOpen || !unread) return
+        const latest = messages.reduce<ChatMessage | null>((latestAdmin, message) =>
+            message.senderType === "admin" ? message : latestAdmin, null)
+        if (!latest || latest.id === notifiedMessage.current) return
+        notifiedMessage.current = latest.id
+        toast(newMessageLabel, {
+            id: `support-message-${latest.id}`,
+            action: { label: openChatLabel, onClick: () => setIsOpen(true) },
+        })
+    }, [user?.id, user?.role, isHiddenRoute, isOpen, unread, messages, newMessageLabel, openChatLabel])
 
     useEffect(() => {
         if (isOpen) {
@@ -304,7 +321,7 @@ export default function SupportChatWidget({ user }: Props) {
                         fetchMessages(true)
                     }
                 }}
-                aria-label={title}
+                aria-label={unread && !isOpen ? `${title}. ${newMessageLabel}` : title}
                 className="group relative w-14 h-14 rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white shadow-2xl shadow-blue-600/40 border border-white/20 flex items-center justify-center transition-all duration-300 hover:scale-105 active:scale-95"
             >
                 {isOpen ? (

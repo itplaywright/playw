@@ -3,6 +3,7 @@ import { db } from "@/db"
 import { supportConversations, supportMessages } from "@/db/schema"
 import { NextResponse } from "next/server"
 import { eq, asc, desc } from "drizzle-orm"
+import { getOrCreateSupportConversation } from "@/lib/support-conversation"
 
 export async function GET(req: Request) {
     try {
@@ -101,9 +102,17 @@ export async function POST(req: Request) {
 
         const now = new Date()
 
+        if (!conv && session?.user?.id) {
+            conv = await getOrCreateSupportConversation(session.user.id, {
+                guestToken: guestToken || null,
+                guestName: guestName?.trim() || null,
+                guestContact: guestContact?.trim() || null,
+            })
+            if (!conv) return NextResponse.json({ error: "User not found" }, { status: 404 })
+        }
+
         if (!conv) {
             const [res] = await db.insert(supportConversations).values({
-                userId: session?.user?.id || null,
                 guestToken: guestToken || null,
                 guestName: guestName?.trim() || null,
                 guestContact: guestContact?.trim() || null,

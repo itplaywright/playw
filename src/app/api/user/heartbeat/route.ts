@@ -10,6 +10,9 @@ export async function POST() {
         if (!session?.user?.id) {
             return NextResponse.json({ ok: false }, { status: 401 })
         }
+        if ("isImpersonating" in session.user && session.user.isImpersonating) {
+            return NextResponse.json({ ok: true })
+        }
 
         await db
             .update(users)

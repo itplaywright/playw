@@ -49,5 +49,5 @@ export default async function AdminUsersPage() {
     const allRoles = await db.select().from(roles).orderBy(asc(roles.name))
     const totalTasksCount = await db.select({ count: count() }).from(tasks).then(r => r[0]?.count || 0)
 
-    return <UsersClient initialUsers={allUsers} roles={allRoles} totalTasks={totalTasksCount} />
+    return <UsersClient initialUsers={allUsers} roles={allRoles} totalTasks={totalTasksCount} initialPresenceAt={Date.now()} />
 }

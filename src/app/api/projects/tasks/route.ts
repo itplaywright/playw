@@ -5,7 +5,7 @@ import { NextResponse } from "next/server"
 import { eq, and, asc } from "drizzle-orm"
 import { alias } from "drizzle-orm/mysql-core"
 import { getUserPermissions } from "@/lib/permissions"
-import { PREMIER_BOARD_ID, premierDemoTasks, withPremierTaskCopy } from "@/lib/premierProjectTasks"
+import { PREMIER_BOARD_ID, isPremierPlaceholder, premierDemoTasks, withPremierTaskCopy } from "@/lib/premierProjectTasks"
 
 export async function GET(req: Request) {
     const session = await auth()
@@ -81,6 +81,7 @@ export async function GET(req: Request) {
     // 2. Personal tasks created by other non-admin students are HIDDEN.
     // 3. Shared/Admin tasks are visible only if targetRoleIds is empty or matches effectiveRoleId.
     const accessibleTasks = tasks.filter(task => {
+        if (isPremierPlaceholder(task)) return false
         const isMyPersonalTask = task.creatorId === session.user.id || task.assigneeId === session.user.id
         if (isMyPersonalTask) {
             return true

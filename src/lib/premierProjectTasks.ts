@@ -1,6 +1,11 @@
 import type { TaskHelperData } from "./projectTaskSnippets"
+import { premierExistingGoals, premierPaidBriefs } from "./premierPaidBriefs"
 
 export const PREMIER_BOARD_ID = 4
+
+export function isPremierPlaceholder(task: { boardId: number; id: number; title: string }) {
+    return task.boardId === PREMIER_BOARD_ID && task.id === 102 && task.title === "ыыы"
+}
 
 type Language = "typescript" | "python" | "csharp"
 type Copy = [string, string, string]
@@ -12,6 +17,21 @@ const demoIds = {
 } satisfies Record<Language, number[]>
 
 const stackNames = { typescript: "TypeScript", python: "Python", csharp: "C#" }
+
+const briefHeadings = ["Задача від продакт-менеджера", "Задача от продакт-менеджера", "Product manager brief"]
+const behaviorHeadings = ["Очікувана поведінка", "Ожидаемое поведение", "Expected behavior"]
+const releaseCopy = [
+    "Якщо результат суперечить очікуваній поведінці, зафіксуйте дефект і поясніть його вплив на користувача.",
+    "Если результат противоречит ожидаемому поведению, заведите дефект и объясните его влияние на пользователя.",
+    "If the result differs from expected behavior, file a defect and explain its impact on the visitor.",
+]
+
+export function getPremierExistingBrief(boardId: number, taskId: number, locale: "uk" | "ru" | "en") {
+    const goal = boardId === PREMIER_BOARD_ID && premierExistingGoals[taskId]
+    if (!goal) return
+    const index = locale === "en" ? 2 : locale === "ru" ? 1 : 0
+    return [briefHeadings[index] + "\n" + goal[index], releaseCopy[index]].join("\n\n")
+}
 
 const event = {
     title: ["Картка відкриває потрібну подію", "Карточка открывает нужное событие", "An event card opens the correct event"] as Copy,
@@ -77,62 +97,72 @@ export function premierDemoTasks<T extends { id: number }>(tasks: T[], language:
 
 export function getPremierTask(boardId: number, taskId: number) {
     if (boardId !== PREMIER_BOARD_ID) return
-    for (const language of Object.keys(demoIds) as Language[]) {
-        const index = demoIds[language].indexOf(taskId)
-        if (index === -1) continue
-        const spec = index === 0 ? event : privacy
-        const [title, titleRu, titleEn] = spec.title.map(title => "[" + stackNames[language] + "] " + title)
-        const [description, descriptionRu, descriptionEn] = spec.story.map((story, i) => story + "\n\n" + [
-            "Що здати\nФайл UI-тесту та README з командою запуску і результатом кожної перевірки: картка або ширина екрана, очікуване й фактичне. Якщо є розбіжність, додайте кроки відтворення та скриншот або Playwright Trace.",
-            "Что сдать\nФайл UI-теста и README с командой запуска и результатом каждой проверки: карточка или ширина экрана, ожидаемое и фактическое. Если есть расхождение, приложите шаги воспроизведения и скриншот или Playwright Trace.",
-            "Deliverable\nSubmit the UI test file and a README with the run command and each result: card or viewport, expected behavior, and actual behavior. For any mismatch, include reproduction steps and a screenshot or Playwright trace.",
-        ][i])
-        const starterCode = {
-            typescript: [
-                'import { test, expect } from "@playwright/test";',
-                "",
-                'test("' + spec.name + '", async ({ page }) => {',
-                '    await page.goto("https://www.premieronline.com/");',
-                ...spec.steps.map(step => "    // TODO: " + step),
-                '    throw new Error("Implement the acceptance criteria");',
-                "});",
-            ].join("\n"),
-            python: [
-                "from playwright.sync_api import Page, expect",
-                "",
-                "def test_" + spec.name + "(page: Page):",
-                '    page.goto("https://www.premieronline.com/")',
-                ...spec.steps.map(step => "    # TODO: " + step),
-                '    raise NotImplementedError("Implement the acceptance criteria")',
-            ].join("\n"),
-            csharp: [
-                "using System.Threading.Tasks;",
-                "using Microsoft.Playwright.NUnit;",
-                "using NUnit.Framework;",
-                "",
-                "public class PremierTests : PageTest",
-                "{",
-                "    [Test]",
-                "    public async Task " + spec.csharpName + "()",
-                "    {",
-                '        await Page.GotoAsync("https://www.premieronline.com/");',
-                ...spec.steps.map(step => "        // TODO: " + step),
-                '        Assert.Fail("Implement the acceptance criteria");',
-                "    }",
-                "}",
-            ].join("\n"),
-        }[language]
-        const helper: TaskHelperData = {
-            language,
-            category: "Premier Online · UI",
-            starterCode,
-            acceptanceCriteria: spec.criteria[0],
-            acceptanceCriteriaRu: spec.criteria[1],
-            acceptanceCriteriaEn: spec.criteria[2],
-            tips: [],
-        }
-        return { title, titleRu, titleEn, description, descriptionRu, descriptionEn, helper }
+    const paid = premierPaidBriefs[taskId]
+    const language = paid ? "typescript" : (Object.keys(demoIds) as Language[]).find(stack => demoIds[stack].includes(taskId))
+    if (!language) return
+    const spec = paid ? {
+        title: paid[0],
+        story: paid[1].map((goal, i) => [
+            briefHeadings[i] + "\n" + goal,
+            behaviorHeadings[i] + "\n" + paid[2][i],
+            releaseCopy[i],
+        ].join("\n\n")),
+        criteria: paid[2].map(check => [check]),
+        steps: [paid[2][2]],
+        name: "verify_premier_journey",
+        csharpName: "VerifyPremierJourney",
+    } : demoIds[language][0] === taskId ? event : privacy
+    const [title, titleRu, titleEn] = spec.title.map(title => "[" + stackNames[language] + "] " + title)
+    const [description, descriptionRu, descriptionEn] = spec.story.map((story, i) => story + "\n\n" + [
+        "Що здати\nФайл UI-тесту та README з командою запуску і результатом кожної перевірки: картка або ширина екрана, очікуване й фактичне. Якщо є розбіжність, додайте кроки відтворення та скриншот або Playwright Trace.",
+        "Что сдать\nФайл UI-теста и README с командой запуска и результатом каждой проверки: карточка или ширина экрана, ожидаемое и фактическое. Если есть расхождение, приложите шаги воспроизведения и скриншот или Playwright Trace.",
+        "Deliverable\nSubmit the UI test file and a README with the run command and each result: card or viewport, expected behavior, and actual behavior. For any mismatch, include reproduction steps and a screenshot or Playwright trace.",
+    ][i])
+    const starterCode = {
+        typescript: [
+            'import { test, expect } from "@playwright/test";',
+            "",
+            'test("' + spec.name + '", async ({ page }) => {',
+            '    await page.goto("https://www.premieronline.com/");',
+            ...spec.steps.map(step => "    // TODO: " + step),
+            '    throw new Error("Implement the acceptance criteria");',
+            "});",
+        ].join("\n"),
+        python: [
+            "from playwright.sync_api import Page, expect",
+            "",
+            "def test_" + spec.name + "(page: Page):",
+            '    page.goto("https://www.premieronline.com/")',
+            ...spec.steps.map(step => "    # TODO: " + step),
+            '    raise NotImplementedError("Implement the acceptance criteria")',
+        ].join("\n"),
+        csharp: [
+            "using System.Threading.Tasks;",
+            "using Microsoft.Playwright.NUnit;",
+            "using NUnit.Framework;",
+            "",
+            "public class PremierTests : PageTest",
+            "{",
+            "    [Test]",
+            "    public async Task " + spec.csharpName + "()",
+            "    {",
+            '        await Page.GotoAsync("https://www.premieronline.com/");',
+            ...spec.steps.map(step => "        // TODO: " + step),
+            '        Assert.Fail("Implement the acceptance criteria");',
+            "    }",
+            "}",
+        ].join("\n"),
+    }[language]
+    const helper: TaskHelperData = {
+        language,
+        category: "Premier Online · UI",
+        starterCode,
+        acceptanceCriteria: spec.criteria[0],
+        acceptanceCriteriaRu: spec.criteria[1],
+        acceptanceCriteriaEn: spec.criteria[2],
+        tips: [],
     }
+    return { title, titleRu, titleEn, description, descriptionRu, descriptionEn, helper }
 }
 
 export function withPremierTaskCopy<T extends { id: number; boardId: number }>(task: T): T {

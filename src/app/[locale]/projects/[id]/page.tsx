@@ -6,7 +6,7 @@ import { alias } from "drizzle-orm/mysql-core"
 import { notFound, redirect } from "next/navigation"
 import ProjectBoardContent from "@/components/projects/ProjectBoardContent"
 import { getUserPermissions } from "@/lib/permissions"
-import { PREMIER_BOARD_ID, premierDemoTasks, withPremierTaskCopy } from "@/lib/premierProjectTasks"
+import { PREMIER_BOARD_ID, isPremierPlaceholder, premierDemoTasks, withPremierTaskCopy } from "@/lib/premierProjectTasks"
 
 export default async function ProjectBoardPage({ params }: { params: Promise<{ id: string, locale: string }> }) {
     const session = await auth()
@@ -120,6 +120,7 @@ export default async function ProjectBoardPage({ params }: { params: Promise<{ i
     // 2. Role-based task restrictions + private personal tasks
     const filteredTasks = tasks.filter(task => {
         if (isAdmin) return true
+        if (isPremierPlaceholder(task)) return false
 
         // Student-created cards are personal and do not need a language label.
         if (task.creator?.role !== "admin" && task.creatorId === session.user.id) return true

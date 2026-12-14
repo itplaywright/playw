@@ -10,7 +10,7 @@ import {
 } from "lucide-react"
 import { Link } from "@/i18n/routing"
 import { getTaskHelper } from "@/lib/projectTaskSnippets"
-import { getPremierTask } from "@/lib/premierProjectTasks"
+import { getPremierExistingBrief, getPremierTask } from "@/lib/premierProjectTasks"
 import { useTranslations, useLocale } from "next-intl"
 
 interface User {
@@ -96,10 +96,11 @@ export default function TaskDialog({
     })
     const [isSubmitting, setIsSubmitting] = useState(false)
     const [copiedCode, setCopiedCode] = useState(false)
-    const taskHelper = (task && getPremierTask(boardId, task.id)?.helper)
+    const premierTask = task && getPremierTask(boardId, task.id)
+    const taskHelper = premierTask?.helper
         || getTaskHelper(task?.title || title, task?.description || description)
     const hasEnglish = Boolean(task?.titleEn || task?.descriptionEn || taskHelper.acceptanceCriteriaEn?.length)
-    const defaultTab = (taskHelper.requirements || taskHelper.language === "csharp" || /^\[python\] pro:/i.test(task?.title || title)) && locale !== 'en'
+    const defaultTab = (premierTask || taskHelper.requirements || taskHelper.language === "csharp" || /^\[python\] pro:/i.test(task?.title || title)) && locale !== 'en'
         ? 'native'
         : hasEnglish ? 'jira' : 'details'
     const defaultRequirementsLang = defaultTab === 'native' ? 'native' : 'en'
@@ -152,6 +153,7 @@ export default function TaskDialog({
     const requirementsLocale = isJiraMode ? "en" : locale === "ru" ? "ru" : "uk"
     const currentDescription = (task && /^\[Python\]/i.test(task.title) ? taskHelper.requirements?.[requirementsLocale] : undefined)
         ?? (isJiraMode ? (task?.descriptionEn || task?.description || description) : nativeDesc)
+    const premierBrief = task && getPremierExistingBrief(boardId, task.id, requirementsLocale)
 
     useEffect(() => {
         setMounted(true)
@@ -482,7 +484,7 @@ export default function TaskDialog({
                                     {/* Description */}
                                     <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/10">
                                         <p className="text-xs sm:text-sm text-slate-200 whitespace-pre-wrap leading-relaxed font-sans">
-                                            {currentDescription || <span className="text-slate-500 italic">{t("noDesc")}</span>}
+                                            {[premierBrief, currentDescription].filter(Boolean).join("\n\n") || <span className="text-slate-500 italic">{t("noDesc")}</span>}
                                         </p>
                                         {taskHelper.fixtureUrl && (
                                             <a href={taskHelper.fixtureUrl} download="event-desk.html" className="mt-4 inline-block text-xs font-semibold text-sky-400 underline">

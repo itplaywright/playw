@@ -1,5 +1,8 @@
 {
   "TaskRunner": {
+    "pythonPassed": "Перевірки Python пройдено.",
+    "pythonFailed": "Перевірки Python не пройдено. Виправте помилку й запустіть код знову.",
+    "pythonUnavailable": "Ранер Python тимчасово недоступний.",
     "invalidRequest": "Некоректний запит",
     "defaultTitle": "Автоматизований тест",
     "executionError": "Помилка виконання коду: {error}",

@@ -13,6 +13,7 @@ import { useSearchParams } from "next/navigation"
 import { motion, AnimatePresence } from "framer-motion"
 
 interface TaskViewProps {
+    isPython?: boolean
     task: {
         id: number
         title: string
@@ -51,7 +52,7 @@ interface TaskViewProps {
     } | null
 }
 
-export default function TaskView({ task, isProduction, nextTask, submission, hasAiReview, trackInfo }: TaskViewProps) {
+export default function TaskView({ task, isPython = false, isProduction, nextTask, submission, hasAiReview, trackInfo }: TaskViewProps) {
     const locale = useLocale()
     const t = useTranslations("TaskView")
     const searchParams = useSearchParams()
@@ -683,18 +684,19 @@ export default function TaskView({ task, isProduction, nextTask, submission, has
                             <div className="flex-shrink-0 flex items-center justify-between px-4 py-2 bg-secondary/50 border-b border-border select-none">
                                 <div className="flex items-center gap-2">
                                     <div className="flex items-center gap-2 px-3 py-1 rounded-lg bg-card text-foreground text-xs font-bold border border-border shadow-sm">
-                                        <span className="text-blue-500 font-mono font-extrabold text-[11px]">TS</span>
-                                        <span className="tracking-tight">active.spec.ts</span>
+                                        <span className="text-blue-500 font-mono font-extrabold text-[11px]">{isPython ? "PY" : "TS"}</span>
+                                        <span className="tracking-tight">{isPython ? "solution.py" : "active.spec.ts"}</span>
                                     </div>
                                 </div>
                                 <div className="flex items-center gap-2.5 text-[10px] text-muted-foreground font-medium">
                                     <span className="hidden sm:inline">Playwright Test</span>
                                     <span className="hidden sm:inline">•</span>
-                                    <span className="font-mono text-blue-500 dark:text-blue-400 font-bold">TypeScript</span>
+                                    <span className="font-mono text-blue-500 dark:text-blue-400 font-bold">{isPython ? "Python" : "TypeScript"}</span>
                                 </div>
                             </div>
                             <div className="flex-1 min-h-0">
                                 <CodeEditor
+                                    language={isPython ? "python" : "typescript"}
                                     value={code}
                                     onChange={(val) => setCode(val || "")}
                                 />

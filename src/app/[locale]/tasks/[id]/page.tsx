@@ -71,14 +71,15 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
 
     const permissions = await getUserPermissions(session.user.id!, (session.user as any).role)
 
+    const currentTrack = task.trackId ? await db.query.tracks.findFirst({ where: eq(tracks.id, task.trackId) }) : null
+    const isPython = currentTrack?.courseLanguage === "python"
+
     // Access control: non-admins cannot see inactive tasks or tasks in inactive tracks or locked tracks
     if (!permissions.isAdmin) {
         if (!task.isActive) notFound()
 
         if (task.trackId) {
-            const track = await db.query.tracks.findFirst({
-                where: eq(tracks.id, task.trackId)
-            })
+            const track = currentTrack
             if (!track || !track.isActive) notFound()
 
             if (!permissions.canAccessTrack(track.order)) {
@@ -96,9 +97,6 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
     let trackInfo = null
 
     if (task.trackId) {
-        const currentTrack = await db.query.tracks.findFirst({
-            where: eq(tracks.id, task.trackId)
-        })
         const allTrackTasks = await db.query.tasks.findMany({
             where: (t, { and, eq }) => and(
                 eq(t.trackId, task.trackId),
@@ -145,12 +143,15 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
         orderBy: (ts, { desc }) => [desc(ts.createdAt)]
     })
 
+    const { expectedResult: _expectedResult, ...visibleTask } = task
+
     return (
         <div>
             <AdBlock placement="task" position="before" />
             {!permissions.isAdmin && task.trackId && <FirstTaskOpened taskId={taskId} />}
             <TaskView 
-                task={task} 
+                task={visibleTask}
+                isPython={isPython}
                 isProduction={isProduction} 
                 nextTask={nextTaskData} 
                 submission={submission as any}

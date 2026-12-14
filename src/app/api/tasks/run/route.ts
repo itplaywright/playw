@@ -14,8 +14,11 @@ import { results, tasks, tracks } from "@/db/schema"
 import { eq } from "drizzle-orm"
 import vm from "node:vm"
 import { getUserPermissions } from "@/lib/permissions"
+import { runPythonTask } from "@/lib/python-runner"
 
 const execAsync = promisify(exec)
+
+export const maxDuration = 60
 
 export async function POST(req: Request) {
     const session = await auth()
@@ -50,9 +53,11 @@ export async function POST(req: Request) {
                     initialCode: tasks.initialCode,
                     type: tasks.type,
                     trackId: tasks.trackId,
+                    expectedResult: tasks.expectedResult,
                     track: {
                         id: tracks.id,
                         order: tracks.order,
+                        courseLanguage: tracks.courseLanguage,
                         title: tracks.title
                     }
                 })
@@ -86,7 +91,15 @@ export async function POST(req: Request) {
         // In production without browser service, or if task is pure JS/TS (Level 0), use smart simulated runner
         const isPureCodeTask = !code.includes("test(") && !code.includes("@playwright/test");
 
-        if (process.env.NODE_ENV === "production" && (!browserServiceUrl || isPureCodeTask)) {
+        if (taskRecord?.track?.courseLanguage === "python") {
+            const result = await runPythonTask(code, taskRecord.expectedResult)
+            if (result.outcome === "unavailable") {
+                return NextResponse.json({ status: "failed", logs: t("pythonUnavailable") }, { status: 503 })
+            }
+            status = result.outcome
+            logs = [`solution.py › ${taskRecord.title}`, result.output, t(status === "passed" ? "pythonPassed" : "pythonFailed")]
+                .filter(Boolean).join("\n")
+        } else if (process.env.NODE_ENV === "production" && (!browserServiceUrl || isPureCodeTask)) {
             const report = validateAndSimulateTask(code, taskRecord, t);
             logs = report.logs;
             status = report.isValid ? "passed" : "failed";

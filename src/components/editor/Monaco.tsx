@@ -1,5 +1,6 @@
-
 "use client"
+
+import type { CourseLanguage } from "@/db/schema"
 
 import Editor from "@monaco-editor/react"
 
@@ -8,10 +9,13 @@ interface CodeEditorProps {
     defaultValue?: string
     onChange?: (value: string | undefined) => void
     readOnly?: boolean
+    language?: CourseLanguage
 }
 
-export default function CodeEditor({ value, defaultValue, onChange, readOnly }: CodeEditorProps) {
+export default function CodeEditor({ value, defaultValue, onChange, readOnly, language = "typescript" }: CodeEditorProps) {
     const handleEditorDidMount = (editor: any, monaco: any) => {
+        if (language !== "typescript") return
+
         // Configure TypeScript compiler options
         monaco.languages.typescript.typescriptDefaults.setCompilerOptions({
             target: monaco.languages.typescript.ScriptTarget.ESNext,
@@ -35,7 +39,7 @@ export default function CodeEditor({ value, defaultValue, onChange, readOnly }: 
     return (
         <Editor
             height="100%"
-            defaultLanguage="typescript"
+            language={language}
             value={value}
             defaultValue={defaultValue}
             theme="vs-dark"

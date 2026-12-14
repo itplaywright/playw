@@ -1,5 +1,8 @@
 {
   "TaskRunner": {
+    "pythonPassed": "Python checks passed.",
+    "pythonFailed": "Python checks failed. Fix the error and run the code again.",
+    "pythonUnavailable": "The Python runner is temporarily unavailable.",
     "invalidRequest": "Invalid request",
     "defaultTitle": "Automated test",
     "executionError": "Code execution error: {error}",

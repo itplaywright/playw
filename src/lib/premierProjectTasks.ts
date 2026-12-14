@@ -16,14 +16,34 @@ const stackNames = { typescript: "TypeScript", python: "Python", csharp: "C#" }
 const event = {
     title: ["Картка відкриває потрібну подію", "Карточка открывает нужное событие", "An event card opens the correct event"] as Copy,
     story: [
-        "Учасник вибирає забіг у каталозі. Якщо картка відкриє іншу подію, він може зареєструватися не на той забіг.",
-        "Участник выбирает забег в каталоге. Если карточка откроет другое событие, он может зарегистрироваться не на тот забег.",
-        "A participant chooses a race from the catalog. A card that opens the wrong event could send them to the wrong registration.",
+        "Задача від продакт-менеджера\nПеред випуском змін у каталозі підтвердити, що відвідувач, який вибрав забіг у Upcoming Events, потрапляє на сторінку саме цього забігу й може ознайомитися з умовами участі. Якщо каталог відкриває іншу подію, відвідувач ризикує зареєструватися на інший забіг.\n\nОчікувана поведінка\nНазва на сторінці відповідає назві вибраної картки. Після повернення до каталогу відвідувач може відкрити іншу подію і побачити її власні дані.\n\nРішення про випуск\nЯкщо хоча б одна картка відкриває іншу подію або показує чужу назву, заведіть дефект і позначте сценарій як такий, що блокує випуск. Перевірка завершується на сторінці події.",
+        "Задача от продакт-менеджера\nПеред выпуском изменений в каталоге подтвердить, что посетитель, выбравший забег в Upcoming Events, попадает на страницу именно этого забега и может ознакомиться с условиями участия. Если каталог открывает другое событие, посетитель рискует зарегистрироваться на другой забег.\n\nОжидаемое поведение\nНазвание на странице соответствует названию выбранной карточки. После возврата в каталог посетитель может открыть другое событие и увидеть его собственные данные.\n\nРешение о выпуске\nЕсли хотя бы одна карточка открывает другое событие или показывает чужое название, заведите дефект и пометьте сценарий как блокирующий выпуск. Проверка заканчивается на странице события.",
+        "Product manager brief\nBefore releasing catalog changes, confirm that visitors who select a race in Upcoming Events land on that race's page and can review its participation details. Opening a different event could lead to an incorrect registration.\n\nExpected behavior\nThe destination shows the selected card's event name. After returning to the catalog, the visitor can open another event and see that event's own details.\n\nRelease decision\nA card that opens another event or shows the wrong name blocks release. File a defect and stop testing at the event details page.",
     ] as Copy,
     criteria: [
-        ["На головній у блоці Upcoming Events виберіть видиму картку з посиланням /event/. Збережіть її назву та шлях перед кліком.", "Після кліку шлях збігається з посиланням картки, а видимий заголовок H1 містить ту саму назву з нормалізацією пробілів.", "На сторінці видно Event Information. Тест завершується до початку реєстрації."],
-        ["На главной в Upcoming Events выберите видимую карточку со ссылкой /event/. Сохраните её название и путь до клика.", "После клика путь совпадает со ссылкой карточки, а видимый заголовок H1 содержит то же название с нормализацией пробелов.", "На странице виден Event Information. Тест завершается до начала регистрации."],
-        ["On the homepage, choose a visible Upcoming Events card linking to /event/. Capture its name and path before clicking.", "After clicking, the path matches the card link and the visible H1 matches the captured name after whitespace normalization.", "Event Information is visible. Stop before entering registration."],
+        [
+            "У гостьовому сеансі знайдіть дві видимі картки в Upcoming Events із різними шляхами /event/. Запишіть назву й шлях кожної до переходу. Якщо доступно менше двох, тест має повідомити, якої передумови бракує.",
+            "Відкрийте першу картку. Перевірте домен www.premieronline.com, точний шлях і видимий H1. Назва має збігатися повністю після нормалізації пробілів. Переконайтеся, що кнопка Event Information видима.",
+            "Поверніться назад через історію браузера. Переконайтеся, що Upcoming Events знову видно, і відкрийте другу картку за збереженим шляхом. Повторіть перевірки. Тест має впасти, якщо обидві картки ведуть на ту саму сторінку або якщо URL правильний, а назва чужа.",
+            "Беріть назви та шляхи з поточного каталогу. Використовуйте очікування Playwright і завершіть тест на сторінці події, до початку реєстрації.",
+        ],
+        [
+            "В гостевом сеансе найдите две видимые карточки в Upcoming Events с разными путями /event/. Сохраните название и путь каждой до перехода. Если карточек меньше двух, тест должен сообщить, какого предусловия не хватает.",
+            "Откройте первую карточку. Проверьте домен www.premieronline.com, точный путь и видимый H1. Название должно совпасть целиком после нормализации пробелов. Убедитесь, что кнопка Event Information видна.",
+            "Вернитесь назад через историю браузера. Убедитесь, что Upcoming Events снова виден, и откройте вторую карточку по сохранённому пути. Повторите проверки. Тест должен упасть, если обе карточки открывают одну страницу или если URL правильный, а название чужое.",
+            "Берите названия и пути из текущего каталога. Используйте ожидания Playwright и завершите тест на странице события до начала регистрации.",
+        ],
+        [
+            "In a guest session, find two visible Upcoming Events cards with distinct /event/ paths. Capture both names and paths before navigating. If fewer than two are available, report the missing test precondition.",
+            "Open the first card. Assert the www.premieronline.com host, exact path, and visible H1. Match the full card name after normalizing whitespace. Assert that the Event Information button is visible.",
+            "Go back via browser history. Verify Upcoming Events is visible again and locate the second card by its captured path. Repeat the assertions. The test must catch both cards opening the same page and a correct URL displaying the wrong title.",
+            "Read names and paths from the current catalog. Use Playwright's retrying assertions and stop on the event page before registration.",
+        ],
+    ],
+    steps: [
+        "Capture two visible card names and distinct paths from Upcoming Events.",
+        "Open the first card and verify its host, path, title, and event information.",
+        "Go back, locate the second card by its captured path, and repeat the checks.",
     ],
     name: "event_card_opens_matching_details",
     csharpName: "EventCardOpensMatchingDetails",
@@ -32,14 +52,19 @@ const event = {
 const privacy = {
     title: ["Політика конфіденційності доступна з футера", "Политика конфиденциальности доступна из футера", "The footer opens the privacy policy"] as Copy,
     story: [
-        "Перед реєстрацією відвідувач хоче дізнатися, як обробляються його дані. Для цього документ має відкриватися без входу.",
-        "Перед регистрацией посетитель хочет понять, как обрабатываются его данные. Документ должен открываться без входа.",
-        "Before registering, a visitor wants to know how their data is used. The policy must be reachable without signing in.",
+        "Задача від продакт-менеджера\nПеред випуском змін у футері підтвердити, що відвідувач може прочитати політику конфіденційності перед створенням акаунта. Цей шлях потрібен і на телефоні, і на комп’ютері.\n\nОчікувана поведінка\nПосилання Privacy Policy з головної відкриває сам документ для гостя.\n\nРішення про випуск\nЯкщо хоча б на одному розмірі екрана посилання недоступне, веде до іншого документа або відкриває порожню сторінку, зафіксуйте дефект як блокувальний для сценарію.",
+        "Задача от продакт-менеджера\nПеред выпуском изменений в подвале подтвердить, что посетитель может прочитать политику конфиденциальности до создания аккаунта. Этот путь нужен на телефоне и на компьютере.\n\nОжидаемое поведение\nСсылка Privacy Policy с главной открывает сам документ для гостя.\n\nРешение о выпуске\nЕсли хотя бы на одном размере экрана ссылка недоступна, ведёт к другому документу или открывает пустую страницу, зафиксируйте дефект как блокирующий сценарий.",
+        "Product manager brief\nBefore releasing footer changes, confirm that visitors can read the privacy policy before creating an account, on both mobile and desktop.\n\nExpected behavior\nThe homepage's Privacy Policy link opens the policy document for a signed-out visitor.\n\nRelease decision\nTreat an unreachable link, a wrong destination, or a blank policy document at either viewport as a blocker for this journey.",
     ] as Copy,
     criteria: [
-        ["На головній знайдіть у футері видиме посилання Privacy Policy і перейдіть за ним як гість.", "Відкрита сторінка на www.premieronline.com має шлях /legal/privacy та видимий заголовок Privacy Policy.", "На сторінці видно текст документа, зокрема розділ What does this policy cover?"],
-        ["На главной найдите в футере видимую ссылку Privacy Policy и перейдите по ней как гость.", "Открытая страница на www.premieronline.com имеет путь /legal/privacy и видимый заголовок Privacy Policy.", "На странице виден текст документа, включая раздел What does this policy cover?"],
-        ["On the homepage, find the visible Privacy Policy link in the footer and follow it as a guest.", "The opened page is on www.premieronline.com at /legal/privacy and shows the Privacy Policy heading.", "The policy body is visible, including the What does this policy cover? section."],
+        ["Перевірте футер у двох гостьових контекстах Chromium шириною 390 і 1280 px. На кожній ширині перейдіть за видимим посиланням Privacy Policy з головної.", "Перевірте фактичну сторінку призначення, навіть якщо посилання відкрило нову вкладку. Домен має бути www.premieronline.com, шлях — /legal/privacy.", "Перевірте видимі заголовки Privacy Policy та What does this policy cover? Обидва прогони мають перевіряти вміст документа, щоб виявити порожню сторінку за правильною адресою."],
+        ["Проверьте футер в двух гостевых контекстах Chromium шириной 390 и 1280 px. На каждой ширине перейдите по видимой ссылке Privacy Policy с главной.", "Проверьте фактическую страницу назначения, даже если ссылка открыла новую вкладку. Домен должен быть www.premieronline.com, путь — /legal/privacy.", "Проверьте видимые заголовки Privacy Policy и What does this policy cover? Оба прогона должны проверять содержимое документа, чтобы обнаружить пустую страницу по правильному адресу."],
+        ["Run the guest journey in Chromium at widths of 390 and 1280 px. At each width, follow the visible Privacy Policy link from the homepage footer.", "Check the actual destination, including when the link opens a new tab. Assert the www.premieronline.com host and /legal/privacy path.", "Assert the visible Privacy Policy and What does this policy cover? headings at both widths. The test should catch an empty document served at the correct URL."],
+    ],
+    steps: [
+        "Run the scenario with both viewport widths in clean browser contexts.",
+        "Follow the footer link and resolve the destination page or tab.",
+        "Verify the destination host, path, and document headings.",
     ],
     name: "footer_opens_privacy_policy",
     csharpName: "FooterOpensPrivacyPolicy",
@@ -58,9 +83,9 @@ export function getPremierTask(boardId: number, taskId: number) {
         const spec = index === 0 ? event : privacy
         const [title, titleRu, titleEn] = spec.title.map(title => "[" + stackNames[language] + "] " + title)
         const [description, descriptionRu, descriptionEn] = spec.story.map((story, i) => story + "\n\n" + [
-            "Що здати: один UI-тест Playwright, команду запуску й короткий результат перевірки в README.",
-            "Что сдать: один UI-тест Playwright, команду запуска и краткий результат проверки в README.",
-            "Deliverable: one Playwright UI test, its run command, and a short result in the README.",
+            "Що здати\nФайл UI-тесту та README з командою запуску і результатом кожної перевірки: картка або ширина екрана, очікуване й фактичне. Якщо є розбіжність, додайте кроки відтворення та скриншот або Playwright Trace.",
+            "Что сдать\nФайл UI-теста и README с командой запуска и результатом каждой проверки: карточка или ширина экрана, ожидаемое и фактическое. Если есть расхождение, приложите шаги воспроизведения и скриншот или Playwright Trace.",
+            "Deliverable\nSubmit the UI test file and a README with the run command and each result: card or viewport, expected behavior, and actual behavior. For any mismatch, include reproduction steps and a screenshot or Playwright trace.",
         ][i])
         const starterCode = {
             typescript: [
@@ -68,7 +93,7 @@ export function getPremierTask(boardId: number, taskId: number) {
                 "",
                 'test("' + spec.name + '", async ({ page }) => {',
                 '    await page.goto("https://www.premieronline.com/");',
-                "    // TODO: Follow the guest scenario and add the acceptance assertions.",
+                ...spec.steps.map(step => "    // TODO: " + step),
                 '    throw new Error("Implement the acceptance criteria");',
                 "});",
             ].join("\n"),
@@ -77,7 +102,7 @@ export function getPremierTask(boardId: number, taskId: number) {
                 "",
                 "def test_" + spec.name + "(page: Page):",
                 '    page.goto("https://www.premieronline.com/")',
-                "    # TODO: Follow the guest scenario and add the acceptance assertions.",
+                ...spec.steps.map(step => "    # TODO: " + step),
                 '    raise NotImplementedError("Implement the acceptance criteria")',
             ].join("\n"),
             csharp: [
@@ -91,7 +116,7 @@ export function getPremierTask(boardId: number, taskId: number) {
                 "    public async Task " + spec.csharpName + "()",
                 "    {",
                 '        await Page.GotoAsync("https://www.premieronline.com/");',
-                "        // TODO: Follow the guest scenario and add the acceptance assertions.",
+                ...spec.steps.map(step => "        // TODO: " + step),
                 '        Assert.Fail("Implement the acceptance criteria");',
                 "    }",
                 "}",

@@ -5,7 +5,6 @@ import { Loader2 } from "lucide-react"
 import Image from "next/image"
 import { signIn } from "next-auth/react"
 import { useLocale, useTranslations } from "next-intl"
-import { getPathname } from "@/i18n/routing"
 
 const GoogleEnabled = createContext(false)
 
@@ -26,7 +25,8 @@ export function GoogleSignInButton({ redirectTo, disabled }: { redirectTo?: stri
         setPending(true)
         setError(false)
         try {
-            await signIn("google", { redirectTo: redirectTo || getPathname({ locale, href: "/dashboard" }) })
+            const destination = redirectTo || `/api/auth/continue?locale=${encodeURIComponent(locale)}`
+            await signIn("google", { redirectTo: destination })
         } catch {
             setError(true)
             setPending(false)

@@ -5,6 +5,7 @@ import { db } from "@/db"
 import { tasks, tracks, users } from "@/db/schema"
 import { auth } from "@/lib/auth"
 import { checkHasAccess } from "@/lib/access"
+import { getCourseLanguage } from "@/lib/course-language"
 import { getUserPermissions } from "@/lib/permissions"
 import { hasLocale } from "next-intl"
 import { routing } from "@/i18n/routing"
@@ -22,13 +23,13 @@ export async function markLearningStarted(taskId: number, locale: string): Promi
     if (!user || user.role === "admin") return false
     if (user.learningStartedAt) return true
 
-    const [task] = await db.select({ level: tracks.order })
+    const [task] = await db.select({ level: tracks.order, courseLanguage: tracks.courseLanguage })
         .from(tasks)
         .innerJoin(tracks, eq(tracks.id, tasks.trackId))
         .where(and(eq(tasks.id, taskId), eq(tasks.isActive, true), eq(tracks.isActive, true)))
         .limit(1)
 
-    if (!task) return false
+    if (!task || task.courseLanguage !== getCourseLanguage(user.programmingLanguage)) return false
 
     const [hasAccess, permissions] = await Promise.all([
         checkHasAccess(userId, user.role ?? "user", user.createdAt),

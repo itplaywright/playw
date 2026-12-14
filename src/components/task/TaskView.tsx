@@ -1,10 +1,12 @@
 "use client"
 
+import type { CourseLanguage } from "@/db/schema"
 import { useState, useRef, useEffect } from "react"
 import { toast } from "sonner"
 import ReactMarkdown from "react-markdown"
 import remarkGfm from "remark-gfm"
 import PseudoVideoPlayer from "./PseudoVideoPlayer"
+import { resolveTaskDraft } from "@/lib/task-draft"
 import CodeEditor from "@/components/editor/Monaco"
 import Link from "next/link"
 import { useTranslations, useLocale } from "next-intl"
@@ -13,7 +15,8 @@ import { useSearchParams } from "next/navigation"
 import { motion, AnimatePresence } from "framer-motion"
 
 interface TaskViewProps {
-    isPython?: boolean
+    courseLanguage?: CourseLanguage
+    starterVariants?: string[]
     task: {
         id: number
         title: string
@@ -33,6 +36,9 @@ interface TaskViewProps {
         }[]
     }
     isProduction: boolean
+    isDemoFinal?: boolean
+    showDemoUpgrade?: boolean
+    passedDemoFinal?: boolean
     nextTask?: { id: number; title: string } | null
     submission?: {
         id: number
@@ -52,33 +58,33 @@ interface TaskViewProps {
     } | null
 }
 
-export default function TaskView({ task, isPython = false, isProduction, nextTask, submission, hasAiReview, trackInfo }: TaskViewProps) {
+export default function TaskView({ task, courseLanguage = "typescript", starterVariants, isProduction, isDemoFinal, showDemoUpgrade, passedDemoFinal, nextTask, submission, hasAiReview, trackInfo }: TaskViewProps) {
     const locale = useLocale()
     const t = useTranslations("TaskView")
     const searchParams = useSearchParams()
     const [code, setCode] = useState(submission?.code || task.initialCode)
-    const isDraftHydrated = useRef(false)
+    const draftBeingRestored = useRef<string | null>(null)
     const draftKey = `task_draft_${task.id}`
 
     // Restore autosaved draft (or latest submission) on mount / task change
     useEffect(() => {
-        isDraftHydrated.current = false
+        let stored: string | null = null
         try {
-            const savedDraft = localStorage.getItem(draftKey)
-            if (savedDraft !== null && savedDraft !== "") {
-                setCode(savedDraft)
-            } else if (submission?.code) {
-                setCode(submission.code)
-            }
+            stored = localStorage.getItem(draftKey)
         } catch (e) {
             console.error("Failed to read draft from localStorage:", e)
         }
-        isDraftHydrated.current = true
-    }, [task.id, draftKey, submission?.code])
+        const restored = resolveTaskDraft(stored, submission?.code, task.initialCode, starterVariants)
+        draftBeingRestored.current = restored
+        setCode(restored)
+    }, [draftKey, submission?.code, task.initialCode, starterVariants])
 
     // Autosave code changes to localStorage
     useEffect(() => {
-        if (!isDraftHydrated.current) return
+        if (draftBeingRestored.current !== null) {
+            if (draftBeingRestored.current !== code) return
+            draftBeingRestored.current = null
+        }
         try {
             if (code !== undefined) {
                 localStorage.setItem(draftKey, code)
@@ -124,8 +130,9 @@ export default function TaskView({ task, isPython = false, isProduction, nextTas
     const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0)
     const [answeredQuestions, setAnsweredQuestions] = useState<Record<number, string>>({})
     const [selectedOption, setSelectedOption] = useState<string | null>(null)
-    const isPlaywrightTestTask = Boolean(task.initialCode?.includes("test(") || task.initialCode?.includes("@playwright/test") || code.includes("test("))
+    const isPlaywrightTestTask = Boolean(task.initialCode?.includes("playwright.sync_api") || task.initialCode?.includes("test(") || task.initialCode?.includes("@playwright/test") || code.includes("test("))
 
+    const [runDetails, setRunDetails] = useState("")
     const [output, setOutput] = useState(
         task.type === "quiz"
             ? t("quizInstruction")
@@ -184,6 +191,7 @@ export default function TaskView({ task, isPython = false, isProduction, nextTas
             return
         }
 
+        setRunDetails("")
         setOutput(t("testStarting"))
 
         try {
@@ -196,10 +204,11 @@ export default function TaskView({ task, isPython = false, isProduction, nextTas
             const data = await res.json()
             const finalOutput = data.logs || data.error || t("testDone")
             setOutput(finalOutput)
+            setRunDetails(typeof data.details === "string" ? data.details : "")
 
             if (data.status === "passed") {
                 setTestPassedLocally(true)
-                setOutput(prev => prev + "\n\n────────────────────────────────────────────────────────────\n🎉 Автотест пройдено успішно!\n📌 ВАЖЛИВО: Щоб завдання було зараховано в курс, обов'язково надішліть код ментору на перевірку кнопкою «👨‍🏫 Відправити ментору».\nБез схвалення ментора завдання не зараховується.\n────────────────────────────────────────────────────────────")
+                setOutput(prev => prev + "\n\n" + t("testPassedReminder"))
             }
         } catch (err: any) {
             setOutput(t("reviewError", { msg: err.message }))
@@ -220,7 +229,7 @@ export default function TaskView({ task, isPython = false, isProduction, nextTas
         }
         window.addEventListener("keydown", handleKeyDown)
         return () => window.removeEventListener("keydown", handleKeyDown)
-    }, [code, isRunning, task])
+    }, [code, isRunning, task, locale])
 
     const handleOptionClick = (option: string) => {
         if (isCompleted) return
@@ -684,19 +693,19 @@ export default function TaskView({ task, isPython = false, isProduction, nextTas
                             <div className="flex-shrink-0 flex items-center justify-between px-4 py-2 bg-secondary/50 border-b border-border select-none">
                                 <div className="flex items-center gap-2">
                                     <div className="flex items-center gap-2 px-3 py-1 rounded-lg bg-card text-foreground text-xs font-bold border border-border shadow-sm">
-                                        <span className="text-blue-500 font-mono font-extrabold text-[11px]">{isPython ? "PY" : "TS"}</span>
-                                        <span className="tracking-tight">{isPython ? "solution.py" : "active.spec.ts"}</span>
+                                        <span className="text-blue-500 font-mono font-extrabold text-[11px]">{courseLanguage === "csharp" ? "C#" : courseLanguage === "python" ? "PY" : "TS"}</span>
+                                        <span className="tracking-tight">{courseLanguage === "csharp" ? "Solution.cs" : courseLanguage === "python" ? "solution.py" : isDemoFinal ? "solution.mts" : "active.spec.ts"}</span>
                                     </div>
                                 </div>
                                 <div className="flex items-center gap-2.5 text-[10px] text-muted-foreground font-medium">
-                                    <span className="hidden sm:inline">Playwright Test</span>
+                                    <span className="hidden sm:inline">Playwright</span>
                                     <span className="hidden sm:inline">•</span>
-                                    <span className="font-mono text-blue-500 dark:text-blue-400 font-bold">{isPython ? "Python" : "TypeScript"}</span>
+                                    <span className="font-mono text-blue-500 dark:text-blue-400 font-bold">{courseLanguage === "csharp" ? "C# · .NET 10" : courseLanguage === "python" ? "Python" : "TypeScript"}</span>
                                 </div>
                             </div>
                             <div className="flex-1 min-h-0">
                                 <CodeEditor
-                                    language={isPython ? "python" : "typescript"}
+                                    language={courseLanguage}
                                     value={code}
                                     onChange={(val) => setCode(val || "")}
                                 />
@@ -705,6 +714,17 @@ export default function TaskView({ task, isPython = false, isProduction, nextTas
                                 <Link href={`/${locale}/ai`} className="block rounded-xl bg-violet-500/10 px-4 py-3 text-sm font-bold text-violet-700 dark:text-violet-300 hover:bg-violet-500/20">
                                     ✨ AI Challenge · {locale === "en" ? "Review a test" : locale === "ru" ? "Разобрать тест" : "Розібрати тест"} →
                                 </Link>
+                            )}
+                            {showDemoUpgrade && (testPassedLocally || passedDemoFinal) && (
+                                <aside role="status" className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-emerald-500/20 bg-emerald-500/10 px-4 py-3">
+                                    <div className="max-w-lg">
+                                        <p className="text-sm font-bold">{t("demoFinalComplete")}</p>
+                                        <p className="text-xs text-muted-foreground">{t("demoFinalNext")}</p>
+                                    </div>
+                                    <Link href="/pricing" className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-800">
+                                        {t("demoFinalPro")} <ArrowRight aria-hidden="true" className="size-3.5" />
+                                    </Link>
+                                </aside>
                             )}
                             {/* Pro Console Tabs */}
                             <div 
@@ -778,9 +798,21 @@ export default function TaskView({ task, isPython = false, isProduction, nextTas
                                             )}
                                         </div>
                                     ) : (
-                                        <pre className="text-foreground/80 whitespace-pre-wrap leading-relaxed font-mono text-xs">
-                                            {activeConsoleTab === "Output" ? (output || t("consoleReady")) : t("terminalActive")}
-                                        </pre>
+                                        <>
+                                            <pre className="text-foreground/80 whitespace-pre-wrap leading-relaxed font-mono text-xs">
+                                                {activeConsoleTab === "Output" ? (output || t("consoleReady")) : t("terminalActive")}
+                                            </pre>
+                                            {activeConsoleTab === "Output" && runDetails && (
+                                                <details className="mt-3 text-sm text-muted-foreground">
+                                                    <summary className="w-fit cursor-pointer py-1 hover:text-foreground">
+                                                        {t("outputDetails")}
+                                                    </summary>
+                                                    <pre className="mt-2 whitespace-pre-wrap break-words font-mono text-xs leading-relaxed">
+                                                        {runDetails}
+                                                    </pre>
+                                                </details>
+                                            )}
+                                        </>
                                     )}
                                 </div>
                             </div>

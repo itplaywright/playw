@@ -1,8 +1,10 @@
 import { auth } from "@/lib/auth"
 import { db } from "@/db"
-import { interviewSessions, interviewQuestions } from "@/db/schema"
+import { interviewSessions, interviewQuestions, users } from "@/db/schema"
 import { getQuestionsForLevel } from "@/lib/interviewBank"
 import { getUserPermissions } from "@/lib/permissions"
+import { getCourseLanguage } from "@/lib/course-language"
+import { eq } from "drizzle-orm"
 import { NextResponse } from "next/server"
 
 export async function POST(req: Request) {
@@ -20,10 +22,14 @@ export async function POST(req: Request) {
 
         const body = await req.json().catch(() => ({}))
         const roleLevel = (['junior', 'middle', 'senior'].includes(body.roleLevel) ? body.roleLevel : 'junior') as 'junior' | 'middle' | 'senior'
-        const stack = body.stack || 'typescript'
+        const user = await db.query.users.findFirst({
+            where: eq(users.id, session.user.id),
+            columns: { programmingLanguage: true },
+        })
+        const stack = getCourseLanguage(user?.programmingLanguage)
 
         const sessionId = crypto.randomUUID()
-        const selectedQuestions = getQuestionsForLevel(roleLevel, questionsCount)
+        const selectedQuestions = getQuestionsForLevel(roleLevel, questionsCount, stack)
 
         // 1. Create session
         await db.insert(interviewSessions).values({

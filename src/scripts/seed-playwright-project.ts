@@ -1,6 +1,10 @@
 import { db } from "@/db";
 import { projectBoards, projectColumns, projectTasks, projectBoardRoles, roles } from "@/db/schema";
 import { eq } from "drizzle-orm";
+import { crossStackCiBrief, crossStackCiTitle, csharpProjectExercises, getCSharpProjectTitle } from "@/lib/csharpProjectExercises";
+
+const editorExercise = csharpProjectExercises.find(task => task.id === "platform-csharp-editor")!;
+const [editorTitle, editorTitleRu, editorTitleEn] = getCSharpProjectTitle(editorExercise);
 
 async function main() {
     // 1. Check if board already exists
@@ -92,8 +96,12 @@ async function main() {
         {
             boardId: newBoard.id,
             columnId: todoColumn.id,
-            title: "[C# / .NET] E2E: Взаємодія з тренажером коду та симулятором",
-            description: "Створити автотест на C# (.NET Playwright + NUnit / MSTest):\n1. Перейти до практичного завдання тренажера `/tasks/1`\n2. Знайти редактор коду Monaco/CodeMirror та заповнити тестовий код `await page.click('button');`\n3. Викликати комбінацію клавіш `Control+Enter` або натиснути кнопку 'Запустити тест'\n4. Перевірити появу консольного виводу в терміналі симулятора.",
+            title: editorTitle,
+            titleRu: editorTitleRu,
+            titleEn: editorTitleEn,
+            description: editorExercise.brief[0],
+            descriptionRu: editorExercise.brief[1],
+            descriptionEn: editorExercise.brief[2],
             priority: "high" as const,
             status: "todo" as const,
             order: 6,
@@ -128,8 +136,10 @@ async function main() {
         {
             boardId: newBoard.id,
             columnId: todoColumn.id,
-            title: "[CI/CD] GitHub Actions: Пайплайн крос-мовної автоматизації",
-            description: "Створити конфігурацію `.github/workflows/e2e-matrix.yml`:\n1. Матриця операційних систем (ubuntu-latest) та мовних стеків (Node 20, Python 3.11, .NET 8)\n2. Інсталяція браузерів через `npx playwright install --with-deps`\n3. Запуск E2E тестів у headless режимі та публікація HTML-звіту у GitHub Pages / Artifacts.",
+            title: crossStackCiTitle,
+            description: crossStackCiBrief[0],
+            descriptionRu: crossStackCiBrief[1],
+            descriptionEn: crossStackCiBrief[2],
             priority: "high" as const,
             status: "todo" as const,
             order: 10,

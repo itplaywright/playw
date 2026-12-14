@@ -1,6 +1,6 @@
 import { auth } from "@/lib/auth"
 import { db } from "@/db"
-import { tasks } from "@/db/schema"
+import { tasks, tracks } from "@/db/schema"
 import { eq } from "drizzle-orm"
 import { NextResponse } from "next/server"
 
@@ -20,12 +20,23 @@ export async function POST(req: Request) {
         // Fetch task description for context
         const task = await db.query.tasks.findFirst({
             where: eq(tasks.id, taskId),
-            columns: { title: true, description: true }
+            columns: { title: true, description: true, trackId: true }
         })
 
         if (!task) {
             return new NextResponse("Task not found", { status: 404 })
         }
+
+        const track = task.trackId ? await db.query.tracks.findFirst({
+            where: eq(tracks.id, task.trackId),
+            columns: { courseLanguage: true },
+        }) : null
+        const courseLanguage = track?.courseLanguage ?? "typescript"
+        const playwrightGuidance = courseLanguage === "python"
+            ? "Оцінюй вимоги завдання та правильність Python. Якщо використано Playwright, перевіряй локатори й web-first assertions з назвами методів Python. Враховуй, що playwright.sync_api не потребує await."
+            : courseLanguage === "csharp"
+                ? "Оцінюй код C# для .NET 10. Для Playwright .NET перевіряй локатори, Assertions.Expect, async/await і відсутність фіксованих пауз. Для вправ з основ C# оцінюй контракт функції та граничні випадки."
+                : "Перевіряй використання locators, web-first assertions та async/await. Звертай увагу на недоречне використання page.waitForTimeout()."
 
         const systemPrompt = `Ти - Senior QA Automation Engineer (Tech Lead) з Playwright. 
 Твоє завдання - зробити Code Review коду студента, який він написав для виконання практичного завдання платформи курсу.
@@ -34,12 +45,7 @@ export async function POST(req: Request) {
 1. Пиши як реальна жива людина (досвідчений ментор).
 2. КАТЕГОРИЧНО ЗАБОРОНЕНО використовувати будь-які емодзі (ніде у тексті).
 3. Будь лаконічним, професійним та конструктивним. Спілкуйся українською мовою.
-4. Звертай увагу на Best Practices Playwright: 
-   - Використання locators (\`page.locator\`, \`page.getByRole\`) замість застарілих селекторів (\`page.$()\`).
-   - Відсутність hardcoded \`page.waitForTimeout()\`.
-   - Наявність правильних Assertions (\`expect()\`).
-   - Використання web-first assertions (\`await expect(locator).toBeVisible()\`).
-   - Правильне використання async/await.
+4. ${playwrightGuidance}
 5. Структура твоєї відповіді (формат Markdown):
    - Загальний коментар по роботі (1-2 речення).
    - Що зроблено добре (якщо є).
@@ -56,7 +62,7 @@ export async function POST(req: Request) {
 `
 
         const userPrompt = `Ось написаний мною код:
-\`\`\`typescript
+\`\`\`${courseLanguage}
 ${code}
 \`\`\`
 Зроби Code Review.`

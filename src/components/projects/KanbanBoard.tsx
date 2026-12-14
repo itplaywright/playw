@@ -268,7 +268,13 @@ export default function KanbanBoard({
 
             // Language filter
             if (selectedLanguage && selectedLanguage !== "all") {
-                const t = (task.title + " " + (task.description || "")).toLowerCase()
+                const languageMarker = isAdmin
+                    ? /^\s*\[(typescript|python|c#(?:\s*\/\s*\.net)?|csharp)\]/i.exec(task.title)?.[1].toLowerCase()
+                    : undefined
+                const text = isAdmin
+                    ? [task.title, task.titleEn, task.titleRu, task.description, task.descriptionEn, task.descriptionRu].join(" ")
+                    : task.title + " " + (task.description || "")
+                const t = (languageMarker ?? text).toLowerCase()
                 const isExplicitPython = t.includes("python")
                 const isExplicitCSharp = t.includes("c#") || t.includes(".net") || t.includes("csharp")
                 const isExplicitCiCd = t.includes("ci/cd") || t.includes("github actions") || t.includes("workflow")

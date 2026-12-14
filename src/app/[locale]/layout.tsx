@@ -11,15 +11,16 @@ import { auth } from "@/lib/auth";
 import GlobalMentorNotification from "@/components/notifications/GlobalMentorNotification";
 import { UserHeartbeat } from "@/components/UserHeartbeat";
 import SupportChatWidget from "@/components/chat/SupportChatWidget";
-import { db } from "@/db";
-import { users } from "@/db/schema";
-import { eq } from "drizzle-orm";
-import { LearningLanguageProvider } from "@/components/layout/LearningLanguageProvider";
 import { InterfaceLocaleSync } from "@/components/layout/InterfaceLocaleSync";
 import ImpersonationBanner from "@/components/layout/ImpersonationBanner";
 import { ThemeProvider } from "@/components/theme-provider";
 import { getMessages, getTranslations } from "next-intl/server";
 import { NextIntlClientProvider } from "next-intl";
+import { db } from "@/db";
+import { users } from "@/db/schema";
+import { eq } from "drizzle-orm";
+import { LearningLanguageProvider } from "@/components/layout/LearningLanguageProvider";
+import { Suspense } from "react";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -73,17 +74,17 @@ export default async function RootLayout(props: {
               )}
               <DynamicHeader user={session?.user} />
               <main className="flex-1 flex flex-col">
-              {props.children}
+                {props.children}
               </main>
               <SiteFooter>
                 <Footer signedIn={Boolean(userId)} />
               </SiteFooter>
               <Toaster />
-              {session?.user && <GlobalMentorNotification />}
+              {userId && <Suspense><GlobalMentorNotification key={userId} userId={userId} /></Suspense>}
               {session?.user && <UserHeartbeat />}
               <SupportChatWidget user={session?.user} />
               {(session?.user as any)?.isImpersonating && (
-              <ImpersonationBanner studentLabel={session?.user?.name || session?.user?.email || "Student"} />
+                <ImpersonationBanner studentLabel={session?.user?.name || session?.user?.email || "Student"} />
               )}
             </LearningLanguageProvider>
           </ThemeProvider>

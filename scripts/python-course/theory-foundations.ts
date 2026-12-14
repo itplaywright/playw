@@ -1,0 +1,68 @@
+import { theory as t } from "./theory-unit"
+
+export const foundationTheory = [
+    t("version_label",
+        "A release pipeline tests the same build in several environments. When one run fails, the report needs a version label so the team can identify the exact build without opening the CI logs.|Пайплайн проверяет одну сборку в нескольких окружениях. Если один прогон падает, метка версии в отчёте помогает найти нужную сборку без поиска по логам CI.|Пайплайн перевіряє одну збірку в кількох середовищах. Якщо один прогін падає, мітка версії у звіті допомагає знайти потрібну збірку без пошуку в логах CI.",
+        "Put f before the opening quote to evaluate the expressions in braces. Text outside the braces, such as a label or separator, appears as written. Python formats integers as text, so the same string can combine a test name, a retry number and its status. Return the label from a function when another part of the test needs to compare it or put it into a report.|Префикс f перед кавычками заставляет Python вычислить выражения в фигурных скобках. Текст снаружи, например метка или разделитель, выводится как есть. Числа превращаются в текст, поэтому в одной строке можно собрать имя теста, номер попытки и статус. Возвращайте метку из функции, чтобы её можно было проверить или вставить в отчёт.|Префікс f перед лапками вказує Python обчислити вирази у фігурних дужках. Текст зовні, наприклад мітка чи роздільник, зберігається. Числа перетворюються на текст, тож в одному рядку можна зібрати назву тесту, номер спроби та статус. Повертайте мітку з функції, щоб її можна було перевірити або вставити у звіт.",
+        "Without the f prefix the braces appear literally. A second subtle error is printing the label instead of returning it: print produces output, but the caller still receives None. Compare the exact string so a missing separator is easy to catch.|Без префикса f фигурные скобки попадут в итоговую строку. Ещё одна ошибка — вывести метку через print вместо return. В консоли текст будет, а вызывающий код получит None. Сравните строку целиком, чтобы заметить пропущенный разделитель.|Без префікса f фігурні дужки потраплять до підсумкового рядка. Ще одна помилка — вивести мітку через print замість return. У консолі текст буде, а код, що викликає функцію, отримає None. Порівняйте цілий рядок, щоб помітити пропущений роздільник.",
+        `def run_label(environment, attempt):
+    return f"{environment} · attempt {attempt}"
+
+label = run_label("staging", 2)
+assert label == "staging · attempt 2"
+print(label)  # staging · attempt 2`),
+    t("normalize_url status_parts",
+        "A tester may paste a configuration URL with surrounding spaces. CI output has a similar problem: it puts a name before a delimiter, but the diagnostic message can contain that delimiter again.|Тестировщик может вставить адрес с пробелами по краям. Похожая проблема возникает в CI: имя теста отделено от результата, но сообщение об ошибке может содержать тот же разделитель.|Тестувальник може вставити адресу з пробілами по краях. Схожа проблема виникає в CI: назву тесту відділено від результату, але повідомлення про помилку може містити той самий роздільник.",
+        "Normalize at the boundary where raw text enters your code. strip() removes surrounding whitespace. rstrip('/'), in contrast, makes sense when the right edge is the only part you want to change. For a record, split(separator, 1) isolates the first field and preserves the rest of the message.|Обрабатывайте текст на входе. strip() удаляет пробелы по краям. rstrip('/') нужен, когда менять следует только правый край. Если в записи есть разделитель, split(separator, 1) выделяет первое поле и сохраняет остальную часть сообщения.|Обробляйте текст на вході. strip() видаляє пробіли по краях. rstrip('/') потрібен, коли слід змінити лише правий край. Якщо у записі є роздільник, split(separator, 1) виділяє перше поле й зберігає решту повідомлення.",
+        "Avoid global replacements. Removing all slashes would damage the URL scheme. Splitting on every delimiter can give you more fields than the caller expects.|Не заменяйте символы по всей строке. Удаление всех слешей испортит схему URL, а разбиение по каждому разделителю вернёт слишком много полей.|Не замінюйте символи по всьому рядку. Видалення всіх скісних рисок зіпсує схему URL, а розбиття за кожним роздільником поверне забагато полів.",
+        `line = "  checkout | failed | button did not appear  "
+name, details = line.strip().split("|", 1)
+assert name.strip() == "checkout"
+assert details.strip() == "failed | button did not appear"`),
+    t("should_run severity retry_count",
+        "Before running thousands of tests, CI checks flags and limits. A skipped test should stay skipped even when its suite is enabled, and a malformed retry value should not stop the entire run.|Перед запуском CI проверяет флаги и ограничения. Пропущенный тест должен остаться пропущенным даже во включённом наборе, а ошибка в числе повторов не должна останавливать весь запуск.|Перед запуском CI перевіряє прапорці й обмеження. Пропущений тест має залишатися пропущеним навіть в увімкненому наборі, а помилка у кількості повторів не має зупиняти весь запуск.",
+        "Write down the cases before writing the condition. Boolean gates combine facts with and, or and not. Ordered classifications must check the highest threshold first. When you parse a string into an integer, handling ValueError separately lets you distinguish malformed input from a value that was parsed successfully but is out of range.|До написания условия перечислите варианты. Логические условия строятся через and, or и not. При классификации по порогам сначала проверяйте самый высокий. Если преобразуете строку в число, отдельная обработка ValueError позволяет отличить неверный ввод от числа за допустимой границей.|Перед написанням умови перелічіть варіанти. Логічні умови будуються через and, or і not. Класифікуючи за порогами, спершу перевіряйте найбільший. Якщо перетворюєте рядок на число, окрема обробка ValueError дає змогу відрізнити хибні дані від числа за допустимою межею.",
+        "Test boundary values. Use one case exactly on the threshold, one below it, and a case that should be rejected. A broad except hides unrelated bugs.|Проверьте границы. Возьмите случай ровно на пороге, чуть ниже и случай, который должен быть отклонён. Слишком широкий except скрывает другие ошибки.|Перевірте межі. Візьміть випадок точно на порозі, трохи нижче й випадок, який слід відхилити. Надто широкий except приховує інші помилки.",
+        `def run_mode(enabled, paused, minutes):
+    if not enabled or paused:
+        return "skip"
+    return "full" if minutes >= 15 else "smoke"
+
+assert run_mode(True, False, 15) == "full"
+assert run_mode(True, False, 14) == "smoke"
+assert run_mode(True, True, 30) == "skip"`),
+    t("get_timeout browser_name merge_settings",
+        "A test suite can use common defaults while allowing a slower staging environment to override some settings. A missing setting and a deliberately supplied zero are different cases.|У набора тестов есть общие настройки, но более медленный staging может переопределить некоторые параметры. Отсутствующая настройка и явно заданный ноль — разные ситуации.|Набір тестів має спільні налаштування, але повільніший staging може перевизначити деякі параметри. Відсутнє налаштування та явно заданий нуль — різні ситуації.",
+        "dict.get returns a default when a key is missing. Apply it at each level of a nested dictionary if a whole section might be absent. To layer configuration, build a new mapping with defaults first and overrides last. The later value wins when the same key appears twice.|dict.get возвращает запасное значение, если ключа нет. Для вложенного словаря используйте его на каждом уровне, где может отсутствовать раздел. При объединении сначала подставьте настройки по умолчанию, затем переопределения. Если ключ повторяется, побеждает последнее значение.|dict.get повертає запасне значення, якщо ключа немає. Для вкладеного словника використовуйте його на кожному рівні, де може бути відсутній розділ. Об’єднуючи словники, спочатку підставте налаштування за замовчуванням, потім перевизначення. Якщо ключ повторився, діє останнє значення.",
+        "Avoid config.get(key) or default if False or 0 are meaningful. Record which values count as absent in the contract and verify that overriding one field does not mutate the template for later tests.|Избегайте config.get(key) or default, если False или 0 имеют смысл. Определите, что считается отсутствующим значением, и проверьте, что переопределение одного поля не портит общий шаблон следующих тестов.|Уникайте config.get(key) or default, якщо False або 0 мають значення. Визначте, що вважається відсутнім значенням, і перевірте, що зміна одного поля не псує шаблон наступних тестів.",
+        `defaults = {"retries": 2, "headless": True}
+staging = {**defaults, "retries": 0}
+
+assert staging.get("retries", 5) == 0
+assert staging.get("locale", "en") == "en"
+assert defaults["retries"] == 2`),
+    t("failed_names totals unique_ids fastest_first",
+        "A CI job may give you many unordered records. To build a summary, decide whether the report should count statuses, keep one occurrence of each item, filter failures, or sort by duration. Each operation answers a different question.|CI может вернуть много неупорядоченных записей. Для отчёта сначала решите, что нужно сделать: подсчитать статусы, оставить уникальные элементы, выбрать падения или отсортировать длительности. Каждая операция отвечает на свой вопрос.|CI може повернути багато невпорядкованих записів. Для звіту спершу вирішіть, що потрібно зробити: порахувати статуси, залишити унікальні елементи, вибрати падіння чи відсортувати тривалості. Кожна операція відповідає на своє запитання.",
+        "A list comprehension filters or transforms entries in input order. A dictionary is useful for keyed counts or deduplication in first-seen order. sorted accepts a key function and returns a new list, leaving the original execution order available for debugging.|Генератор списка фильтрует или преобразует элементы с сохранением порядка. Словарь подходит для счётчиков и удаления дублей по первому появлению. sorted принимает функцию ключа и возвращает новый список, сохраняя исходный порядок для диагностики.|Генератор списку фільтрує або перетворює елементи зі збереженням порядку. Словник підходить для лічильників та видалення дублікатів за першою появою. sorted приймає функцію ключа й повертає новий список, зберігаючи вихідний порядок для діагностики.",
+        "Check an empty collection as well as duplicates or equal durations. A set alone is useful for membership checks, but should not decide the display order in a report.|Проверьте пустую коллекцию, дубли и одинаковые длительности. Множество удобно для проверки наличия, но порядок показа в отчёте лучше задавать явно.|Перевірте порожню колекцію, дублікати й однакові тривалості. Множина зручна для перевірки наявності, але порядок показу у звіті краще задавати явно.",
+        `runs = [("login", 65), ("cart", 120), ("search", 120)]
+slow = [name for name, ms in runs if ms >= 100]
+ordered = sorted(runs, key=lambda run: -run[1])
+
+assert slow == ["cart", "search"]
+assert ordered[0][0] == "cart"
+assert runs[0][0] == "login"`),
+    t("version_at_least read_async",
+        "A test tool often wraps a smaller utility. It can check the minimum browser version before creating a job, or call an asynchronous probe from a synchronous command-line entry point.|Инструмент тестирования часто вызывает небольшие утилиты. Например, проверяет минимальную версию браузера перед запуском задания или вызывает асинхронную проверку из синхронной команды.|Інструмент тестування часто викликає невеликі утиліти. Наприклад, перевіряє мінімальну версію браузера перед запуском завдання або викликає асинхронну перевірку із синхронної команди.",
+        "Import the module that represents the operation. re can extract digit groups so you can compare tuples of integers by their components. asyncio.run owns the event loop at a synchronous boundary; an async function already running in an event loop instead needs await. Both cases benefit from making the input and return types explicit.|Импортируйте модуль для нужной операции. re извлекает группы цифр, чтобы сравнивать кортежи целых чисел по частям. asyncio.run управляет циклом событий в синхронной точке входа. В уже работающей async-функции нужен await. В обоих случаях полезно явно определить входные данные и возвращаемое значение.|Імпортуйте модуль для потрібної операції. re виділяє групи цифр для порівняння кортежів цілих чисел за частинами. asyncio.run керує циклом подій у синхронній точці входу. У вже запущеній async-функції потрібен await. В обох випадках варто явно визначити вхідні дані й результат.",
+        "Text comparisons put '3.9' above '3.13'. A coroutine object likewise is only a description of work until it is awaited or run. Check the returned value against something concrete.|Строковое сравнение ставит '3.9' выше '3.13'. Объект корутины тоже лишь описывает работу, пока её не запустили или не дождались. Проверяйте конкретное возвращаемое значение.|Рядкове порівняння ставить '3.9' вище за '3.13'. Об’єкт корутини також лише описує роботу, доки її не запустили або не дочекалися. Перевіряйте конкретне повернене значення.",
+        `import asyncio
+import re
+
+async def report_version():
+    return "chromium 128.0.1"
+
+value = asyncio.run(report_version())
+parts = tuple(int(part) for part in re.findall(r"\\d+", value))
+assert parts > (127, 10, 0)`),
+]

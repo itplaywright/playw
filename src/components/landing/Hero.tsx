@@ -14,7 +14,7 @@ export default function Hero() {
 
     const copy = {
         uk: {
-            badge: "53 уроки + Jira-проєкт + Демо-співбесіда — БЕЗКОШТОВНО",
+            badge: "54 уроки + Jira-проєкт + Демо-співбесіда — БЕЗКОШТОВНО",
             title1: "Досить писати іграшкові тести.",
             titleHighlight: "Будуй Senior-архітектуру",
             title2: "на Playwright впевнено.",
@@ -28,7 +28,7 @@ export default function Hero() {
             trust3: "Іменний сертифікат",
         },
         en: {
-            badge: "53 Lessons + Jira Project + Mock Interview — FREE DEMO",
+            badge: "54 Lessons + Jira Project + Mock Interview — FREE DEMO",
             title1: "Stop Writing Toy Selectors.",
             titleHighlight: "Build Senior Architecture",
             title2: "in Playwright With Confidence.",
@@ -42,7 +42,7 @@ export default function Hero() {
             trust3: "Verified certificate",
         },
         ru: {
-            badge: "53 урока + Jira-проект + Демо-собеседование — БЕСПЛАТНО",
+            badge: "54 урока + Jira-проект + Демо-собеседование — БЕСПЛАТНО",
             title1: "Хватит писать игрушечные тесты.",
             titleHighlight: "Строй Senior-архитектуру",
             title2: "на Playwright уверенно.",

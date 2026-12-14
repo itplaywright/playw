@@ -41,8 +41,8 @@ export const users = mysqlTable("user", {
     onboardingCompleted: boolean("onboarding_completed").default(false),
     learningPath: mysqlEnum("learning_path", learningPathEnumValues),
     programmingLanguage: varchar("programming_language", { length: 50 }),
-    learningStartedAt: timestamp("learning_started_at"),
     interfaceLocale: varchar("interface_locale", { length: 10 }),
+    learningStartedAt: timestamp("learning_started_at"),
     createdAt: timestamp("created_at").defaultNow(),
     lastSeenAt: timestamp("last_seen_at"),
     subscriptionExpiresAt: timestamp("subscription_expires_at"),
@@ -531,6 +531,7 @@ export const certificates = mysqlTable("certificates", {
         .notNull()
         .references(() => users.id, { onDelete: "cascade" }),
     tier: mysqlEnum("tier", certificateTierEnumValues).notNull(),
+    courseLanguage: mysqlEnum("course_language", courseLanguageValues).notNull().default("typescript"),
     studentName: varchar("student_name", { length: 255 }).notNull(),
     skills: json("skills").$type<string[]>(),
     tasksCompleted: int("tasks_completed").notNull().default(0),

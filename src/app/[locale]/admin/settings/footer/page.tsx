@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { Save, Loader2, Link as LinkIcon, Mail, Github, Twitter, MessageSquare, Text } from "lucide-react"
+import { Save, Loader2, Link as LinkIcon, Mail, MessageSquare, Text } from "lucide-react"
 import { toast } from "sonner"
 
 export default function FooterSettingsPage() {
@@ -12,9 +12,7 @@ export default function FooterSettingsPage() {
         footer_desc_en: "",
         footer_desc_ru: "",
         footer_email: "",
-        footer_telegram: "",
-        footer_github: "",
-        footer_twitter: ""
+        footer_telegram: ""
     })
 
     useEffect(() => {
@@ -26,7 +24,13 @@ export default function FooterSettingsPage() {
             const res = await fetch("/api/admin/settings")
             if (res.ok) {
                 const data = await res.json()
-                setSettings(prev => ({ ...prev, ...data }))
+                setSettings(prev => ({
+                    footer_desc_uk: data.footer_desc_uk ?? prev.footer_desc_uk,
+                    footer_desc_en: data.footer_desc_en ?? prev.footer_desc_en,
+                    footer_desc_ru: data.footer_desc_ru ?? prev.footer_desc_ru,
+                    footer_email: data.footer_email ?? prev.footer_email,
+                    footer_telegram: data.footer_telegram ?? prev.footer_telegram,
+                }))
             }
         } catch (error) {
             console.error("Error loading footer settings:", error)
@@ -46,7 +50,8 @@ export default function FooterSettingsPage() {
                     body: JSON.stringify({ key, value })
                 })
             )
-            await Promise.all(promises)
+            const results = await Promise.all(promises)
+            if (results.some(result => !result.ok)) throw new Error("Footer settings could not be saved")
             toast.success("Налаштування футера збережено")
         } catch (error) {
             toast.error("Помилка збереження")
@@ -67,7 +72,7 @@ export default function FooterSettingsPage() {
         <div className="max-w-4xl space-y-6">
             <div>
                 <h1 className="text-2xl font-bold text-gray-900">Налаштування футера</h1>
-                <p className="text-sm text-gray-500 mt-1">Опис бренду та посилання на соцмережі/контакти</p>
+                <p className="text-sm text-gray-500 mt-1">Опис платформи та контакти підтримки</p>
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-6">
@@ -118,7 +123,7 @@ export default function FooterSettingsPage() {
                         <div className="w-10 h-10 rounded-xl bg-purple-50 flex items-center justify-center">
                             <LinkIcon className="w-5 h-5 text-purple-600" />
                         </div>
-                        <h2 className="text-lg font-bold text-gray-900">Контакти та Соцмережі</h2>
+                        <h2 className="text-lg font-bold text-gray-900">Контакти підтримки</h2>
                     </div>
 
                     <div className="space-y-4">
@@ -138,7 +143,7 @@ export default function FooterSettingsPage() {
                         <div>
                             <label className="flex items-center gap-2 text-xs font-black text-gray-400 uppercase tracking-widest mb-2">
                                 <MessageSquare className="w-3.5 h-3.5" />
-                                Telegram (Бот/Канал)
+                                Telegram підтримки
                             </label>
                             <input
                                 type="url"
@@ -146,32 +151,6 @@ export default function FooterSettingsPage() {
                                 onChange={(e) => setSettings({ ...settings, footer_telegram: e.target.value })}
                                 className="w-full px-4 py-3 bg-gray-50 border border-gray-100 rounded-2xl focus:bg-white focus:ring-2 focus:ring-purple-500 outline-none transition-all font-medium text-gray-900"
                                 placeholder="https://t.me/..."
-                            />
-                        </div>
-                        <div>
-                            <label className="flex items-center gap-2 text-xs font-black text-gray-400 uppercase tracking-widest mb-2">
-                                <Github className="w-3.5 h-3.5" />
-                                GitHub
-                            </label>
-                            <input
-                                type="url"
-                                value={settings.footer_github || ""}
-                                onChange={(e) => setSettings({ ...settings, footer_github: e.target.value })}
-                                className="w-full px-4 py-3 bg-gray-50 border border-gray-100 rounded-2xl focus:bg-white focus:ring-2 focus:ring-purple-500 outline-none transition-all font-medium text-gray-900"
-                                placeholder="https://github.com/..."
-                            />
-                        </div>
-                        <div>
-                            <label className="flex items-center gap-2 text-xs font-black text-gray-400 uppercase tracking-widest mb-2">
-                                <Twitter className="w-3.5 h-3.5" />
-                                Twitter (X)
-                            </label>
-                            <input
-                                type="url"
-                                value={settings.footer_twitter || ""}
-                                onChange={(e) => setSettings({ ...settings, footer_twitter: e.target.value })}
-                                className="w-full px-4 py-3 bg-gray-50 border border-gray-100 rounded-2xl focus:bg-white focus:ring-2 focus:ring-purple-500 outline-none transition-all font-medium text-gray-900"
-                                placeholder="https://x.com/..."
                             />
                         </div>
                     </div>

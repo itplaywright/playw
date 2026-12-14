@@ -5,6 +5,7 @@ import { redirect } from "next/navigation"
 import { eq, desc, asc, or, and, isNull, inArray } from "drizzle-orm"
 import ProjectsClient from "@/components/projects/ProjectsClient"
 import { checkHasAccess } from "@/lib/access"
+import { getCourseLanguage } from "@/lib/course-language"
 import { getUserPermissions } from "@/lib/permissions"
 
 export default async function ProjectsPage({ params }: { params: Promise<{ locale: string }> }) {
@@ -16,6 +17,7 @@ export default async function ProjectsPage({ params }: { params: Promise<{ local
 
     const userWithRole = (await db.select({
         id: users.id,
+        programmingLanguage: users.programmingLanguage,
         createdAt: users.createdAt,
         dynamicRole: {
             id: roles.id,
@@ -38,8 +40,13 @@ export default async function ProjectsPage({ params }: { params: Promise<{ local
 
     const permissions = await getUserPermissions(session.user.id!, (session.user as any).role)
 
-    const allTracks = await db.select().from(tracks).orderBy(asc(tracks.order))
-    const allTasks = await db.select().from(tasks).orderBy(asc(tasks.order))
+    const courseLanguage = getCourseLanguage(userWithRole?.programmingLanguage)
+    const allTracks = await db.select().from(tracks)
+        .where(eq(tracks.courseLanguage, courseLanguage))
+        .orderBy(asc(tracks.order))
+    const courseTrackIds = new Set(allTracks.map(track => track.id))
+    const allTasks = (await db.select().from(tasks).orderBy(asc(tasks.order)))
+        .filter(task => task.trackId === null ? courseLanguage === "typescript" : courseTrackIds.has(task.trackId))
     const userResults = await db.select().from(results).where(eq(results.userId, session.user.id!))
     
     const isAdmin = (session.user as any).role === "admin"

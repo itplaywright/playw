@@ -1,3 +1,6 @@
+import { CSHARP_INTERVIEW_QUESTIONS } from "./csharpInterviewBank"
+import { PYTHON_INTERVIEW_QUESTIONS } from "./pythonInterviewBank"
+
 export interface CuratedQuestion {
     id: number
     roleLevel: 'junior' | 'middle' | 'senior'
@@ -488,8 +491,13 @@ export const INTERVIEW_QUESTIONS_BANK: CuratedQuestion[] = [
 }
 ]
 
-export function getQuestionsForLevel(level: 'junior' | 'middle' | 'senior', count: number = 5): CuratedQuestion[] {
-    const list = INTERVIEW_QUESTIONS_BANK.filter(q => q.roleLevel === level)
+export function getInterviewQuestionBank(stack: string) {
+    if (stack === 'csharp') return CSHARP_INTERVIEW_QUESTIONS
+    return stack === 'python' ? PYTHON_INTERVIEW_QUESTIONS : INTERVIEW_QUESTIONS_BANK
+}
+
+export function getQuestionsForLevel(level: 'junior' | 'middle' | 'senior', count: number = 5, stack: string = 'typescript'): CuratedQuestion[] {
+    const list = getInterviewQuestionBank(stack).filter(q => q.roleLevel === level)
     // Shuffle and pick `count` questions
     const shuffled = [...list].sort(() => 0.5 - Math.random())
     return shuffled.slice(0, count)

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import { auth } from "@/lib/auth"
 import { db } from "@/db"
 import { interviewSessions } from "@/db/schema"
+import { PYTHON_CODING_CHALLENGES } from "@/lib/pythonCodingChallenges"
 import { getUserPermissions } from "@/lib/permissions"
 import { eq } from "drizzle-orm"
 
@@ -21,7 +22,10 @@ export async function POST(req: Request) {
         }
 
         const body = await req.json()
-        const { type, title, score, details, candidateNotes, sessionId, roleLevel } = body
+        const { type, title, challengeId, score, details, candidateNotes, sessionId, roleLevel } = body
+
+        const pythonChallenge = PYTHON_CODING_CHALLENGES.find(item => item.id === challengeId)
+        const codingStack = pythonChallenge ? "python" : "typescript"
 
         const candidateName = session.user.name || session.user.email || "Candidate"
         const candidateEmail = session.user.email || "No email"
@@ -35,13 +39,13 @@ export async function POST(req: Request) {
             await db.insert(interviewSessions).values({
                 id: newSessionId,
                 userId: session.user.id,
-                roleLevel: currentRoleLevel,
-                stack: "typescript",
+                roleLevel: pythonChallenge?.level ?? currentRoleLevel,
+                stack: codingStack,
                 status: "pending_review",
                 totalScore: numScore,
                 feedback: {
                     type: "coding_challenge",
-                    challengeTitle: title,
+                    challengeTitle: pythonChallenge?.titleEn ?? title,
                     code: details,
                     candidateNotes: candidateNotes || "",
                     mentorStatus: "pending",
@@ -115,7 +119,7 @@ export async function POST(req: Request) {
 
                 if (details) {
                     const snippet = details.length > 400 ? details.slice(0, 400) + "\n...[truncated]" : details
-                    message += `\n📝 *Код:*\n\`\`\`typescript\n${snippet}\n\`\`\`\n`
+                    message += `\n📝 *Код:*\n\`\`\`${codingStack}\n${snippet}\n\`\`\`\n`
                 }
             } else {
                 message =

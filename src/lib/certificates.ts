@@ -1,6 +1,8 @@
+import type { CourseLanguage } from "@/db/schema"
 import { db } from "@/db"
 import { certificates, tracks, tasks, taskSubmissions, results, users } from "@/db/schema"
-import { eq, and, lte } from "drizzle-orm"
+import { getCourseLanguage } from "@/lib/course-language"
+import { eq, and } from "drizzle-orm"
 
 export interface CertificateTierDef {
     id: "associate" | "specialist" | "architect"
@@ -11,7 +13,8 @@ export interface CertificateTierDef {
     levelRangeUk: string
     levelRangeEn: string
     levelRangeRu: string
-    targetOrder: number // track.order <= targetOrder
+    startOrder: number
+    targetOrder: number
     badge: string
     badgeUk: string
     badgeRu: string
@@ -34,6 +37,7 @@ export const CERTIFICATE_TIERS: CertificateTierDef[] = [
         levelRangeUk: "Рівні 0 — 3",
         levelRangeEn: "Levels 0 — 3",
         levelRangeRu: "Уровни 0 — 3",
+        startOrder: 0,
         targetOrder: 3,
         badge: "Junior Automation QA",
         badgeUk: "Junior Automation QA",
@@ -62,6 +66,7 @@ export const CERTIFICATE_TIERS: CertificateTierDef[] = [
         levelRangeUk: "Рівні 4 — 7",
         levelRangeEn: "Levels 4 — 7",
         levelRangeRu: "Уровни 4 — 7",
+        startOrder: 4,
         targetOrder: 7,
         badge: "Middle QA Engineer",
         badgeUk: "Middle QA Engineer",
@@ -90,6 +95,7 @@ export const CERTIFICATE_TIERS: CertificateTierDef[] = [
         levelRangeUk: "Рівні 8 — 10",
         levelRangeEn: "Levels 8 — 10",
         levelRangeRu: "Уровни 8 — 10",
+        startOrder: 8,
         targetOrder: 10,
         badge: "Senior QA Architect",
         badgeUk: "Senior QA Architect",
@@ -111,8 +117,58 @@ export const CERTIFICATE_TIERS: CertificateTierDef[] = [
     }
 ]
 
+const PYTHON_TIER_CONTENT = [
+    {
+        description: "Python data structures, functions, and test data preparation.",
+        descriptionRu: "Структуры данных, функции и подготовка тестовых данных на Python.",
+        descriptionUk: "Структури даних, функції та підготовка тестових даних на Python.",
+        skills: ["Python functions", "Dictionaries and lists", "Browser contexts"],
+    },
+    {
+        description: "Accessible locators, forms, and browser interactions with Playwright for Python.",
+        descriptionRu: "Доступные локаторы, формы и действия в браузере с Playwright для Python.",
+        descriptionUk: "Доступні локатори, форми та дії в браузері з Playwright для Python.",
+        skills: ["Accessible locators", "Form interactions", "Session state"],
+    },
+    {
+        description: "Page Objects and API mocking with Playwright for Python.",
+        descriptionRu: "Page Object и подмена ответов API в Playwright для Python.",
+        descriptionUk: "Page Object та підміна відповідей API в Playwright для Python.",
+        skills: ["Page Object Model", "API mocking", "Tracing and end-to-end tests"],
+    },
+]
+
+const PYTHON_CERTIFICATE_TIERS = CERTIFICATE_TIERS.map((tier, index) => ({
+    ...tier,
+    title: tier.title + " · Python",
+    titleRu: tier.titleRu + " · Python",
+    titleUk: tier.titleUk + " · Python",
+    ...PYTHON_TIER_CONTENT[index],
+}))
+
+const CSHARP_CERTIFICATE_TIERS = CERTIFICATE_TIERS.map((tier, index) => ({
+    ...tier,
+    title: tier.title + " · C#",
+    titleRu: tier.titleRu + " · C#",
+    titleUk: tier.titleUk + " · C#",
+    description: "Test automation with C#, .NET 10, and Playwright.",
+    descriptionRu: "Автоматизация тестирования на C#, .NET 10 и Playwright.",
+    descriptionUk: "Автоматизація тестування на C#, .NET 10 і Playwright.",
+    skills: [
+        ["C# for QA", "Accessible locators", "Browser contexts"],
+        ["Scoped locators", "Table interactions", "Session isolation"],
+        ["Component Objects", "Browser diagnostics", "End-to-end scenarios"],
+    ][index],
+}))
+
+export function getCertificateTiers(courseLanguage: CourseLanguage) {
+    if (courseLanguage === "csharp") return CSHARP_CERTIFICATE_TIERS
+    return courseLanguage === "python" ? PYTHON_CERTIFICATE_TIERS : CERTIFICATE_TIERS
+}
+
 export interface UserCertificateProgress {
     tier: CertificateTierDef
+    courseLanguage: CourseLanguage
     totalTasks: number
     completedTasks: number
     percentage: number
@@ -124,18 +180,25 @@ export async function getUserCertificates(userId: string): Promise<UserCertifica
     // 1. Get user info
     const [user] = await db.select().from(users).where(eq(users.id, userId))
     const studentName = user?.name || user?.firstName || "Student"
+    const courseLanguage = getCourseLanguage(user?.programmingLanguage)
 
     // 2. Get all active tracks and tasks
-    const allTracks = await db.select().from(tracks).where(eq(tracks.isActive, true))
-    const allTasks = await db.select().from(tasks).where(eq(tasks.isActive, true))
+    const allTracks = await db.select().from(tracks)
+        .where(and(eq(tracks.isActive, true), eq(tracks.courseLanguage, courseLanguage)))
+    const activeTrackIds = new Set(allTracks.map(track => track.id))
+    const allTasks = (await db.select().from(tasks).where(eq(tasks.isActive, true)))
+        .filter(task => task.trackId !== null && activeTrackIds.has(task.trackId))
+    const activeTaskIds = new Set(allTasks.map(task => task.id))
 
     // 3. User's approved tasks (reviewed submissions + passed quizzes)
     const userSubs = await db.select().from(taskSubmissions).where(
         and(eq(taskSubmissions.userId, userId), eq(taskSubmissions.status, "reviewed"))
     )
-    const quizResults = await db.select().from(results).where(
-        and(eq(results.userId, userId), eq(results.status, "passed"))
-    )
+    const quizResults = await db
+        .select({ taskId: results.taskId })
+        .from(results)
+        .innerJoin(tasks, eq(results.taskId, tasks.id))
+        .where(and(eq(results.userId, userId), eq(results.status, "passed"), eq(tasks.type, "quiz")))
 
     const approvedTaskIds = new Set([
         ...userSubs.map(s => s.taskId).filter(Boolean),
@@ -146,7 +209,7 @@ export async function getUserCertificates(userId: string): Promise<UserCertifica
     let totalLinesOfCode = 0
     const taskCodeMap = new Map<number, string>()
     for (const sub of userSubs) {
-        if (sub.taskId && sub.code && !taskCodeMap.has(sub.taskId)) {
+        if (sub.taskId && activeTaskIds.has(sub.taskId) && sub.code && !taskCodeMap.has(sub.taskId)) {
             taskCodeMap.set(sub.taskId, sub.code)
             const lines = sub.code.split('\n').filter(l => l.trim().length > 0).length
             totalLinesOfCode += lines
@@ -154,14 +217,17 @@ export async function getUserCertificates(userId: string): Promise<UserCertifica
     }
 
     // 4. Existing certificates of this user
-    const existingCerts = await db.select().from(certificates).where(eq(certificates.userId, userId))
+    const existingCerts = await db.select().from(certificates)
+        .where(and(eq(certificates.userId, userId), eq(certificates.courseLanguage, courseLanguage)))
     const certByTier = new Map(existingCerts.map(c => [c.tier, c]))
 
     // 5. Evaluate each tier
     const resultsList: UserCertificateProgress[] = []
 
-    for (const tierDef of CERTIFICATE_TIERS) {
-        const tierTracks = allTracks.filter(tr => (tr.order ?? 0) <= tierDef.targetOrder)
+    for (const tierDef of getCertificateTiers(courseLanguage)) {
+        const tierTracks = allTracks.filter(tr => tr.order !== null
+            && tr.order >= tierDef.startOrder
+            && tr.order <= tierDef.targetOrder)
         const tierTrackIds = new Set(tierTracks.map(t => t.id))
         const tierTasks = allTasks.filter(t => t.trackId && tierTrackIds.has(t.trackId))
 
@@ -183,6 +249,7 @@ export async function getUserCertificates(userId: string): Promise<UserCertifica
                     certificateNumber: certNum,
                     userId,
                     tier: tierDef.id,
+                    courseLanguage,
                     studentName,
                     skills: tierDef.skills,
                     tasksCompleted: completedTasks,
@@ -198,6 +265,7 @@ export async function getUserCertificates(userId: string): Promise<UserCertifica
 
         resultsList.push({
             tier: tierDef,
+            courseLanguage,
             totalTasks,
             completedTasks,
             percentage,

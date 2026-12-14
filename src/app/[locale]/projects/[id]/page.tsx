@@ -118,6 +118,10 @@ export default async function ProjectBoardPage({ params }: { params: Promise<{ i
     // 1. Language stack filter
     // 2. Role-based task restrictions + private personal tasks
     const filteredTasks = tasks.filter(task => {
+        if (isAdmin) return true
+
+        // Student-created cards are personal and do not need a language label.
+        if (task.creator?.role !== "admin" && task.creatorId === session.user.id) return true
         const t = (task.title + " " + (task.titleEn || "") + " " + (task.description || "") + " " + (task.descriptionEn || "")).toLowerCase()
         const isPython = t.includes("python")
         const isCSharp = t.includes("c#") || t.includes(".net") || t.includes("csharp")
@@ -125,9 +129,6 @@ export default async function ProjectBoardPage({ params }: { params: Promise<{ i
         if (userLanguage === "python" && !isPython) return false
         if (userLanguage === "csharp" && !isCSharp) return false
         if (userLanguage !== "python" && userLanguage !== "csharp" && (isPython || isCSharp)) return false
-
-        // Admin sees all tasks for their chosen language
-        if (isAdmin) return true
 
         // For regular students:
         // A. Is this the student's own task?

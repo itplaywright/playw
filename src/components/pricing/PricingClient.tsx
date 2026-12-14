@@ -160,7 +160,7 @@ export default function PricingClient({
                 },
                 {
                     name: locale === 'en' ? "Number of coding lessons" : locale === 'ru' ? "Количество практических уроков" : "Кількість практичних уроків",
-                    demo: "53", base: "150+", pro: "150+", b2b: "150+"
+                    demo: "54", base: "150+", pro: "150+", b2b: "150+"
                 },
                 {
                     name: locale === 'en' ? "Stacks: TypeScript, Python, C#" : locale === 'ru' ? "Стеки: TypeScript, Python, C#" : "Стеки: TypeScript, Python, C#",

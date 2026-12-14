@@ -1,15 +1,18 @@
 
 import { auth } from "@/lib/auth"
 import { db } from "@/db"
-import { tasks, tracks, users, taskQuestions, roles } from "@/db/schema"
-import { eq, asc } from "drizzle-orm"
+import { tasks, tracks, users, taskQuestions, roles, results } from "@/db/schema"
+import { eq, asc, and } from "drizzle-orm"
+import { DEMO_FINAL_NUMBER } from "@/lib/demo-final"
 import { notFound, redirect } from "next/navigation"
 import TaskView from "@/components/task/TaskView"
 import AdBlock from "@/components/ads/AdBlock"
 import { checkHasAccess } from "@/lib/access"
-import { FirstTaskOpened } from "@/components/layout/LearningLanguageProvider"
+import { getCSharpStarterVariants, getPythonStarterVariants } from "@/lib/task-draft"
+import { getCourseLanguage } from "@/lib/course-language"
 import { getUserPermissions } from "@/lib/permissions"
 import { getLocale } from "next-intl/server"
+import { FirstTaskOpened } from "@/components/layout/LearningLanguageProvider"
 
 export const revalidate = 0
 
@@ -19,6 +22,7 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
 
     // Check free trial / subscription access
     const userRecord = await db.query.users.findFirst({ where: eq(users.id, session.user.id!) })
+    const courseLanguage = getCourseLanguage(userRecord?.programmingLanguage)
     const hasAccess = await checkHasAccess(
         session.user.id!,
         (session.user as any).role,
@@ -42,6 +46,7 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
 
     if (!task) notFound()
 
+    const originalStarter = task.initialCode
     const locale = await getLocale()
     if (locale === 'en') {
         task.title = task.titleEn || task.title
@@ -72,17 +77,17 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
     const permissions = await getUserPermissions(session.user.id!, (session.user as any).role)
 
     const currentTrack = task.trackId ? await db.query.tracks.findFirst({ where: eq(tracks.id, task.trackId) }) : null
-    const isPython = currentTrack?.courseLanguage === "python"
+    const taskLanguage = currentTrack?.courseLanguage ?? "typescript"
+    if (!permissions.isAdmin && taskLanguage !== courseLanguage) notFound()
 
     // Access control: non-admins cannot see inactive tasks or tasks in inactive tracks or locked tracks
     if (!permissions.isAdmin) {
         if (!task.isActive) notFound()
 
         if (task.trackId) {
-            const track = currentTrack
-            if (!track || !track.isActive) notFound()
+            if (!currentTrack?.isActive) notFound()
 
-            if (!permissions.canAccessTrack(track.order)) {
+            if (!permissions.canAccessTrack(currentTrack.order)) {
                 redirect("/pricing") // Redirect if track is above user's max level
             }
         }
@@ -144,14 +149,28 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
     })
 
     const { expectedResult: _expectedResult, ...visibleTask } = task
+    const isDemoFinal = currentTrack?.order === 1 && task.numbering === DEMO_FINAL_NUMBER
+    const showDemoUpgrade = isDemoFinal && permissions.isDemo
+    const passedDemoFinal = showDemoUpgrade && Boolean(await db.query.results.findFirst({
+        columns: { id: true },
+        where: and(eq(results.userId, session.user.id!), eq(results.taskId, taskId), eq(results.status, "passed")),
+    }))
 
     return (
         <div>
+            {!permissions.isAdmin && currentTrack && !userRecord?.learningStartedAt && <FirstTaskOpened taskId={taskId} />}
             <AdBlock placement="task" position="before" />
-            {!permissions.isAdmin && task.trackId && <FirstTaskOpened taskId={taskId} />}
             <TaskView 
                 task={visibleTask}
-                isPython={isPython}
+                courseLanguage={taskLanguage}
+                isDemoFinal={isDemoFinal}
+                showDemoUpgrade={showDemoUpgrade}
+                passedDemoFinal={passedDemoFinal}
+                starterVariants={taskLanguage === "python"
+                    ? getPythonStarterVariants([originalStarter, task.initialCodeEn, task.initialCodeRu])
+                    : taskLanguage === "csharp"
+                        ? getCSharpStarterVariants([originalStarter, task.initialCodeEn, task.initialCodeRu], task.numbering)
+                        : undefined}
                 isProduction={isProduction} 
                 nextTask={nextTaskData} 
                 submission={submission as any}

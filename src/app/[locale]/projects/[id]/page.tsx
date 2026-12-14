@@ -6,6 +6,7 @@ import { alias } from "drizzle-orm/mysql-core"
 import { notFound, redirect } from "next/navigation"
 import ProjectBoardContent from "@/components/projects/ProjectBoardContent"
 import { getUserPermissions } from "@/lib/permissions"
+import { PREMIER_BOARD_ID, premierDemoTasks, withPremierTaskCopy } from "@/lib/premierProjectTasks"
 
 export default async function ProjectBoardPage({ params }: { params: Promise<{ id: string, locale: string }> }) {
     const session = await auth()
@@ -156,11 +157,14 @@ export default async function ProjectBoardPage({ params }: { params: Promise<{ i
 
     const permissions = await getUserPermissions(session.user.id!, (session.user as any).role)
     const isDemo = permissions.isDemo || !permissions.hasPracticeAccess
+    const visibleTasks = !isAdmin && isDemo && boardId === PREMIER_BOARD_ID
+        ? premierDemoTasks(filteredTasks, userLanguage)
+        : filteredTasks
 
     return (
         <ProjectBoardContent
             board={board}
-            initialTasks={filteredTasks}
+            initialTasks={visibleTasks.map(withPremierTaskCopy)}
             isAdmin={isAdmin}
             users={allUsersList as any}
             roles={allRolesList as any}

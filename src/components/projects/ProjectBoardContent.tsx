@@ -13,6 +13,7 @@ import EditProjectDialog from "@/components/projects/EditProjectDialog"
 import { useRouter } from "next/navigation"
 import { useTranslations, useLocale } from "next-intl"
 import { LanguageSwitcher } from "@/components/layout/LanguageSwitcher"
+import { PREMIER_BOARD_ID } from "@/lib/premierProjectTasks"
 
 interface Props {
     board: any
@@ -43,6 +44,7 @@ export default function ProjectBoardContent({
 }: Props) {
     const t = useTranslations("Projects")
     const locale = useLocale()
+    const premierDemo = isDemo && !isAdmin && board.id === PREMIER_BOARD_ID
     const localizedBoardTitle = locale === 'en' ? (board.titleEn || board.title_en || board.title) : (locale === 'ru' ? (board.titleRu || board.title_ru || board.title) : board.title)
     const [showAddDialog, setShowAddDialog] = useState(false)
     const [showSettingsDialog, setShowSettingsDialog] = useState(false)
@@ -200,7 +202,13 @@ export default function ProjectBoardContent({
                                 </span>
                             </div>
                             <p className="text-slate-300 text-[11px] mt-0.5 leading-snug">
-                                {locale === 'en'
+                                {premierDemo
+                                    ? locale === "en"
+                                        ? "Demo includes two tasks for your language, with acceptance criteria and starter code."
+                                        : locale === "ru"
+                                            ? "В демо доступны две задачи для вашего языка с критериями приёмки и стартовым кодом."
+                                            : "У демо доступні два завдання для вашої мови з критеріями приймання та стартовим кодом."
+                                    : locale === 'en'
                                     ? "You have preview access to Jira task specifications, architecture, and starter code. Submitting solutions for review, pull request evaluations, and certificates require a Base, PRO, or B2B subscription."
                                     : locale === 'ru'
                                         ? "В деморежиме доступны доска, описания задач и стартовый код. Проверка решений и pull request ментором и зачёт для сертификата доступны на тарифах Base, PRO и B2B."

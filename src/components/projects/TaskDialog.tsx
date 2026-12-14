@@ -10,6 +10,7 @@ import {
 } from "lucide-react"
 import { Link } from "@/i18n/routing"
 import { getTaskHelper } from "@/lib/projectTaskSnippets"
+import { getPremierTask } from "@/lib/premierProjectTasks"
 import { useTranslations, useLocale } from "next-intl"
 
 interface User {
@@ -95,7 +96,8 @@ export default function TaskDialog({
     })
     const [isSubmitting, setIsSubmitting] = useState(false)
     const [copiedCode, setCopiedCode] = useState(false)
-    const taskHelper = getTaskHelper(task?.title || title, task?.description || description)
+    const taskHelper = (task && getPremierTask(boardId, task.id)?.helper)
+        || getTaskHelper(task?.title || title, task?.description || description)
     const hasEnglish = Boolean(task?.titleEn || task?.descriptionEn || taskHelper.acceptanceCriteriaEn?.length)
     const defaultTab = (taskHelper.requirements || taskHelper.language === "csharp" || /^\[python\] pro:/i.test(task?.title || title)) && locale !== 'en'
         ? 'native'

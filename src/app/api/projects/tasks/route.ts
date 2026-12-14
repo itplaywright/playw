@@ -5,6 +5,7 @@ import { NextResponse } from "next/server"
 import { eq, and, asc } from "drizzle-orm"
 import { alias } from "drizzle-orm/mysql-core"
 import { getUserPermissions } from "@/lib/permissions"
+import { PREMIER_BOARD_ID, premierDemoTasks, withPremierTaskCopy } from "@/lib/premierProjectTasks"
 
 export async function GET(req: Request) {
     const session = await auth()
@@ -58,7 +59,7 @@ export async function GET(req: Request) {
         .orderBy(asc(projectTasks.order))
 
     if (isAdmin) {
-        return NextResponse.json(tasks)
+        return NextResponse.json(tasks.map(withPremierTaskCopy))
     }
 
     // Resolve user's effective role for task access filtering
@@ -106,6 +107,14 @@ export async function GET(req: Request) {
 
         return false
     })
+
+    if (parseInt(boardId) === PREMIER_BOARD_ID) {
+        const permissions = await getUserPermissions(session.user.id!, (session.user as any).role)
+        const visibleTasks = permissions.isDemo || !permissions.hasPracticeAccess
+            ? premierDemoTasks(accessibleTasks, userRecord?.programmingLanguage ?? "typescript")
+            : accessibleTasks
+        return NextResponse.json(visibleTasks.map(withPremierTaskCopy))
+    }
 
     return NextResponse.json(accessibleTasks)
 }

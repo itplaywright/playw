@@ -1,7 +1,4 @@
 import { NextResponse } from "next/server"
-import { hasLocale } from "next-intl"
-import { getTranslations } from "next-intl/server"
-import { routing } from "@/i18n/routing"
 import ts from "typescript"
 import { auth } from "@/lib/auth"
 import fs from "fs"
@@ -10,10 +7,18 @@ import os from "os"
 import { exec } from "child_process"
 import { promisify } from "util"
 import { db } from "@/db"
-import { results, tasks, tracks } from "@/db/schema"
+import { results, tasks, tracks, users } from "@/db/schema"
 import { eq } from "drizzle-orm"
 import vm from "node:vm"
 import { getUserPermissions } from "@/lib/permissions"
+import { hasLocale } from "next-intl"
+import { getTranslations } from "next-intl/server"
+import { routing } from "@/i18n/routing"
+
+import { getCourseLanguage } from "@/lib/course-language"
+import { runCSharpTask } from "@/lib/csharp-runner"
+import { DEMO_FINAL_NUMBER } from "@/lib/demo-final"
+import { runTypescriptDemo } from "@/lib/typescript-demo-runner"
 import { runPythonTask } from "@/lib/python-runner"
 
 const execAsync = promisify(exec)
@@ -35,10 +40,9 @@ export async function POST(req: Request) {
         const permissions = await getUserPermissions(session.user.id, (session.user as any).role)
 
         let taskId: number | undefined;
-        if (!json || (json.code != null && typeof json.code !== "string")) {
-            return NextResponse.json({ error: t("invalidRequest") }, { status: 400 })
-        }
-        const code = json.code || "";
+        if (!json) return NextResponse.json({ error: t("invalidRequest") }, { status: 400 })
+        const code = json.code ?? "";
+        if (typeof code !== "string") return NextResponse.json({ error: t("invalidRequest") }, { status: 400 })
         taskId = json.taskId;
 
         let taskRecord: any = null;
@@ -46,17 +50,20 @@ export async function POST(req: Request) {
             const [foundTask] = await db
                 .select({
                     id: tasks.id,
+                    numbering: tasks.numbering,
                     title: tasks.title,
                     titleRu: tasks.titleRu,
                     titleEn: tasks.titleEn,
                     description: tasks.description,
                     initialCode: tasks.initialCode,
                     type: tasks.type,
-                    trackId: tasks.trackId,
+                    isActive: tasks.isActive,
                     expectedResult: tasks.expectedResult,
+                    trackId: tasks.trackId,
                     track: {
                         id: tracks.id,
                         order: tracks.order,
+                        isActive: tracks.isActive,
                         courseLanguage: tracks.courseLanguage,
                         title: tracks.title
                     }
@@ -66,14 +73,21 @@ export async function POST(req: Request) {
                 .where(eq(tasks.id, Number(taskId)))
                 .limit(1)
 
-            if (foundTask) {
-                const title = locale === "ru" ? foundTask.titleRu : locale === "en" ? foundTask.titleEn : foundTask.title
-                taskRecord = { ...foundTask, title: title || t("defaultTitle") }
+            if (!foundTask) return NextResponse.json({ error: t("taskUnavailable") }, { status: 404 })
+            const user = await db.query.users.findFirst({
+                where: eq(users.id, session.user.id),
+                columns: { programmingLanguage: true },
+            })
+            if (!permissions.isAdmin && (!foundTask.isActive || (foundTask.track && !foundTask.track.isActive)
+                || (foundTask.track?.courseLanguage ?? "typescript") !== getCourseLanguage(user?.programmingLanguage))) {
+                return NextResponse.json({ error: t("taskUnavailable") }, { status: 404 })
             }
+            const localizedTitle = locale === "ru" ? foundTask.titleRu : locale === "en" ? foundTask.titleEn : foundTask.title
+            taskRecord = { ...foundTask, title: localizedTitle || t("defaultTitle") }
 
             if (taskRecord?.track?.order !== undefined && taskRecord?.track?.order !== null && !permissions.canAccessTrack(taskRecord.track.order)) {
                 return NextResponse.json({
-                    error: "Access Denied: This task belongs to a level locked in your current plan. Please upgrade to PRO.",
+                    error: t("accessDenied"),
                     upgradeRequired: true
                 }, { status: 403 })
             }
@@ -87,19 +101,46 @@ export async function POST(req: Request) {
 
         let status: "passed" | "failed" = "failed"
         let logs = ""
+        let details: string | undefined
 
         // In production without browser service, or if task is pure JS/TS (Level 0), use smart simulated runner
         const isPureCodeTask = !code.includes("test(") && !code.includes("@playwright/test");
 
-        if (taskRecord?.track?.courseLanguage === "python") {
+        if (taskRecord?.track?.courseLanguage === "typescript" && taskRecord.track.order === 1 && taskRecord.numbering === DEMO_FINAL_NUMBER) {
+            const result = await runTypescriptDemo(code, taskRecord.expectedResult)
+            const outcome = result.outcome === "passed" ? t("demoPassed") : result.outcome === "failed" ? t("demoFailed") : t("demoUnavailable")
+            logs = [`solution.mts › ${taskRecord.title}`, result.output, outcome].filter(Boolean).join("\n")
+            status = result.outcome === "passed" ? "passed" : "failed"
+        } else if (taskRecord?.track?.courseLanguage === "csharp") {
+            const result = await runCSharpTask(code, taskRecord.expectedResult)
+            const outcome = result.outcome === "passed" ? t("csharpPassed") : result.outcome === "failed" ? t("csharpFailed") : t("csharpUnavailable")
+            logs = [`Solution.cs › ${taskRecord.title}`, result.output, outcome].filter(Boolean).join("\n")
+            if (result.outcome === "failed" && result.output) {
+                const exception = /^Unhandled exception\. System\.NotImplementedException(?=[:\r\n]|$)/m
+                const stackStart = result.output.search(exception)
+                const solutionFrame = stackStart < 0 ? null : result.output.slice(stackStart).match(
+                    /^\s+at Solution\.([\w.]+)\([^\r\n]*\)[^\r\n]*[/\\]Solution\.cs:line (\d+)/m,
+                )
+                if (solutionFrame) {
+                    const [, method, line] = solutionFrame
+                    details = result.output
+                    logs = [
+                        t("csharpMethodNotImplemented", { method, line }),
+                        t("csharpImplementMethodHint"),
+                        result.output.slice(0, stackStart).trim(),
+                    ].filter(Boolean).join("\n\n")
+                }
+            }
+            status = result.outcome === "passed" ? "passed" : "failed"
+        } else if (taskRecord?.track?.courseLanguage === "python") {
             const result = await runPythonTask(code, taskRecord.expectedResult)
             if (result.outcome === "unavailable") {
                 return NextResponse.json({ status: "failed", logs: t("pythonUnavailable") }, { status: 503 })
             }
+            const outcome = t(result.outcome === "passed" ? "pythonPassed" : "pythonFailed")
+            logs = [`solution.py › ${taskRecord.title}`, result.output, outcome].filter(Boolean).join("\n")
             status = result.outcome
-            logs = [`solution.py › ${taskRecord.title}`, result.output, t(status === "passed" ? "pythonPassed" : "pythonFailed")]
-                .filter(Boolean).join("\n")
-        } else if (process.env.NODE_ENV === "production" && (!browserServiceUrl || isPureCodeTask)) {
+        } else if (isPureCodeTask || (!isDev && !browserServiceUrl)) {
             const report = validateAndSimulateTask(code, taskRecord, t);
             logs = report.logs;
             status = report.isValid ? "passed" : "failed";
@@ -176,7 +217,7 @@ export default defineConfig({
             console.error("--- DATABASE INSERT FAILED ---", dbError.message);
         }
 
-        return NextResponse.json({ logs: sanitizedLogs, status })
+        return NextResponse.json({ logs: sanitizedLogs, status, details })
     } catch (error: any) {
         console.error("--- CRITICAL TASK EXECUTION ERROR ---", error)
         return NextResponse.json({ 
@@ -211,11 +252,10 @@ function checkKeywordTypos(code: string, t: RunnerTranslations): { isValid: bool
 }
 
 function stripTypeScriptTypes(code: string): string {
-    const withoutExports = code.replace(/^\s*export\s+(?=(?:async\s+)?(?:function|const|let|var|class|interface|type|enum)\b)/gm, "")
-    const result = ts.transpileModule(withoutExports, {
+    const result = ts.transpileModule(code, {
         compilerOptions: {
             target: ts.ScriptTarget.ES2022,
-            module: ts.ModuleKind.None,
+            module: ts.ModuleKind.CommonJS,
             removeComments: false,
         },
     })
@@ -227,6 +267,7 @@ function executeInSandbox(code: string): { success: boolean, logs: string[], err
     const sandboxScope: Record<string, any> = {};
 
     const sandbox = {
+        exports: Object.create(null),
         console: {
             log: (...args: any[]) => capturedLogs.push(args.map(a => typeof a === 'object' ? JSON.stringify(a) : String(a)).join(' ')),
             info: (...args: any[]) => capturedLogs.push(args.map(a => typeof a === 'object' ? JSON.stringify(a) : String(a)).join(' ')),
@@ -248,14 +289,8 @@ function executeInSandbox(code: string): { success: boolean, logs: string[], err
         RegExp,
     };
 
-    // Filter out imports/exports
-    const runnableCode = stripTypeScriptTypes(code)
-        .split('\n')
-        .filter(line => !line.trim().startsWith('import ') && !line.trim().startsWith('export '))
-        .join('\n');
-
     try {
-        const script = new vm.Script(runnableCode);
+        const script = new vm.Script(stripTypeScriptTypes(code));
         const context = vm.createContext(sandbox);
         script.runInContext(context, { timeout: 1500 });
 

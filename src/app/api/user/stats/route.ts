@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server"
 import { auth } from "@/lib/auth"
 import { db } from "@/db"
-import { results, tasks, tracks, questions, taskSubmissions } from "@/db/schema"
-import { eq, and, sql, count, countDistinct } from "drizzle-orm"
+import { results, tasks, tracks, questions, taskSubmissions, users } from "@/db/schema"
+import { getCourseLanguage } from "@/lib/course-language"
+import { eq, and, count, inArray } from "drizzle-orm"
 
 export async function GET() {
     const session = await auth()
@@ -12,11 +13,19 @@ export async function GET() {
     const userId = session.user.id
 
     try {
-        // Total tasks count
-        const [totalTasksRow] = await db
-            .select({ count: count() })
+        const user = await db.query.users.findFirst({
+            where: eq(users.id, userId),
+            columns: { programmingLanguage: true },
+        })
+        const allTracks = await db
+            .select({ id: tracks.id, title: tracks.title, order: tracks.order })
+            .from(tracks)
+            .where(and(eq(tracks.isActive, true), eq(tracks.courseLanguage, getCourseLanguage(user?.programmingLanguage))))
+            .orderBy(tracks.order)
+        const courseTasks = allTracks.length ? await db.select({ id: tasks.id, trackId: tasks.trackId })
             .from(tasks)
-            .where(eq(tasks.isActive, true))
+            .where(and(eq(tasks.isActive, true), inArray(tasks.trackId, allTracks.map(track => track.id)))) : []
+        const courseTaskIds = courseTasks.map(task => task.id)
 
         // User's approved tasks (reviewed submissions + passed quiz tasks)
         const reviewedSubmissions = await db
@@ -36,16 +45,16 @@ export async function GET() {
         ]);
 
         // Total user attempts (passed + failed)
-        const [attemptsRow] = await db
+        const [attemptsRow] = courseTaskIds.length ? await db
             .select({ count: count() })
             .from(results)
-            .where(eq(results.userId, userId))
+            .where(and(eq(results.userId, userId), inArray(results.taskId, courseTaskIds))) : []
 
         // Total user passed attempts
-        const [passedAttemptsRow] = await db
+        const [passedAttemptsRow] = courseTaskIds.length ? await db
             .select({ count: count() })
             .from(results)
-            .where(and(eq(results.userId, userId), eq(results.status, "passed")))
+            .where(and(eq(results.userId, userId), eq(results.status, "passed"), inArray(results.taskId, courseTaskIds))) : []
 
         // Pending questions
         const [pendingRow] = await db
@@ -55,39 +64,22 @@ export async function GET() {
 
         const totalAttempts = attemptsRow?.count ?? 0
         const passedAttempts = passedAttemptsRow?.count ?? 0
-        const completedTasks = approvedTaskIds.size
-        const totalTasks = totalTasksRow?.count ?? 0
+        const completedTasks = courseTasks.filter(task => approvedTaskIds.has(task.id)).length
+        const totalTasks = courseTasks.length
         const pendingQuestions = pendingRow?.count ?? 0
 
         const successRate = totalAttempts > 0
             ? Math.round((passedAttempts / totalAttempts) * 100)
             : 0
 
-        // Progress per track
-        const allTracks = await db
-            .select({ id: tracks.id, title: tracks.title, order: tracks.order })
-            .from(tracks)
-            .where(eq(tracks.isActive, true))
-            .orderBy(tracks.order)
-
-        const trackProgress = await Promise.all(
-            allTracks.map(async (track) => {
-                const trackTasksList = await db
-                    .select({ id: tasks.id })
-                    .from(tasks)
-                    .where(and(eq(tasks.trackId, track.id), eq(tasks.isActive, true)));
-
-                const doneCount = trackTasksList.filter(t => approvedTaskIds.has(t.id)).length;
-
-                return {
-                    id: track.id,
-                    title: track.title,
-                    order: track.order,
-                    total: trackTasksList.length,
-                    done: doneCount,
-                }
-            })
-        )
+        const trackProgress = allTracks.map(track => {
+            const trackTasksList = courseTasks.filter(task => task.trackId === track.id)
+            return {
+                ...track,
+                total: trackTasksList.length,
+                done: trackTasksList.filter(task => approvedTaskIds.has(task.id)).length,
+            }
+        })
 
         return NextResponse.json({
             totalTasks,

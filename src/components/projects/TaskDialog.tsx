@@ -97,9 +97,12 @@ export default function TaskDialog({
     const [copiedCode, setCopiedCode] = useState(false)
     const taskHelper = getTaskHelper(task?.title || title, task?.description || description)
     const hasEnglish = Boolean(task?.titleEn || task?.descriptionEn || taskHelper.acceptanceCriteriaEn?.length)
-    const defaultTab = hasEnglish ? 'jira' : 'details'
+    const defaultTab = (taskHelper.requirements || taskHelper.language === "csharp" || /^\[python\] pro:/i.test(task?.title || title)) && locale !== 'en'
+        ? 'native'
+        : hasEnglish ? 'jira' : 'details'
+    const defaultRequirementsLang = defaultTab === 'native' ? 'native' : 'en'
     const [activeTab, setActiveTab] = useState<'jira' | 'native' | 'details' | 'code' | 'submit'>(defaultTab)
-    const [lastRequirementsLang, setLastRequirementsLang] = useState<'en' | 'native'>('en')
+    const [lastRequirementsLang, setLastRequirementsLang] = useState<'en' | 'native'>(defaultRequirementsLang)
 
     useEffect(() => {
         if (activeTab === 'jira') setLastRequirementsLang('en')
@@ -107,9 +110,9 @@ export default function TaskDialog({
     }, [activeTab])
 
     useEffect(() => {
-        setActiveTab(hasEnglish ? 'jira' : 'details')
-        setLastRequirementsLang('en')
-    }, [locale, task?.id, hasEnglish])
+        setActiveTab(defaultTab)
+        setLastRequirementsLang(defaultRequirementsLang)
+    }, [locale, task?.id, defaultTab, defaultRequirementsLang])
 
     useEffect(() => {
         setCurrentMode(mode)
@@ -144,7 +147,9 @@ export default function TaskDialog({
     const nativeTitle = locale === 'ru' ? (task?.titleRu || task?.title || title) : (task?.title || title)
     const nativeDesc = locale === 'ru' ? (task?.descriptionRu || task?.description || description) : (task?.description || description)
     const currentTitle = isJiraMode && task?.titleEn ? task.titleEn : nativeTitle
-    const currentDescription = isJiraMode ? (task?.descriptionEn || task?.description || description) : nativeDesc
+    const requirementsLocale = isJiraMode ? "en" : locale === "ru" ? "ru" : "uk"
+    const currentDescription = (task && /^\[Python\]/i.test(task.title) ? taskHelper.requirements?.[requirementsLocale] : undefined)
+        ?? (isJiraMode ? (task?.descriptionEn || task?.description || description) : nativeDesc)
 
     useEffect(() => {
         setMounted(true)
@@ -477,6 +482,11 @@ export default function TaskDialog({
                                         <p className="text-xs sm:text-sm text-slate-200 whitespace-pre-wrap leading-relaxed font-sans">
                                             {currentDescription || <span className="text-slate-500 italic">{t("noDesc")}</span>}
                                         </p>
+                                        {taskHelper.fixtureUrl && (
+                                            <a href={taskHelper.fixtureUrl} download="event-desk.html" className="mt-4 inline-block text-xs font-semibold text-sky-400 underline">
+                                                {requirementsLocale === "ru" ? "Скачать стенд Event Desk" : requirementsLocale === "uk" ? "Завантажити стенд Event Desk" : "Download the Event Desk fixture"}
+                                            </a>
+                                        )}
                                     </div>
 
                                     {/* Acceptance Criteria */}

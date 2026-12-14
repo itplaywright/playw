@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Event Desk — booking practice</title>
+</head>
+<body>
+<h1>Event Desk</h1>
+<main id="events">
+<section>
+    <h2>City Run</h2>
+    <form aria-label="City Run booking" data-event="City Run" data-capacity="3">
+        <p>Seats left: <strong data-testid="remaining">3</strong></p>
+        <label>Quantity <select name="quantity">
+            <option value="1">1</option><option value="2">2</option>
+            <option value="3">3</option><option value="4">4</option>
+        </select></label>
+        <button>Reserve</button>
+        <p role="alert" hidden></p>
+        <p role="status"></p>
+    </form>
+</section>
+<section>
+    <h2>Night Trail</h2>
+    <form aria-label="Night Trail booking" data-event="Night Trail" data-capacity="1">
+        <p>Seats left: <strong data-testid="remaining">1</strong></p>
+        <label>Quantity <select name="quantity">
+            <option value="1">1</option><option value="2">2</option>
+            <option value="3">3</option><option value="4">4</option>
+        </select></label>
+        <button>Reserve</button>
+        <p role="alert" hidden></p>
+        <p role="status"></p>
+    </form>
+</section>
+</main>
+<script>
+for (const form of document.querySelectorAll('form[data-event]')) {
+    form.addEventListener('submit', event => {
+        event.preventDefault();
+        const quantity = Number(new FormData(form).get('quantity'));
+        const remaining = form.querySelector('[data-testid="remaining"]');
+        const available = Number(remaining.textContent);
+        const error = form.querySelector('[role="alert"]');
+        const status = form.querySelector('[role="status"]');
+        if (quantity > available) {
+            status.textContent = '';
+            error.textContent = 'Not enough seats';
+            error.hidden = false;
+            console.warn('capacity-exceeded:' + form.dataset.event);
+            return;
+        }
+        error.hidden = true;
+        error.textContent = '';
+        remaining.textContent = String(available - quantity);
+        status.textContent = 'Reserved: ' + form.dataset.event + ' × ' + quantity;
+    });
+}
+</script>
+</body>
+</html>

@@ -1,5 +1,7 @@
 "use client"
 
+import type { CourseLanguage } from "@/db/schema"
+
 import React, { useState, useEffect, useRef } from "react"
 import { useTranslations } from "next-intl"
 import { Link } from "@/i18n/routing"
@@ -54,6 +56,7 @@ interface InterviewSessionHistory {
 
 interface Props {
     locale: string
+    courseLanguage?: CourseLanguage
     userName: string
     initialHistory: InterviewSessionHistory[]
     hasInterviewAccess?: boolean
@@ -63,6 +66,7 @@ interface Props {
 
 export default function InterviewClient({
     locale,
+    courseLanguage = "typescript",
     userName,
     initialHistory,
     hasInterviewAccess = true,
@@ -106,7 +110,7 @@ export default function InterviewClient({
         if (isDemoSession || !hasMentorReview) {
             setShowReportModal(false)
             setShowUpgradeModal(true)
-            toast.error(locale === 'en' ? "Mentor review is available in PRO and B2B plans." : "Перевірка ментором доступна у підписці PRO та B2B.")
+            toast.error(locale === 'en' ? "Mentor review is available in PRO and B2B plans." : (locale === 'ru' ? "Проверка ментором доступна на тарифах PRO и B2B." : "Перевірка ментором доступна у підписці PRO та B2B."))
             return
         }
         setIsSendingReportToMentor(true)
@@ -129,9 +133,9 @@ export default function InterviewClient({
 
             setHasSentReportToMentor(true)
             setShowReportModal(false)
-            toast.success(locale === 'en' ? "Report sent to platform mentor!" : "Звіт надіслано ментору платформи!")
+            toast.success(locale === 'en' ? "Report sent to platform mentor!" : (locale === 'ru' ? "Отчёт отправлен ментору платформы!" : "Звіт надіслано ментору платформи!"))
         } catch (e: any) {
-            toast.error(e.message || "Failed to send report")
+            toast.error(locale === 'ru' ? "Не удалось отправить отчёт ментору." : locale === 'uk' ? "Не вдалося надіслати звіт ментору." : "Failed to send report.")
         } finally {
             setIsSendingReportToMentor(false)
         }
@@ -169,7 +173,7 @@ export default function InterviewClient({
 
     const toggleSpeechRecognition = () => {
         if (!recognitionRef.current) {
-            toast.error(locale === 'en' ? "Voice input not supported in this browser." : "Голосове введення не підтримується у цьому браузері.")
+            toast.error(locale === 'en' ? "Voice input not supported in this browser." : (locale === 'ru' ? "Этот браузер не поддерживает голосовой ввод." : "Голосове введення не підтримується у цьому браузері."))
             return
         }
 
@@ -181,7 +185,7 @@ export default function InterviewClient({
                 recognitionRef.current.lang = questionLang === 'en' ? 'en-US' : (questionLang === 'ru' ? 'ru-RU' : 'uk-UA')
                 recognitionRef.current.start()
                 setIsRecording(true)
-                toast.success(locale === 'en' ? "Listening... Speak now." : "Мікрофон увімкнено... Говоріть.")
+                toast.success(locale === 'en' ? "Listening... Speak now." : (locale === 'ru' ? "Микрофон включён. Говорите." : "Мікрофон увімкнено... Говоріть."))
             } catch (err) {
                 setIsRecording(false)
             }
@@ -194,7 +198,7 @@ export default function InterviewClient({
             const res = await fetch("/api/interview/start", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ roleLevel: selectedLevel, stack: "typescript" })
+                body: JSON.stringify({ roleLevel: selectedLevel })
             })
 
             if (res.status === 403) {
@@ -217,7 +221,7 @@ export default function InterviewClient({
             setQuestionLang('en') // English by default
             setViewMode('interviewing')
         } catch {
-            toast.error(locale === 'en' ? "Error starting session" : "Помилка при старті інтерв'ю")
+            toast.error(locale === 'en' ? "Error starting session" : (locale === 'ru' ? "Не удалось начать собеседование." : "Помилка при старті інтерв'ю"))
         } finally {
             setIsSubmitting(false)
         }
@@ -225,7 +229,7 @@ export default function InterviewClient({
 
     const submitAnswer = async () => {
         if (!studentAnswer.trim()) {
-            toast.error(locale === 'en' ? "Please formulate your answer before submitting." : "Будь ласка, введіть вашу відповідь перед відправкою.")
+            toast.error(locale === 'en' ? "Please formulate your answer before submitting." : (locale === 'ru' ? "Введите ответ перед отправкой." : "Будь ласка, введіть вашу відповідь перед відправкою."))
             return
         }
 
@@ -262,7 +266,7 @@ export default function InterviewClient({
                 setNextQuestionPending(data.nextQuestion)
             }
         } catch {
-            toast.error(locale === 'en' ? "Failed to evaluate answer." : "Помилка при оцінці відповіді.")
+            toast.error(locale === 'en' ? "Failed to evaluate answer." : (locale === 'ru' ? "Не удалось оценить ответ." : "Помилка при оцінці відповіді."))
         } finally {
             setIsSubmitting(false)
         }
@@ -289,7 +293,7 @@ export default function InterviewClient({
         navigator.clipboard.writeText(text)
         setCopiedAnswer(true)
         setTimeout(() => setCopiedAnswer(false), 2000)
-        toast.success(locale === 'en' ? "Copied to clipboard!" : "Скопійовано!")
+        toast.success(locale === 'en' ? "Copied to clipboard!" : (locale === 'ru' ? "Скопировано!" : "Скопійовано!"))
     }
 
     // Question text in selected language
@@ -366,7 +370,7 @@ export default function InterviewClient({
                                 }`}
                             >
                                 <Code2 className="w-4 h-4" />
-                                <span>{locale === 'en' ? "3. Live Coding Challenge" : (locale === 'ru' ? "3. Лайв-кодинг" : "3. Лайв-кодинг")}</span>
+                                <span>{locale === 'en' ? "3. Live Coding Challenge" : (locale === 'ru' ? "3. Лайв-кодинг" : "3. Лайв-кодинг")}{courseLanguage === "csharp" ? " · C#" : courseLanguage === "python" ? " · Python" : ""}</span>
                             </button>
                         </div>
                     </div>
@@ -375,6 +379,8 @@ export default function InterviewClient({
                 {/* 3. LIVE CODING CHALLENGE TAB */}
                 {viewMode === 'setup' && mainTab === 'coding' && (
                     <LiveCodingChallenge
+                        key={courseLanguage}
+                        language={courseLanguage}
                         locale={locale}
                         hasInterviewAccess={hasInterviewAccess}
                         isDemo={isDemoUser}
@@ -384,7 +390,7 @@ export default function InterviewClient({
 
                 {/* 2. KNOWLEDGE MATRIX / FLASHCARDS TAB */}
                 {viewMode === 'setup' && mainTab === 'matrix' && (
-                    <KnowledgeMatrix locale={locale} isDemo={isDemoUser} />
+                    <KnowledgeMatrix locale={locale} isDemo={isDemoUser} courseLanguage={courseLanguage} />
                 )}
 
                 {/* 1. SETUP / HOME SCREEN */}
@@ -665,7 +671,7 @@ export default function InterviewClient({
                                             questionLang === 'uk' ? "bg-blue-600 text-white shadow-sm" : "text-slate-400 hover:text-white"
                                         }`}
                                     >
-                                        {locale === 'en' ? "🇺🇦 Translation (UA)" : "🇺🇦 Переклад (UA)"}
+                                        {locale === 'en' ? "🇺🇦 Translation (UA)" : (locale === 'ru' ? "🇺🇦 Перевод (UA)" : "🇺🇦 Переклад (UA)")}
                                     </button>
                                     <button
                                         type="button"
@@ -674,7 +680,7 @@ export default function InterviewClient({
                                             questionLang === 'ru' ? "bg-blue-600 text-white shadow-sm" : "text-slate-400 hover:text-white"
                                         }`}
                                     >
-                                        {locale === 'en' ? "🇷🇺 Translation (RU)" : "🇷🇺 Перевод (RU)"}
+                                        {locale === 'en' ? "🇷🇺 Translation (RU)" : (locale === 'ru' ? "🇷🇺 Перевод (RU)" : "🇷🇺 Перевод (RU)")}
                                     </button>
                                 </div>
                             </div>
@@ -743,7 +749,7 @@ export default function InterviewClient({
                                             ) : (
                                                 <>
                                                     <Send className="w-3.5 h-3.5" />
-                                                    <span>{locale === 'en' ? "Submit Answer" : "Відповісти"}</span>
+                                                    <span>{locale === 'en' ? "Submit Answer" : (locale === 'ru' ? "Отправить ответ" : "Відповісти")}</span>
                                                 </>
                                             )}
                                         </button>
@@ -963,7 +969,7 @@ export default function InterviewClient({
                                 onClick={() => {
                                     if (isDemoSession || !hasMentorReview) {
                                         setShowUpgradeModal(true)
-                                        toast.error(locale === 'en' ? "Mentor review is available in PRO and B2B plans." : "Перевірка ментором доступна у підписці PRO та B2B.")
+                                        toast.error(locale === 'en' ? "Mentor review is available in PRO and B2B plans." : (locale === 'ru' ? "Проверка ментором доступна на тарифах PRO и B2B." : "Перевірка ментором доступна у підписці PRO та B2B."))
                                         return
                                     }
                                     setShowReportModal(true)
@@ -977,10 +983,10 @@ export default function InterviewClient({
                                 <GraduationCap className="w-4 h-4" />
                                 <span>
                                     {hasSentReportToMentor
-                                        ? (locale === 'en' ? "Report Sent to Mentor ✓" : "Звіт надіслано ментору ✓")
+                                        ? (locale === 'en' ? "Report Sent to Mentor ✓" : (locale === 'ru' ? "Отчёт отправлен ментору ✓" : "Звіт надіслано ментору ✓"))
                                         : (isDemoSession
-                                            ? (locale === 'en' ? "Send Report to Mentor (PRO)" : "Надіслати звіт ментору (PRO)")
-                                            : (locale === 'en' ? "Send Report to Platform Mentor" : "Надіслати звіт ментору курсу"))}
+                                            ? (locale === 'en' ? "Send Report to Mentor (PRO)" : (locale === 'ru' ? "Отправить отчёт ментору (PRO)" : "Надіслати звіт ментору (PRO)"))
+                                            : (locale === 'en' ? "Send Report to Platform Mentor" : (locale === 'ru' ? "Отправить отчёт ментору курса" : "Надіслати звіт ментору курсу")))}
                                 </span>
                             </button>
 
@@ -1009,7 +1015,7 @@ export default function InterviewClient({
                                         <div className="flex items-center gap-2">
                                             <GraduationCap className="w-5 h-5 text-purple-400" />
                                             <h3 className="text-base font-bold text-white">
-                                                {locale === 'en' ? "Send Interview Report to Mentor" : "Надіслати звіт співбесіди ментору"}
+                                                {locale === 'en' ? "Send Interview Report to Mentor" : (locale === 'ru' ? "Отправить отчёт о собеседовании ментору" : "Надіслати звіт співбесіди ментору")}
                                             </h3>
                                         </div>
                                         <button
@@ -1024,7 +1030,7 @@ export default function InterviewClient({
                                     <p className="text-xs text-slate-300 leading-relaxed font-sans">
                                         {locale === 'en'
                                             ? "Your total score, readiness level, answered questions, and detailed feedback will be submitted to the mentor for verification and advisory."
-                                            : "Ваш підсумковий бал, рівень готовності, відповіді на всі запитання та рекомендації будуть надіслані ментору для оцінки."}
+                                            : (locale === 'ru' ? "Ментор получит итоговый балл, оценку готовности, ваши ответы и рекомендации." : "Ваш підсумковий бал, рівень готовності, відповіді на всі запитання та рекомендації будуть надіслані ментору для оцінки.")}
                                     </p>
 
                                     <div className="p-3.5 rounded-2xl bg-white/[0.03] border border-white/5 space-y-1 text-xs">
@@ -1037,13 +1043,13 @@ export default function InterviewClient({
 
                                     <div className="space-y-1.5">
                                         <label className="text-xs font-bold text-slate-300 block">
-                                            {locale === 'en' ? "Message for mentor (optional):" : "Коментар для ментора (необов'язково):"}
+                                            {locale === 'en' ? "Message for mentor (optional):" : (locale === 'ru' ? "Комментарий для ментора (необязательно):" : "Коментар для ментора (необов'язково):")}
                                         </label>
                                         <textarea
                                             value={mentorNotes}
                                             onChange={e => setMentorNotes(e.target.value)}
                                             rows={3}
-                                            placeholder={locale === 'en' ? "e.g. Please advise on how to improve my system architecture answers..." : "напр., Підкажіть, на які теми звернути більше уваги перед реальними співбесідами..."}
+                                            placeholder={locale === 'en' ? "e.g. Please advise on how to improve my system architecture answers..." : (locale === 'ru' ? "Например, подскажите, какие темы повторить перед собеседованием." : "напр., Підкажіть, на які теми звернути більше уваги перед реальними співбесідами...")}
                                             className="w-full p-3 rounded-xl bg-black/40 border border-white/10 text-white placeholder-slate-500 text-xs focus:outline-none focus:border-purple-500 resize-none font-sans"
                                         />
                                     </div>
@@ -1054,7 +1060,7 @@ export default function InterviewClient({
                                             onClick={() => setShowReportModal(false)}
                                             className="px-4 py-2 rounded-xl text-xs font-bold text-slate-400 hover:text-white"
                                         >
-                                            {locale === 'en' ? "Cancel" : "Скасувати"}
+                                            {locale === 'en' ? "Cancel" : (locale === 'ru' ? "Отмена" : "Скасувати")}
                                         </button>
                                         <button
                                             type="button"
@@ -1063,7 +1069,7 @@ export default function InterviewClient({
                                             className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold text-xs shadow-lg shadow-purple-600/30 transition-all disabled:opacity-50 flex items-center gap-1.5"
                                         >
                                             <Send className="w-3.5 h-3.5" />
-                                            <span>{isSendingReportToMentor ? (locale === 'en' ? "Sending..." : "Надсилання...") : (locale === 'en' ? "Send Report" : "Надіслати звіт")}</span>
+                                            <span>{isSendingReportToMentor ? (locale === 'en' ? "Sending..." : (locale === 'ru' ? "Отправляется…" : "Надсилання...")) : (locale === 'en' ? "Send Report" : (locale === 'ru' ? "Отправить отчёт" : "Надіслати звіт"))}</span>
                                         </button>
                                     </div>
                                 </div>

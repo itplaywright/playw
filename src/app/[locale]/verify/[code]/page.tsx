@@ -1,7 +1,11 @@
+import type { CourseLanguage } from "@/db/schema"
 import { db } from "@/db"
-import { certificates } from "@/db/schema"
+import { certificates, users } from "@/db/schema"
+import { cache } from "react"
+import { auth } from "@/lib/auth"
+import { getCourseLanguage } from "@/lib/course-language"
 import { eq } from "drizzle-orm"
-import { CERTIFICATE_TIERS, getTierTitle, getTierBadge, getTierLevelRange } from "@/lib/certificates"
+import { getCertificateTiers, getTierTitle, getTierBadge, getTierLevelRange } from "@/lib/certificates"
 import { ShieldCheck, Award, Calendar, Terminal, Sparkles, CheckCircle2 } from "lucide-react"
 import { Link } from "@/i18n/routing"
 import { getTranslations } from "next-intl/server"
@@ -16,7 +20,7 @@ interface Props {
 
 export const dynamic = "force-dynamic"
 
-function getSampleCert(locale: string) {
+function getSampleCert(locale: string, courseLanguage: CourseLanguage) {
     const studentName = locale === "en"
         ? "Alex Kovalenko (Sample)"
         : locale === "ru"
@@ -25,11 +29,12 @@ function getSampleCert(locale: string) {
 
     return {
         id: 9999,
-        certificateNumber: "PW-2026-A1042",
+        certificateNumber: courseLanguage === "python" ? "SAMPLE-PYTHON" : courseLanguage === "csharp" ? "SAMPLE-CSHARP" : "PW-2026-A1042",
         userId: "sample",
         tier: "associate" as const,
+        courseLanguage,
         studentName,
-        skills: [
+        skills: courseLanguage !== "typescript" ? getCertificateTiers(courseLanguage)[0].skills : [
             "TypeScript for QA",
             "Playwright Locators & Selectors",
             "Test Structure & Hooks",
@@ -37,27 +42,45 @@ function getSampleCert(locale: string) {
             "Form Interactions & Actions",
             "Debugging & Trace Viewer"
         ],
-        tasksCompleted: 25,
+        tasksCompleted: 82,
         linesOfCode: 850,
         issuedAt: new Date(),
     }
 }
 
+const loadCertificate = cache(async (code: string, locale: string) => {
+    const sampleCode = code.toLowerCase()
+    if (sampleCode === "sample-csharp") return { cert: getSampleCert(locale, "csharp"), isSample: true }
+    if (sampleCode === "sample-python") return { cert: getSampleCert(locale, "python"), isSample: true }
+    if (sampleCode === "sample" || sampleCode === "demo") {
+        const session = await auth()
+        const id = session?.user?.id
+        const user = id ? await db.query.users.findFirst({
+            where: eq(users.id, id),
+            columns: { programmingLanguage: true },
+        }) : null
+        return { cert: getSampleCert(locale, getCourseLanguage(user?.programmingLanguage)), isSample: true }
+    }
+
+    const [cert] = await db.select().from(certificates).where(eq(certificates.certificateNumber, code))
+    return { cert, isSample: false }
+})
+
 export async function generateMetadata({ params }: Props) {
     const { code, locale } = await params
-    const isSample = code.toLowerCase() === "sample" || code.toLowerCase() === "demo"
-    const cert = isSample ? getSampleCert(locale) : (await db.select().from(certificates).where(eq(certificates.certificateNumber, code)))[0]
+    const { cert, isSample } = await loadCertificate(code, locale)
 
     if (!cert) {
         return { title: "Certificate Not Found | IT Playwright" }
     }
 
-    const tierDef = CERTIFICATE_TIERS.find(t => t.id === cert.tier) || CERTIFICATE_TIERS[0]
+    const tiers = getCertificateTiers(cert.courseLanguage)
+    const tierDef = tiers.find(t => t.id === cert.tier) || tiers[0]
     const title = getTierTitle(tierDef, locale)
 
     return {
         title: `${cert.studentName} — ${title} | IT Playwright Verification`,
-        description: `Official verified certificate ${cert.certificateNumber} issued to ${cert.studentName} by IT Playwright Platform & Senior Mentors.`,
+        description: isSample ? title + " — sample certificate" : `Official verified certificate ${cert.certificateNumber} issued to ${cert.studentName} by IT Playwright Platform & Senior Mentors.`,
     }
 }
 
@@ -65,8 +88,7 @@ export default async function VerifyCertificatePage({ params }: Props) {
     const { code, locale } = await params
     const t = await getTranslations({ locale, namespace: "Verify" })
 
-    const isSample = code.toLowerCase() === "sample" || code.toLowerCase() === "demo"
-    const cert = isSample ? getSampleCert(locale) : (await db.select().from(certificates).where(eq(certificates.certificateNumber, code)))[0]
+    const { cert, isSample } = await loadCertificate(code, locale)
 
     if (!cert) {
         return (
@@ -88,7 +110,8 @@ export default async function VerifyCertificatePage({ params }: Props) {
         )
     }
 
-    const tierDef = CERTIFICATE_TIERS.find(t => t.id === cert.tier) || CERTIFICATE_TIERS[0]
+    const tiers = getCertificateTiers(cert.courseLanguage)
+    const tierDef = tiers.find(t => t.id === cert.tier) || tiers[0]
     const skills = (cert.skills as string[]) || tierDef.skills
     const tierTitle = getTierTitle(tierDef, locale)
     const tierBadge = getTierBadge(tierDef, locale)
@@ -202,7 +225,7 @@ export default async function VerifyCertificatePage({ params }: Props) {
                                     {t("tierScaleTitle")}
                                 </span>
                                 <div className="grid grid-cols-3 gap-2 text-center">
-                                    {CERTIFICATE_TIERS.map((tier) => {
+                                    {tiers.map((tier) => {
                                         const isCurrent = tier.id === cert.tier
                                         return (
                                             <div
@@ -288,7 +311,7 @@ export default async function VerifyCertificatePage({ params }: Props) {
                 <CertificateActions
                     certNumber={cert.certificateNumber}
                     linkedInUrl={linkedInUrl}
-                    isSample={code === "sample"}
+                    isSample={isSample}
                 />
             </div>
         </div>

@@ -35,10 +35,10 @@ export default async function PoliciesPage() {
                         </h2>
                         <p>
                             {isEn
-                                ? "Because a free Demo (Levels 0–1, 53 lessons, project preview, and demo interview) is available without a credit card before purchase, paid plans are eligible for a full refund within 7 calendar days of payment if less than 20% of paid-level tasks have been submitted."
+                                ? "Because a free Demo (Levels 0–1, 54 lessons, project preview, and demo interview) is available without a credit card before purchase, paid plans are eligible for a full refund within 7 calendar days of payment if less than 20% of paid-level tasks have been submitted."
                                 : isRu
-                                ? "Поскольку до оплаты доступно бесплатное Demo (уровни 0–1, 53 урока), полный возврат средств за платные тарифы возможен в течение 7 календарных дней с момента оплаты при условии, что отправлено менее 20% платных заданий."
-                                : "Оскільки до оплати доступне безкоштовне Demo (рівні 0–1, 53 уроки), повне повернення коштів за платні тарифи можливе протягом 7 календарних днів з моменту оплати за умови, що надіслано менше 20% платних завдань."}
+                                ? "Поскольку до оплаты доступно бесплатное Demo (уровни 0–1, 54 урока), полный возврат средств за платные тарифы возможен в течение 7 календарных дней с момента оплаты при условии, что отправлено менее 20% платных заданий."
+                                : "Оскільки до оплати доступне безкоштовне Demo (рівні 0–1, 54 уроки), повне повернення коштів за платні тарифи можливе протягом 7 календарних днів з моменту оплати за умови, що надіслано менше 20% платних завдань."}
                         </p>
                         <ul className="list-disc pl-5 space-y-1.5 text-slate-300">
                             <li>

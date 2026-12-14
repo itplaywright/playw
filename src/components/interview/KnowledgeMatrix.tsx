@@ -1,5 +1,7 @@
 "use client"
 
+import type { CourseLanguage } from "@/db/schema"
+
 import React, { useState, useEffect, useMemo } from "react"
 import { Link } from "@/i18n/routing"
 import {
@@ -7,11 +9,12 @@ import {
     RotateCcw, Sparkles, BookOpen, Layers, Eye, EyeOff, Check, Copy,
     ArrowRight, ChevronLeft, ChevronRight, Shuffle, Star, TrendingUp, Lock
 } from "lucide-react"
-import { INTERVIEW_QUESTIONS_BANK, CuratedQuestion } from "@/lib/interviewBank"
+import { getInterviewQuestionBank, CuratedQuestion } from "@/lib/interviewBank"
 import { toast } from "sonner"
 
 interface Props {
     locale: string
+    courseLanguage: CourseLanguage
     isDemo?: boolean
 }
 
@@ -19,7 +22,9 @@ type AssessmentRating = 'mastered' | 'unsure' | 'need_practice'
 
 const STORAGE_KEY = 'playwright_knowledge_matrix_v1'
 
-export default function KnowledgeMatrix({ locale, isDemo = false }: Props) {
+export default function KnowledgeMatrix({ locale, isDemo = false, courseLanguage }: Props) {
+    const questions = getInterviewQuestionBank(courseLanguage)
+    const storageKey = courseLanguage === "typescript" ? STORAGE_KEY : STORAGE_KEY + "_" + courseLanguage
     const [selectedLevel, setSelectedLevel] = useState<'all' | 'junior' | 'middle' | 'senior'>('all')
     const [selectedCategory, setSelectedCategory] = useState<string>('all')
     const [statusFilter, setStatusFilter] = useState<'all' | 'unrated' | 'mastered' | 'unsure' | 'need_practice'>('all')
@@ -38,14 +43,12 @@ export default function KnowledgeMatrix({ locale, isDemo = false }: Props) {
     // Load ratings from localStorage
     useEffect(() => {
         try {
-            const saved = localStorage.getItem(STORAGE_KEY)
-            if (saved) {
-                setRatings(JSON.parse(saved))
-            }
+            const saved = localStorage.getItem(storageKey)
+            setRatings(saved ? JSON.parse(saved) : {})
         } catch (e) {
             console.error("Failed to load knowledge matrix:", e)
         }
-    }, [])
+    }, [storageKey])
 
     // Save ratings to localStorage
     const setRating = (questionId: number, rating: AssessmentRating) => {
@@ -62,7 +65,7 @@ export default function KnowledgeMatrix({ locale, isDemo = false }: Props) {
         setRatings(prev => {
             const next = { ...prev, [questionId]: rating }
             try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
+                localStorage.setItem(storageKey, JSON.stringify(next))
             } catch (e) {}
             return next
         })
@@ -75,9 +78,9 @@ export default function KnowledgeMatrix({ locale, isDemo = false }: Props) {
         if (window.confirm(confirmMsg)) {
             setRatings({})
             try {
-                localStorage.removeItem(STORAGE_KEY)
+                localStorage.removeItem(storageKey)
             } catch (e) {}
-            toast.success(locale === 'en' ? "Progress reset" : "Прогрес скинуто")
+            toast.success(locale === 'en' ? "Progress reset" : (locale === 'ru' ? "Прогресс сброшен" : "Прогрес скинуто"))
         }
     }
 
@@ -93,19 +96,19 @@ export default function KnowledgeMatrix({ locale, isDemo = false }: Props) {
         navigator.clipboard.writeText(text)
         setCopiedId(id)
         setTimeout(() => setCopiedId(null), 2000)
-        toast.success(locale === 'en' ? "Model answer copied" : "Еталонну відповідь скопійовано")
+        toast.success(locale === 'en' ? "Model answer copied" : (locale === 'ru' ? "Эталонный ответ скопирован" : "Еталонну відповідь скопійовано"))
     }
 
     // Categories list
     const categories = useMemo(() => {
         const set = new Set<string>()
-        INTERVIEW_QUESTIONS_BANK.forEach(q => set.add(q.category))
+        questions.forEach(q => set.add(q.category))
         return Array.from(set)
-    }, [])
+    }, [questions])
 
     // Filtered questions
     const filteredQuestions = useMemo(() => {
-        return INTERVIEW_QUESTIONS_BANK.filter(q => {
+        return questions.filter(q => {
             if (selectedLevel !== 'all' && q.roleLevel !== selectedLevel) return false
             if (selectedCategory !== 'all' && q.category !== selectedCategory) return false
 
@@ -127,10 +130,10 @@ export default function KnowledgeMatrix({ locale, isDemo = false }: Props) {
 
             return true
         })
-    }, [selectedLevel, selectedCategory, statusFilter, searchQuery, ratings])
+    }, [questions, selectedLevel, selectedCategory, statusFilter, searchQuery, ratings])
 
     // Overall metrics
-    const totalCount = INTERVIEW_QUESTIONS_BANK.length
+    const totalCount = questions.length
     const masteredCount = Object.values(ratings).filter(r => r === 'mastered').length
     const unsureCount = Object.values(ratings).filter(r => r === 'unsure').length
     const needPracticeCount = Object.values(ratings).filter(r => r === 'need_practice').length
@@ -188,10 +191,10 @@ export default function KnowledgeMatrix({ locale, isDemo = false }: Props) {
                         </h2>
                         <p className="text-slate-400 text-xs sm:text-sm max-w-2xl leading-relaxed">
                             {locale === 'en'
-                                ? "Assess your knowledge across 30 enterprise interview questions with Lead Interviewer model answers. Mark questions as Mastered, Unsure, or Need Practice to build your market readiness matrix."
+                                ? `Assess your knowledge across ${totalCount} enterprise interview questions with Lead Interviewer model answers. Mark questions as Mastered, Unsure, or Need Practice to build your market readiness matrix.`
                                 : (locale === 'ru'
-                                    ? "Оцените свои знания по 30 реальным вопросам собеседований с эталонными ответами Lead QA. Отмечайте статус карточек для формирования матрицы готовности к офферу."
-                                    : "Оцініть свої знання за 30 реальними запитаннями співбесід з еталонними відповідями Lead QA. Відмічайте статус карток для побудови матриці готовності до ринку.")}
+                                    ? `Оцените свои знания по ${totalCount} реальным вопросам собеседований с эталонными ответами Lead QA. Отмечайте статус карточек для формирования матрицы готовности к офферу.`
+                                    : `Оцініть свої знання за ${totalCount} реальними запитаннями співбесід з еталонними відповідями Lead QA. Відмічайте статус карток для побудови матриці готовності до ринку.`)}
                         </p>
                     </div>
 
@@ -335,7 +338,7 @@ export default function KnowledgeMatrix({ locale, isDemo = false }: Props) {
                             type="button"
                             onClick={() => setStatusFilter('mastered')}
                             className={`px-2.5 py-1 rounded-lg font-bold transition-all flex items-center gap-1 ${
-                                statusFilter === 'mastered' ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30" : "text-slate-400 hover:text-white"
+                                statusFilter === 'mastered' ? `bg-emerald-500/20 text-emerald-400 border border-emerald-500/${totalCount}` : "text-slate-400 hover:text-white"
                             }`}
                         >
                             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
@@ -345,7 +348,7 @@ export default function KnowledgeMatrix({ locale, isDemo = false }: Props) {
                             type="button"
                             onClick={() => setStatusFilter('unsure')}
                             className={`px-2.5 py-1 rounded-lg font-bold transition-all flex items-center gap-1 ${
-                                statusFilter === 'unsure' ? "bg-amber-500/20 text-amber-400 border border-amber-500/30" : "text-slate-400 hover:text-white"
+                                statusFilter === 'unsure' ? `bg-amber-500/20 text-amber-400 border border-amber-500/${totalCount}` : "text-slate-400 hover:text-white"
                             }`}
                         >
                             <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
@@ -355,7 +358,7 @@ export default function KnowledgeMatrix({ locale, isDemo = false }: Props) {
                             type="button"
                             onClick={() => setStatusFilter('need_practice')}
                             className={`px-2.5 py-1 rounded-lg font-bold transition-all flex items-center gap-1 ${
-                                statusFilter === 'need_practice' ? "bg-red-500/20 text-red-400 border border-red-500/30" : "text-slate-400 hover:text-white"
+                                statusFilter === 'need_practice' ? `bg-red-500/20 text-red-400 border border-red-500/${totalCount}` : "text-slate-400 hover:text-white"
                             }`}
                         >
                             <span className="w-1.5 h-1.5 rounded-full bg-red-400" />
@@ -414,10 +417,10 @@ export default function KnowledgeMatrix({ locale, isDemo = false }: Props) {
                             <div className="flex items-center gap-2">
                                 <span className={`px-2.5 py-1 rounded-md text-[10px] font-black uppercase tracking-wider ${
                                     currentStudyQuestion.roleLevel === 'junior'
-                                        ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30"
+                                        ? `bg-emerald-500/20 text-emerald-400 border border-emerald-500/${totalCount}`
                                         : currentStudyQuestion.roleLevel === 'middle'
-                                        ? "bg-blue-500/20 text-blue-400 border border-blue-500/30"
-                                        : "bg-purple-500/20 text-purple-400 border border-purple-500/30"
+                                        ? `bg-blue-500/20 text-blue-400 border border-blue-500/${totalCount}`
+                                        : `bg-purple-500/20 text-purple-400 border border-purple-500/${totalCount}`
                                 }`}>
                                     {currentStudyQuestion.roleLevel}
                                 </span>
@@ -476,7 +479,7 @@ export default function KnowledgeMatrix({ locale, isDemo = false }: Props) {
                         {currentStudyQuestion.keywords?.length > 0 && (
                             <div className="flex flex-wrap items-center gap-1.5 pt-2">
                                 <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider mr-1">
-                                    {locale === 'en' ? "Key concepts:" : "Ключові концепції:"}
+                                    {locale === 'en' ? "Key concepts:" : (locale === 'ru' ? "Ключевые понятия:" : "Ключові концепції:")}
                                 </span>
                                 {currentStudyQuestion.keywords.map((kw, i) => (
                                     <span key={i} className="px-2 py-0.5 rounded-md bg-white/5 border border-white/5 text-[11px] font-mono text-slate-300">
@@ -555,7 +558,7 @@ export default function KnowledgeMatrix({ locale, isDemo = false }: Props) {
                                     }}
                                     className={`py-3 px-2 rounded-xl text-xs font-bold transition-all border text-center ${
                                         ratings[currentStudyQuestion.id] === 'need_practice'
-                                            ? "bg-red-500/20 text-red-300 border-red-500/50 ring-2 ring-red-500/30"
+                                            ? `bg-red-500/20 text-red-${totalCount}0 border-red-500/50 ring-2 ring-red-500/30`
                                             : "bg-white/5 text-slate-400 border-white/5 hover:bg-red-500/10 hover:text-red-400"
                                     }`}
                                 >
@@ -569,7 +572,7 @@ export default function KnowledgeMatrix({ locale, isDemo = false }: Props) {
                                     }}
                                     className={`py-3 px-2 rounded-xl text-xs font-bold transition-all border text-center ${
                                         ratings[currentStudyQuestion.id] === 'unsure'
-                                            ? "bg-amber-500/20 text-amber-300 border-amber-500/50 ring-2 ring-amber-500/30"
+                                            ? `bg-amber-500/20 text-amber-${totalCount}0 border-amber-500/50 ring-2 ring-amber-500/30`
                                             : "bg-white/5 text-slate-400 border-white/5 hover:bg-amber-500/10 hover:text-amber-400"
                                     }`}
                                 >
@@ -583,7 +586,7 @@ export default function KnowledgeMatrix({ locale, isDemo = false }: Props) {
                                     }}
                                     className={`py-3 px-2 rounded-xl text-xs font-bold transition-all border text-center ${
                                         ratings[currentStudyQuestion.id] === 'mastered'
-                                            ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/50 ring-2 ring-emerald-500/30"
+                                            ? `bg-emerald-500/20 text-emerald-${totalCount}0 border-emerald-500/50 ring-2 ring-emerald-500/30`
                                             : "bg-white/5 text-slate-400 border-white/5 hover:bg-emerald-500/10 hover:text-emerald-400"
                                     }`}
                                 >
@@ -637,11 +640,11 @@ export default function KnowledgeMatrix({ locale, isDemo = false }: Props) {
                                         key={q.id}
                                         className={`p-6 rounded-3xl glass-card-premium border transition-all duration-300 flex flex-col justify-between space-y-5 ${
                                             currentRating === 'mastered'
-                                                ? "border-emerald-500/30 bg-emerald-500/[0.02]"
+                                                ? `border-emerald-500/${totalCount} bg-emerald-500/[0.02]`
                                                 : currentRating === 'unsure'
-                                                ? "border-amber-500/30 bg-amber-500/[0.02]"
+                                                ? `border-amber-500/${totalCount} bg-amber-500/[0.02]`
                                                 : currentRating === 'need_practice'
-                                                ? "border-red-500/30 bg-red-500/[0.02]"
+                                                ? `border-red-500/${totalCount} bg-red-500/[0.02]`
                                                 : "border-white/10 hover:border-white/20"
                                         }`}
                                     >
@@ -651,10 +654,10 @@ export default function KnowledgeMatrix({ locale, isDemo = false }: Props) {
                                                 <div className="flex items-center gap-2 flex-wrap">
                                                     <span className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider ${
                                                         q.roleLevel === 'junior'
-                                                            ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30"
+                                                            ? `bg-emerald-500/20 text-emerald-400 border border-emerald-500/${totalCount}`
                                                             : q.roleLevel === 'middle'
-                                                            ? "bg-blue-500/20 text-blue-400 border border-blue-500/30"
-                                                            : "bg-purple-500/20 text-purple-400 border border-purple-500/30"
+                                                            ? `bg-blue-500/20 text-blue-400 border border-blue-500/${totalCount}`
+                                                            : `bg-purple-500/20 text-purple-400 border border-purple-500/${totalCount}`
                                                     }`}>
                                                         {q.roleLevel}
                                                     </span>

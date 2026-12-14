@@ -229,7 +229,8 @@ export async function evaluateCodingChallenge(
     challengeTitle: string,
     challengeGoal: string,
     initialBuggyCode: string,
-    studentCode: string
+    studentCode: string,
+    language: "python" | "typescript" | "csharp" = "typescript"
 ): Promise<CodingChallengeEvaluation> {
     if (!studentCode || studentCode.trim().length < 20) {
         return {
@@ -247,7 +248,7 @@ export async function evaluateCodingChallenge(
 
     const systemPrompt = `You are a Principal Lead QA Automation Engineer reviewing a candidate's live coding solution during a technical interview.
 Act strictly as a senior human engineer and technical interviewer. NEVER mention AI, bots, algorithms, machine learning, or language models.
-Evaluate whether the candidate solved the challenge, eliminated anti-patterns, followed enterprise Playwright best practices, and wrote clean TypeScript.
+Evaluate whether the candidate solved the challenge, eliminated anti-patterns, followed enterprise Playwright best practices, and wrote clean ${language === "csharp" ? "C# targeting .NET 10 using the Playwright .NET API" : language === "python" ? "Python using the Playwright Python API" : "TypeScript"}.
 
 Return a raw JSON object with the following exact keys:
 {
@@ -266,12 +267,12 @@ Return a raw JSON object with the following exact keys:
 Goal: ${challengeGoal}
 
 Initial Starting Code:
-\`\`\`typescript
+\`\`\`${language}
 ${initialBuggyCode}
 \`\`\`
 
 Candidate's Submitted Solution:
-\`\`\`typescript
+\`\`\`${language}
 ${studentCode}
 \`\`\``
 

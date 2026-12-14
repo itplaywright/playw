@@ -1,13 +1,17 @@
+import { csharpProjectExercises, getCSharpProjectStarter, getCSharpProjectTitle } from "./csharpProjectExercises"
+
 export interface TaskHelperData {
     language: "typescript" | "python" | "csharp" | "yaml";
     category: string;
     starterCode: string;
+    fixtureUrl?: string;
     acceptanceCriteria: string[];
     acceptanceCriteriaRu?: string[];
     acceptanceCriteriaEn?: string[];
     tips: string[];
     tipsRu?: string[];
     tipsEn?: string[];
+    requirements?: { en: string, ru: string, uk: string };
 }
 
 export const TASK_SNIPPETS: Record<string, TaskHelperData> = {
@@ -213,49 +217,11 @@ test.describe('Certificate Verification Page', () => {
     "python-api": {
         language: "python",
         category: "Python • PyTest & APIRequestContext",
-        starterCode: `import pytest
-from playwright.sync_api import sync_playwright
-
-BASE_URL = "https://itplatform-three.vercel.app"
-
-def test_unauthorized_certificates_access():
-    with sync_playwright() as p:
-        request_context = p.request.new_context(base_url=BASE_URL)
-        response = request_context.get("/api/user/certificates")
-        # Without session cookie, endpoint should be protected
-        assert response.status in [401, 403, 307]
-
-def test_authorized_certificates_response_schema():
-    with sync_playwright() as p:
-        # Pass valid session cookie or mock header
-        request_context = p.request.new_context(
-            base_url=BASE_URL,
-            extra_http_headers={"Cookie": "authjs.session-token=YOUR_TOKEN"}
-        )
-        response = request_context.get("/api/user/certificates")
-        if response.status == 200:
-            data = response.json()
-            assert "certificates" in data
-            assert isinstance(data["certificates"], list)
-            for cert in data["certificates"]:
-                assert "tier" in cert
-                assert "completedTasks" in cert
-                assert "percentage" in cert`,
-        acceptanceCriteria: [
-            "Перевірка статусу відповіді без авторизації (401/403/Redirect)",
-            "Перевірка структури JSON-відповіді з авторизацією",
-            "Валідація полів: tier.id, totalTasks, percentage, isUnlocked"
-        ],
-        acceptanceCriteriaRu: [
-            "Проверка статуса ответа без авторизации (401/403/Redirect)",
-            "Проверка структуры JSON-ответа с авторизацией",
-            "Валидация полей: tier.id, totalTasks, percentage, isUnlocked"
-        ],
-        acceptanceCriteriaEn: [
-            "Verify response status without authorization (401/403/Redirect)",
-            "Verify JSON response structure with authorization",
-            "Validate fields: tier.id, totalTasks, percentage, isUnlocked"
-        ],
+        requirements: {"en":"### Task\nCreate two pytest cases for the cabinet certificates endpoint on a QA environment: one without authentication and one signed in as a Python student.\n\n### Deliverable\nSubmit your test file and a pytest run showing both results. Include schema and bounds assertions for every tier.","ru":"### Задание\nНапишите два теста pytest для API сертификатов в тестовом окружении. Первый выполняется без авторизации, второй — от имени ученика курса Python.\n\n### Результат\nПриложите файл тестов и результаты pytest. Добавьте проверки полей и границ прогресса для каждого уровня.","uk":"### Завдання\nНапишіть два тести pytest для API сертифікатів у тестовому середовищі. Перший виконується без авторизації, другий — від імені учня курсу Python.\n\n### Результат\nДодайте файл тестів і результати pytest. Перевірте поля й межі прогресу для кожного рівня."},
+        starterCode: "import os\n\nimport pytest\nfrom playwright.sync_api import Playwright\n\nPATH = \"/api/user/certificates\"\n\n@pytest.fixture\ndef api(playwright: Playwright):\n    # Use a QA environment supplied by the project.\n    context = playwright.request.new_context(base_url=os.environ[\"QA_BASE_URL\"])\n    try:\n        yield context\n    finally:\n        context.dispose()\n\ndef test_certificates_require_sign_in(api):\n    response = api.get(PATH, max_redirects=0)\n    # TODO 1. Assert the exact unauthenticated status.\n    raise NotImplementedError(\"Add the HTTP status assertion\")\n\ndef test_certificate_progress(authenticated_request_context):\n    # TODO 2. Supply this fixture with a dedicated signed-in test account.\n    response = authenticated_request_context.get(PATH)\n    # TODO 3. Check status before inspecting JSON; avoid conditional assertions.\n    tiers = response.json()[\"certificates\"]\n    # TODO 4. Check unique tiers, task totals and percentage bounds.\n    raise NotImplementedError(\"Add certificate assertions\")\n",
+        acceptanceCriteria: ["Неавторизований GET /api/user/certificates повертає 401.","Авторизований GET повертає 200 та рівно три рівні: associate, specialist, architect.","Для кожного рівня перевірте 0 ≤ completedTasks ≤ totalTasks, відсоток у межах 0–100 та булевий isUnlocked."],
+        acceptanceCriteriaRu: ["Неавторизованный GET /api/user/certificates возвращает 401.","Авторизованный GET возвращает 200 и три уровня: associate, specialist, architect.","Для каждого уровня проверьте 0 ≤ completedTasks ≤ totalTasks, процент от 0 до 100 и булево поле isUnlocked."],
+        acceptanceCriteriaEn: ["Unauthenticated GET /api/user/certificates returns 401.","Authenticated GET returns 200 and three unique tiers: associate, specialist, architect.","For every tier, check 0 ≤ completedTasks ≤ totalTasks, percentage from 0 to 100, and Boolean isUnlocked."],
         tips: [
             "Запускайте за допомогою `pytest -v tests/test_api_certs.py`",
             "Використовуйте pytest fixtures для підготовки авторизованого контексту"
@@ -270,46 +236,54 @@ def test_authorized_certificates_response_schema():
         ]
     },
 
+    "python-premier-pro": {
+        language: "python",
+        category: "Python · pytest-playwright · PRO",
+        starterCode: "def test_premier_scenario(page):\n    page.goto(\"https://www.premieronline.com/\")\n    # TODO: Model the scenario and assert the public UI behavior from the task.\n    raise NotImplementedError()\n",
+        acceptanceCriteria: [],
+        tips: [],
+    },
+    "python-premier-calendar": {
+        language: "python",
+        category: "Python · pytest-playwright",
+        requirements: {"ru":"Контекст\nПосетитель хочет открыть полный календарь с главной страницы.\n\nСценарий\nОткройте premieronline.com в гостевом контексте с шириной 1280 px. Нажмите Events в верхней навигации.\n\nПриёмка\n• Ссылка ведёт на /calendar на домене Premier Online.\n• На целевой странице виден заголовок Events Calendar и поле Search by Event Name or Organiser.\n• После возврата назад на главной снова виден заголовок Upcoming Events.\n\nСдача\nОдин тест pytest-playwright на переход и возврат. Используйте доступные подписи и автоматические ожидания Playwright.","uk":"Контекст\nВідвідувач хоче відкрити повний календар із головної сторінки.\n\nСценарій\nВідкрийте premieronline.com у гостьовому контексті шириною 1280 px. Натисніть Events у верхній навігації.\n\nПриймання\n• Посилання відкриває /calendar на домені Premier Online.\n• Видно заголовок Events Calendar і поле Search by Event Name or Organiser.\n• Після повернення на головну знову видно Upcoming Events.\n\nЗдача\nОдин тест pytest-playwright на перехід і повернення. Використайте доступні підписи й автоматичні очікування.","en":"Context\nA visitor needs the full calendar from the homepage.\n\nScenario\nOpen premieronline.com as a guest at 1280 px. Click Events in the top navigation.\n\nAcceptance\n• The link opens /calendar on the Premier Online domain.\n• The Events Calendar heading and the Search by Event Name or Organiser field are visible.\n• Going back restores the homepage and its Upcoming Events heading.\n\nDeliverable\nOne pytest-playwright test with accessible locators and auto-retrying assertions."},
+        starterCode: "def test_calendar(page):\n    page.set_viewport_size({\"width\": 1280, \"height\": 900})\n    page.goto(\"https://www.premieronline.com/\")\n    # TODO: Implement the steps and assertions from the task.\n    raise NotImplementedError()\n",
+        acceptanceCriteria: [],
+        tips: [],
+    },
+    "python-premier-event-details": {
+        language: "python",
+        category: "Python · pytest-playwright",
+        requirements: {"ru":"Контекст\nУчастник открывает карточку, чтобы сверить событие и посмотреть условия участия.\n\nСценарий\nНа главной в Upcoming Events выберите первую видимую карточку с названием и ссылкой /event/…. Сохраните текст названия из карточки, затем откройте её. Для ручной сверки подойдёт Umm Al Quwain Half Marathon 2027, пока он есть в каталоге.\n\nПриёмка\n• Открыта страница /event/… выбранного события.\n• Название события на странице совпадает с названием в карточке после нормализации пробелов.\n• На странице доступны разделы Introduction и Event Information.\n\nСдача\nОдин тест pytest-playwright. Название и URL берите из текущей витрины, поскольку список событий обновляется.","uk":"Контекст\nУчасник відкриває картку, щоб звірити назву події й переглянути умови участі.\n\nСценарій\nНа головній у Upcoming Events виберіть першу видиму картку з назвою й посиланням /event/…. Збережіть назву й відкрийте картку. Для ручної перевірки можна взяти Umm Al Quwain Half Marathon 2027, доки він є в каталозі.\n\nПриймання\n• Відкрито сторінку /event/… вибраної події.\n• Назва збігається з карткою після нормалізації пробілів.\n• Доступні Introduction і Event Information.\n\nЗдача\nОдин тест pytest-playwright. Беріть назву та URL з поточного каталогу.","en":"Context\nVisitors need to confirm they opened the intended event and find participation details.\n\nScenario\nIn Upcoming Events on the homepage, pick the first visible card with a title and an /event/… link. Save its title and open the card. Umm Al Quwain Half Marathon 2027 is an example to use while listed.\n\nAcceptance\n• The selected /event/… page opens.\n• Its title matches the card after whitespace normalization.\n• Introduction and Event Information are available.\n\nDeliverable\nOne pytest-playwright test that reads the title and URL from the current catalog."},
+        starterCode: "def test_event_details(page):\n    page.set_viewport_size({\"width\": 1280, \"height\": 900})\n    page.goto(\"https://www.premieronline.com/\")\n    # TODO: Implement the steps and assertions from the task.\n    raise NotImplementedError()\n",
+        acceptanceCriteria: [],
+        tips: [],
+    },
+    "python-premier-ratings": {
+        language: "python",
+        category: "Python · pytest-playwright",
+        requirements: {"ru":"Контекст\nПосетитель хочет найти рейтинги со страницы календаря или с главной.\n\nСценарий\nИз гостевого браузера шириной 1280 px откройте главную, нажмите Ratings в верхнем меню. Затем из рейтингов нажмите Events.\n\nПриёмка\n• Ratings открывает /event-ratings, заголовок Event Ratings виден.\n• Events с этой страницы открывает /calendar, заголовок Events Calendar виден.\n\nСдача\nТест pytest-playwright с проверкой URL и заголовка на каждом шаге. Не привязывайтесь к количеству оценок или конкретному событию.","uk":"Контекст\nВідвідувач має знайти рейтинги й повернутися до каталогу.\n\nСценарій\nУ гостьовому браузері шириною 1280 px відкрийте головну й натисніть Ratings у верхньому меню. Потім натисніть Events.\n\nПриймання\n• Ratings відкриває /event-ratings і видно Event Ratings.\n• Events відкриває /calendar і видно Events Calendar.\n\nЗдача\nТест pytest-playwright з перевірками URL та заголовка на кожному кроці. Не фіксуйте кількість оцінок.","en":"Context\nVisitors need to open public ratings and return to the event catalog.\n\nScenario\nAt 1280 px as a guest, open the homepage and click Ratings in the top navigation. Then click Events from the ratings page.\n\nAcceptance\n• Ratings opens /event-ratings and displays Event Ratings.\n• Events opens /calendar and displays Events Calendar.\n\nDeliverable\nA pytest-playwright test asserting the URL and heading at each step, independent of rating counts."},
+        starterCode: "def test_ratings(page):\n    page.set_viewport_size({\"width\": 1280, \"height\": 900})\n    page.goto(\"https://www.premieronline.com/\")\n    # TODO: Implement the steps and assertions from the task.\n    raise NotImplementedError()\n",
+        acceptanceCriteria: [],
+        tips: [],
+    },
+    "python-premier-privacy": {
+        language: "python",
+        category: "Python · pytest-playwright",
+        requirements: {"ru":"Контекст\nПосетителю нужна политика конфиденциальности перед передачей личных данных.\n\nСценарий\nНа главной найдите ссылку Privacy Policy в подвале. Прочитайте её href, преобразуйте в абсолютный URL и откройте его в новой вкладке того же браузерного контекста.\n\nПриёмка\n• Ссылка ведёт на /legal/privacy на домене Premier Online.\n• В открытом документе виден заголовок Privacy Policy.\n• На исходной вкладке по-прежнему виден Upcoming Events.\n\nСдача\nОдин тест pytest-playwright. Получите адрес документа из ссылки, чтобы тест заметил её поломку.","uk":"Контекст\nВідвідувачу потрібна політика конфіденційності перед передаванням особистих даних.\n\nСценарій\nЗнайдіть Privacy Policy у підвалі. Прочитайте href, перетворіть на абсолютну адресу й відкрийте її в новій вкладці того самого контексту браузера.\n\nПриймання\n• Посилання веде на /legal/privacy на домені Premier Online.\n• У документі видно заголовок Privacy Policy.\n• На початковій вкладці видно Upcoming Events.\n\nЗдача\nОдин тест pytest-playwright. Отримайте адресу документа з посилання.","en":"Context\nVisitors need the privacy policy before providing personal information.\n\nScenario\nFind Privacy Policy in the homepage footer. Read its href, resolve it to an absolute URL, and open it in a new page in the same browser context.\n\nAcceptance\n• The link points to /legal/privacy on Premier Online.\n• The document shows the Privacy Policy heading.\n• The original homepage still shows Upcoming Events.\n\nDeliverable\nOne pytest-playwright test that reads the policy URL from the actual footer link."},
+        starterCode: "def test_privacy(page):\n    page.set_viewport_size({\"width\": 1280, \"height\": 900})\n    page.goto(\"https://www.premieronline.com/\")\n    # TODO: Implement the steps and assertions from the task.\n    raise NotImplementedError()\n",
+        acceptanceCriteria: [],
+        tips: [],
+    },
     // 5. Python Profile API
     "python-profile": {
         language: "python",
         category: "Python • PyTest & Data Mutation",
-        starterCode: `import pytest
-from playwright.sync_api import sync_playwright
-
-def test_update_user_profile(authenticated_request_context):
-    payload = {
-        "firstName": "Олександр",
-        "lastName": "QA Інженер",
-        "phone": "+380509998877",
-        "telegram": "@qa_student",
-        "whatsapp": "+380509998877"
-    }
-    
-    response = authenticated_request_context.patch("/api/user/profile", data=payload)
-    assert response.status == 200
-    
-    # Verify changes reflected
-    get_res = authenticated_request_context.get("/api/user/profile")
-    assert get_res.status == 200
-    profile = get_res.json()
-    assert profile["firstName"] == "Олександр"
-    assert profile["phone"] == "+380509998877"`,
-        acceptanceCriteria: [
-            "Перевірка PATCH-запиту на `/api/user/profile`",
-            "Перевірка збереження контактів",
-            "Валідація некоректного формату даних"
-        ],
-        acceptanceCriteriaRu: [
-            "Проверка PATCH-запроса на `/api/user/profile`",
-            "Проверка сохранения контактов",
-            "Валидация некорректного формата данных"
-        ],
-        acceptanceCriteriaEn: [
-            "Verify PATCH request to `/api/user/profile`",
-            "Verify contacts are saved correctly",
-            "Validate error handling for incorrect data format"
-        ],
+        requirements: {"en":"### Task\nUse an isolated QA account. Read its contacts with GET /api/user/profile, update selected fields with PATCH, then read them again. Verify trimmed values, unchanged fields and a rejected payload with no supported fields. Restore the original values at the end.","ru":"### Задание\nВозьмите отдельный тестовый аккаунт. Прочитайте контакты через GET /api/user/profile, измените часть полей через PATCH и прочитайте их снова. Проверьте удаление пробелов, сохранность остальных полей и отказ при запросе без поддерживаемых полей. В конце восстановите исходные значения.","uk":"### Завдання\nВізьміть окремий тестовий обліковий запис. Прочитайте контакти через GET /api/user/profile, змініть частину полів через PATCH і прочитайте їх знову. Перевірте обрізання пробілів, збереження решти полів і відхилення запиту без підтримуваних полів. Наприкінці відновіть початкові значення."},
+        starterCode: "PATH = \"/api/user/profile\"\nFIELDS = (\"firstName\", \"lastName\", \"phone\", \"whatsapp\")\n\ndef test_contacts_round_trip(authenticated_request_context):\n    # Use an isolated QA account. Read its original values so cleanup can restore them.\n    api = authenticated_request_context\n    baseline = api.get(PATH)\n    assert baseline.status == 200\n    original = {field: baseline.json().get(field) or \"\" for field in FIELDS}\n    try:\n        payload = {\"firstName\": \"  QA test  \", \"phone\": \"+12025550172\"}\n        # TODO 1. PATCH the contacts and check the success response.\n        # TODO 2. GET the profile again and check trimmed values and untouched fields.\n        # TODO 3. PATCH a payload with no supported fields and check that it is rejected.\n        raise NotImplementedError(\"Complete the profile assertions\")\n    finally:\n        restored = api.patch(PATH, data=original)\n        assert restored.status == 200\n",
+        acceptanceCriteria: ["Використайте PATCH /api/user/profile лише на окремому тестовому акаунті.","Повторний GET підтверджує обрізання зовнішніх пробілів та збереження полів.","PATCH без підтримуваних полів повертає 400; після тесту відновіть початковий стан."],
+        acceptanceCriteriaRu: ["Используйте PATCH /api/user/profile с отдельным тестовым аккаунтом.","Повторный GET подтверждает удаление пробелов по краям и сохранение полей.","PATCH без поддерживаемых полей возвращает 400; после теста восстановите исходное состояние."],
+        acceptanceCriteriaEn: ["Use PATCH /api/user/profile with a dedicated test account.","Follow-up GET confirms field persistence and trims surrounding whitespace.","PATCH without supported fields returns 400; restore the original state after the test."],
         tips: [
             "Перевіряйте зміну даних повторним GET-запитом (Idempotency / Verification)"
         ],
@@ -321,81 +295,29 @@ def test_update_user_profile(authenticated_request_context):
         ]
     },
 
-    // 6. C# Simulator
+    // 6. C# / .NET 10 project starter
     "csharp": {
         language: "csharp",
-        category: "C# / .NET • NUnit & Code Simulator",
+        category: "C# · .NET 10 · NUnit",
         starterCode: `using System.Threading.Tasks;
 using Microsoft.Playwright;
 using Microsoft.Playwright.NUnit;
 using NUnit.Framework;
 
-namespace PlaywrightTests
+[TestFixture]
+public sealed class ProjectTests : PageTest
 {
-    [Parallelizable(ParallelScope.Self)]
-    [TestFixture]
-    public class TaskEditorTests : PageTest
+    [Test]
+    public async Task ChecksProjectScenario()
     {
-        [Test]
-        public async Task TestRunSimulatorInEditor()
-        {
-            await Page.GotoAsync("/tasks/1");
-
-            // 1. Locate editor or click to focus
-            var editor = Page.Locator(".monaco-editor, textarea").First;
-            await Expect(editor).ToBeVisibleAsync();
-
-            // 2. Type test Playwright script
-            await editor.ClickAsync();
-            await Page.Keyboard.TypeAsync("await page.goto('https://example.com');");
-
-            // 3. Trigger execution (Ctrl+Enter or Run Button)
-            var runButton = Page.GetByRole(AriaRole.Button, new() { NameString = "Запустити тест" });
-            if (await runButton.IsVisibleAsync())
-            {
-                await runButton.ClickAsync();
-            }
-            else
-            {
-                await Page.Keyboard.PressAsync("Control+Enter");
-            }
-
-            // 4. Verify terminal output
-            var terminal = Page.Locator(".terminal-output, [data-testid='test-output']");
-            await Expect(terminal).ToBeVisibleAsync();
-        }
+        // TODO 1: Open the page or load the fixture from the task brief.
+        // TODO 2: Perform the user action and assert the expected result.
+        await Task.CompletedTask;
+        Assert.Inconclusive("Complete the project scenario.");
     }
 }`,
-        acceptanceCriteria: [
-            "Проєкт зібрано на .NET 8 / C# з пакетом Microsoft.Playwright.NUnit",
-            "Тест відкриває сторінку завдання `/tasks/1`",
-            "Введення коду в редактор та запуск симуляції",
-            "Перевірка появи результату в терміналі"
-        ],
-        acceptanceCriteriaRu: [
-            "Проект собран на .NET 8 / C# с пакетом Microsoft.Playwright.NUnit",
-            "Тест открывает страницу задания `/tasks/1`",
-            "Ввод кода в редактор и запуск симуляции",
-            "Проверка появления результата в терминале"
-        ],
-        acceptanceCriteriaEn: [
-            "Project built on .NET 8 / C# with Microsoft.Playwright.NUnit package",
-            "Test opens task page `/tasks/1`",
-            "Code entered into editor and simulation launched",
-            "Terminal output verified after execution"
-        ],
-        tips: [
-            "Використовуйте `dotnet test` для запуску тестів",
-            "Завантажте браузери через `pwsh bin/Debug/net8.0/playwright.ps1 install`"
-        ],
-        tipsRu: [
-            "Используйте `dotnet test` для запуска тестов",
-            "Загрузите браузеры через `pwsh bin/Debug/net8.0/playwright.ps1 install`"
-        ],
-        tipsEn: [
-            "Use `dotnet test` to run your tests",
-            "Install browsers via `pwsh bin/Debug/net8.0/playwright.ps1 install`"
-        ]
+        acceptanceCriteria: [],
+        tips: [],
     },
 
     // 7. Network Interception
@@ -600,34 +522,37 @@ jobs:
         if: matrix.stack == 'csharp'
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '8.0.x'
-
-      - name: Install Playwright Browsers
-        run: npx playwright install --with-deps chromium
+          dotnet-version: '10.0.x'
 
       - name: Run TypeScript Tests
         if: matrix.stack == 'typescript'
         run: |
           npm ci
+          npx playwright install --with-deps chromium
           npx playwright test
 
       - name: Run Python Tests
         if: matrix.stack == 'python'
         run: |
           pip install -r requirements.txt
+          python -m playwright install --with-deps chromium
           pytest -v
 
       - name: Run C# Tests
         if: matrix.stack == 'csharp'
         run: |
-          dotnet test
+          dotnet build
+          pwsh -File bin/Debug/net10.0/playwright.ps1 install --with-deps chromium
+          dotnet test --logger trx --results-directory TestResults
 
       - name: Upload Test Report Artifact
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: playwright-report-\${{ matrix.stack }}
-          path: playwright-report/
+          path: |
+            playwright-report/
+            TestResults/
           retention-days: 14`,
         acceptanceCriteria: [
             "Пайплайн запускається на Push та Pull Request",
@@ -993,8 +918,31 @@ export class PaymentMockHelper {
 };
 
 export function getTaskHelper(taskTitle: string, taskDesc?: string | null): TaskHelperData {
+    const csharpExercise = /^\[C#/i.test(taskTitle) && csharpProjectExercises.find(exercise =>
+        getCSharpProjectTitle(exercise).includes(taskTitle) || exercise.legacyTitle === taskTitle
+    )
+    if (csharpExercise) {
+        return {
+            language: "csharp",
+            category: "C# · .NET 10 · NUnit",
+            starterCode: getCSharpProjectStarter(csharpExercise),
+            fixtureUrl: csharpExercise.fixtureUrl,
+            acceptanceCriteria: [],
+            tips: [],
+        }
+    }
     const t = (taskTitle + " " + (taskDesc || "")).toLowerCase();
     
+    if (/\bpython\b/.test(taskTitle.toLowerCase())) {
+        if (/^\[python\] pro:/i.test(taskTitle)) return TASK_SNIPPETS["python-premier-pro"];
+        if (/проф[іи]л|profile|контакт/.test(t)) return TASK_SNIPPETS["python-profile"];
+        if (["[python] api: контракт пошуку подій (/api/events)","[python] ui: календар подій","[python] ui: календарь событий","[python] ui: event calendar"].includes(taskTitle.toLowerCase())) return TASK_SNIPPETS["python-premier-calendar"];
+        if (["[python] e2e: реєстрація учасника","[python] ui: сторінка події","[python] ui: страница события","[python] ui: event details"].includes(taskTitle.toLowerCase())) return TASK_SNIPPETS["python-premier-event-details"];
+        if (["[python] e2e: кошик та промокод","[python] ui: рейтинги подій","[python] ui: рейтинги событий","[python] ui: event ratings"].includes(taskTitle.toLowerCase())) return TASK_SNIPPETS["python-premier-ratings"];
+        if (["[python] e2e: квиток і завантаження квитанції","[python] ui: політика конфіденційності","[python] ui: политика конфиденциальности","[python] ui: privacy policy"].includes(taskTitle.toLowerCase())) return TASK_SNIPPETS["python-premier-privacy"];
+        return TASK_SNIPPETS["python-api"];
+    }
+
     // Premier Online specific matchers
     if (t.includes("basepage") || t.includes("фікстур") || t.includes("fixtures")) return TASK_SNIPPETS["premier-base-pom"];
     if (t.includes("eventcalendar") || t.includes("календар") || t.includes("категорі") || (t.includes("пошук") && t.includes("подій"))) return TASK_SNIPPETS["premier-calendar"];

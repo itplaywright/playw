@@ -23,7 +23,7 @@ export default function Comparison() {
             { feature: "Realistic sprint boards & tasks in Jira", usual: false, ours: true },
             { feature: "Code review by practicing Senior QA", usual: "Rarely / Generic", ours: "Per plan limits" },
             { feature: "Technical Mock Interview & Live Coding", usual: false, ours: true },
-            { feature: "Free Demo before paying", usual: "Video preview only", ours: "53 lessons + Jira + Interview" },
+            { feature: "Free Demo before paying", usual: "Video preview only", ours: "54 lessons + Jira + Interview" },
         ]
         : locale === "ru"
         ? [
@@ -31,14 +31,14 @@ export default function Comparison() {
             { feature: "Реалистичные проекты и задачи в Jira", usual: false, ours: true },
             { feature: "Ревью кода действующим Senior QA", usual: "По расписанию / шаблонно", ours: "В рамках тарифа" },
             { feature: "Симулятор собеседований и Live-кодинг", usual: false, ours: true },
-            { feature: "Бесплатный тест-драйв до оплаты", usual: "Только 1 видеоурок", ours: "53 урока + Jira + Интервью" },
+            { feature: "Бесплатный тест-драйв до оплаты", usual: "Только 1 видеоурок", ours: "54 урока + Jira + Интервью" },
         ]
         : [
             { feature: "Запуск тестів прямо в браузері (без налаштування)", usual: false, ours: true },
             { feature: "Реалістичні проєкти та задачі в Jira", usual: false, ours: true },
             { feature: "Рев'ю коду діючим Senior QA", usual: "За графіком / шаблонно", ours: "У межах тарифу" },
             { feature: "Симулятор співбесід та Live-кодинг", usual: false, ours: true },
-            { feature: "Безкоштовний тест-драйв до оплати", usual: "Лише 1 відеоурок", ours: "53 уроки + Jira + Співбесіда" },
+            { feature: "Безкоштовний тест-драйв до оплати", usual: "Лише 1 відеоурок", ours: "54 уроки + Jira + Співбесіда" },
         ]
 
     return (

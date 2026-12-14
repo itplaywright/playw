@@ -61,7 +61,8 @@ export default function ProjectBoardContent({
     const defaultLanguage = userLanguage && ["typescript", "python", "csharp", "cicd"].includes(userLanguage)
         ? userLanguage
         : "typescript"
-    const [selectedLanguage, setSelectedLanguage] = useState<string>(defaultLanguage)
+    const [adminLanguage, setAdminLanguage] = useState("all")
+    const selectedLanguage = isAdmin ? adminLanguage : defaultLanguage
     const [selectedPriority, setSelectedPriority] = useState<string>("all")
     const [selectedRoleFilter, setSelectedRoleFilter] = useState<string>("all")
     const router = useRouter()
@@ -78,6 +79,19 @@ export default function ProjectBoardContent({
         return "https://itplatform-three.vercel.app"
     }
     const targetUrl = getTargetUrl()
+    const csharpGuide = locale === "ru" ? {
+        setup: "Установите .NET 10 SDK и PowerShell 7. Создайте проект NUnit, установите Playwright и добавьте код из выбранной карточки.",
+        workflow: "Запустите тесты с отчётом TRX. В pull request укажите номер карточки и опишите сценарии и результат прогона.",
+        git: "Создайте ветку для задания. Добавьте файлы .cs и .csproj, затем отправьте ветку в свой репозиторий. Приложите ссылку на pull request к карточке.",
+    } : locale === "uk" ? {
+        setup: "Установіть .NET 10 SDK і PowerShell 7. Створіть проєкт NUnit, встановіть Playwright і додайте код із вибраної картки.",
+        workflow: "Запустіть тести зі звітом TRX. У pull request зазначте номер картки, сценарії та результат запуску.",
+        git: "Створіть гілку для завдання. Додайте файли .cs і .csproj, потім надішліть гілку у свій репозиторій. Додайте до картки посилання на pull request.",
+    } : {
+        setup: "Install the .NET 10 SDK and PowerShell 7. Create an NUnit project, install Playwright, and add the starter from the chosen card.",
+        workflow: "Run the tests with a TRX report. Include the card ID, scenarios, and test results in your pull request.",
+        git: "Create a task branch. Stage the .cs and .csproj files and push the branch to your repository. Attach its pull request to the card.",
+    }
 
     return (
         <div className="flex flex-col h-screen bg-[#020617] text-white overflow-hidden font-sans relative">
@@ -182,13 +196,15 @@ export default function ProjectBoardContent({
                                     {locale === 'en' ? "Demo Mode" : "Демо-режим"}
                                 </span>
                                 <span className="font-bold text-white text-xs">
-                                    {locale === 'en' ? "Preview Access & Project Limitations" : "Обмеження демо-режиму в проєкті"}
+                                    {locale === 'en' ? "Preview Access & Project Limitations" : locale === 'ru' ? "Ограничения деморежима в проекте" : "Обмеження демо-режиму в проєкті"}
                                 </span>
                             </div>
                             <p className="text-slate-300 text-[11px] mt-0.5 leading-snug">
                                 {locale === 'en'
                                     ? "You have preview access to Jira task specifications, architecture, and starter code. Submitting solutions for review, pull request evaluations, and certificates require a Base, PRO, or B2B subscription."
-                                    : "Вам доступний перегляд Jira-дошки, описів завдань та стартового коду. Відправка рішень ментору на код-рев'ю, перевірка pull request та зарахування до сертифіката доступні у тарифах Base, PRO та B2B."}
+                                    : locale === 'ru'
+                                        ? "В деморежиме доступны доска, описания задач и стартовый код. Проверка решений и pull request ментором и зачёт для сертификата доступны на тарифах Base, PRO и B2B."
+                                        : "Вам доступний перегляд Jira-дошки, описів завдань та стартового коду. Відправка рішень ментору на код-рев'ю, перевірка pull request та зарахування до сертифіката доступні у тарифах Base, PRO та B2B."}
                             </p>
                         </div>
                     </div>
@@ -196,7 +212,7 @@ export default function ProjectBoardContent({
                         href="/pricing"
                         className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-slate-950 font-black text-xs uppercase tracking-wider transition-all shadow-md shadow-amber-500/20 flex items-center gap-1.5 flex-shrink-0 active:scale-95"
                     >
-                        <span>{locale === 'en' ? "Upgrade Plan" : "Отримати повний доступ"}</span>
+                        <span>{locale === 'en' ? "Upgrade Plan" : locale === 'ru' ? "Получить полный доступ" : "Отримати повний доступ"}</span>
                         <ArrowRight className="w-3.5 h-3.5" />
                     </Link>
                 </div>
@@ -234,7 +250,17 @@ export default function ProjectBoardContent({
                         </div>
                         <div className="truncate">
                             <span className="font-bold text-white mr-2">{t("projectSimulator")}:</span>
-                            <span className="text-slate-300 text-[11px] hidden md:inline">{t("projectSimulatorDesc", { url: targetUrl })}</span>
+                            <span className="text-slate-300 text-[11px] hidden md:inline">
+                                {userLanguage === "csharp"
+                                    ? "C# · .NET 10 · NUnit · Playwright"
+                                    : userLanguage === "python" && Number(board.id) === 4
+                                    ? locale === "ru"
+                                        ? "Проверяйте публичные страницы Premier Online через UI с Python и Playwright."
+                                        : locale === "uk"
+                                            ? "Перевіряйте публічні сторінки Premier Online через UI з Python і Playwright."
+                                            : "Test public Premier Online pages through the UI with Python and Playwright."
+                                    : t("projectSimulatorDesc", { url: targetUrl })}
+                            </span>
                         </div>
                     </div>
                     <div className="flex items-center gap-2 flex-shrink-0">
@@ -280,15 +306,28 @@ export default function ProjectBoardContent({
                     )}
                 </div>
 
-                {/* Active Stack Indicator - Only student's language is shown, all others hidden */}
                 <div className="flex items-center gap-1.5 flex-wrap">
                     <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mr-1 hidden lg:inline">
                         {t("filterLang")}:
                     </span>
-                    <div className="px-3 py-1 rounded-lg text-[11px] font-bold bg-blue-600 text-white border border-blue-500 shadow-md shadow-blue-600/25 flex items-center gap-1.5">
-                        <span className="w-1.5 h-1.5 rounded-full bg-blue-200 animate-pulse" />
-                        <span>{userLanguage === "python" ? "Python" : userLanguage === "csharp" ? "C# .NET" : "TypeScript (Playwright)"}</span>
-                    </div>
+                    {isAdmin ? (
+                        <select
+                            aria-label={t("filterLang")}
+                            value={adminLanguage}
+                            onChange={event => setAdminLanguage(event.target.value)}
+                            className="px-2.5 py-1 rounded-lg bg-blue-600/20 border border-blue-500/40 text-blue-200 text-[11px] font-bold cursor-pointer"
+                        >
+                            <option value="all" className="bg-slate-900">{t("filterAllLanguages")}</option>
+                            <option value="typescript" className="bg-slate-900">TypeScript</option>
+                            <option value="python" className="bg-slate-900">Python</option>
+                            <option value="csharp" className="bg-slate-900">C# / .NET</option>
+                        </select>
+                    ) : (
+                        <div className="px-3 py-1 rounded-lg text-[11px] font-bold bg-blue-600 text-white border border-blue-500 shadow-md shadow-blue-600/25 flex items-center gap-1.5">
+                            <span className="w-1.5 h-1.5 rounded-full bg-blue-200 animate-pulse" />
+                            <span>{userLanguage === "python" ? "Python" : userLanguage === "csharp" ? "C# .NET" : "TypeScript (Playwright)"}</span>
+                        </div>
+                    )}
 
                     <div className="h-4 w-px bg-white/10 mx-1 hidden sm:block" />
 
@@ -403,7 +442,25 @@ export default function ProjectBoardContent({
 
                         {/* Modal Body */}
                         <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-4 scrollbar-thin scrollbar-thumb-white/10">
-                            {guideTab === 'workflow' ? (
+                            {userLanguage === "csharp" ? (
+                                <div className="space-y-4">
+                                    <p className="text-sm leading-relaxed text-slate-300">{guideTab === "git" ? csharpGuide.git : csharpGuide.setup}</p>
+                                    <pre className="overflow-auto rounded-xl bg-slate-950 p-4 text-xs text-slate-200"><code>{guideTab === "git" ? [
+                                        "git switch -c test/project-scenario",
+                                        "git add -- *.cs *.csproj",
+                                        'git commit -m "test: add project scenario"',
+                                        "git push -u origin test/project-scenario",
+                                    ].join("\n") : [
+                                        "dotnet new nunit -n ProjectTests -f net10.0",
+                                        "cd ProjectTests",
+                                        "dotnet add package Microsoft.Playwright.NUnit",
+                                        "dotnet build",
+                                        "pwsh -File bin/Debug/net10.0/playwright.ps1 install chromium",
+                                        "dotnet test --logger trx",
+                                    ].join("\n")}</code></pre>
+                                    {guideTab === "workflow" && <p className="text-sm leading-relaxed text-slate-300">{csharpGuide.workflow}</p>}
+                                </div>
+                            ) : guideTab === 'workflow' ? (
                                 <div className="space-y-4">
                                     <div className="p-4 rounded-2xl bg-white/5 border border-white/10">
                                         <h3 className="font-bold text-white text-sm mb-1">{t("step1Title")}</h3>

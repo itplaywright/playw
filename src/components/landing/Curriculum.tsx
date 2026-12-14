@@ -12,7 +12,7 @@ export default function Curriculum() {
         {
             stage: locale === "en" ? "Stage 1 • Levels 0–1" : locale === "ru" ? "Этап 1 • Уровни 0–1" : "Етап 1 • Рівні 0–1",
             title: locale === "en" ? "Core Language (TS / Python / C#) & Playwright" : locale === "ru" ? "Основы языка (TS / Python / C#) и Playwright" : "Основи мови (TS / Python / C#) та Playwright",
-            badge: locale === "en" ? "FREE IN DEMO (53 LESSONS)" : locale === "ru" ? "БЕСПЛАТНО В DEMO (53 УРОКА)" : "БЕЗКОШТОВНО В DEMO (53 УРОКИ)",
+            badge: locale === "en" ? "FREE IN DEMO (54 LESSONS)" : locale === "ru" ? "БЕСПЛАТНО В DEMO (54 УРОКА)" : "БЕЗКОШТОВНО В DEMO (54 УРОКИ)",
             badgeClass: "bg-emerald-500/15 border-emerald-500/30 text-emerald-400",
             border: "border-emerald-500/30",
             icon: Terminal,

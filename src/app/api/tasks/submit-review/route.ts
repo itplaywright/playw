@@ -1,8 +1,9 @@
 import { auth } from "@/lib/auth"
 import { db } from "@/db"
-import { taskSubmissions, tasks, tracks } from "@/db/schema"
+import { taskSubmissions, tasks, tracks, users } from "@/db/schema"
 import { NextResponse } from "next/server"
 import { eq } from "drizzle-orm"
+import { getCourseLanguage } from "@/lib/course-language"
 import { getUserPermissions } from "@/lib/permissions"
 
 export async function POST(req: Request) {
@@ -33,9 +34,12 @@ export async function POST(req: Request) {
                 id: tasks.id,
                 title: tasks.title,
                 trackId: tasks.trackId,
+                isActive: tasks.isActive,
                 track: {
                     id: tracks.id,
                     order: tracks.order,
+                    isActive: tracks.isActive,
+                    courseLanguage: tracks.courseLanguage,
                     title: tracks.title
                 }
             })
@@ -44,7 +48,12 @@ export async function POST(req: Request) {
             .where(eq(tasks.id, Number(taskId)))
             .limit(1)
 
-        if (!task) {
+        const user = await db.query.users.findFirst({
+            where: eq(users.id, session.user.id),
+            columns: { programmingLanguage: true },
+        })
+        if (!task || (!permissions.isAdmin && (!task.isActive || (task.track && !task.track.isActive)
+            || (task.track?.courseLanguage ?? "typescript") !== getCourseLanguage(user?.programmingLanguage)))) {
             return NextResponse.json({ error: "Task not found" }, { status: 404 })
         }
 

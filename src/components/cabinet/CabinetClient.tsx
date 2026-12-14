@@ -1,5 +1,6 @@
 "use client"
 
+import type { CourseLanguage } from "@/db/schema"
 import { useState, useEffect, Suspense } from "react"
 import { useSearchParams } from "next/navigation"
 import { useTranslations, useLocale } from "next-intl"
@@ -11,6 +12,9 @@ import {
 } from "lucide-react"
 import { Link } from "@/i18n/routing"
 import Image from "next/image"
+
+import type { UserCertificateProgress } from "@/lib/certificates"
+import CabinetNextAction, { submissionKey, type CabinetNextLesson, type CabinetSubmission } from "./CabinetNextAction"
 
 type Section = "overview" | "certificates" | "questions" | "progress" | "submissions" | "profile"
 
@@ -37,7 +41,7 @@ interface UserProfile {
     botUsername?: string
 }
 
-export default function CabinetClient({ user, notificationSlot }: { user?: any; notificationSlot?: React.ReactNode }) {
+export default function CabinetClient({ user, notificationSlot, courseLanguage = "typescript", nextLesson = null }: { user?: any; notificationSlot?: React.ReactNode; courseLanguage?: CourseLanguage; nextLesson?: CabinetNextLesson | null }) {
     const t = useTranslations("Cabinet")
     const locale = useLocale()
 
@@ -52,6 +56,7 @@ export default function CabinetClient({ user, notificationSlot }: { user?: any; 
     }
     const searchParams = useSearchParams()
     const tabParam = searchParams?.get("tab") as Section | null
+    const requestedReview = searchParams?.get("review") ?? null
     const [section, setSection] = useState<Section>("overview")
 
     useEffect(() => {
@@ -80,11 +85,12 @@ export default function CabinetClient({ user, notificationSlot }: { user?: any; 
         if (typeof window !== "undefined") {
             const url = new URL(window.location.href)
             url.searchParams.set("tab", newSection)
+            url.searchParams.delete("review")
             window.history.replaceState({}, "", url.toString())
         }
     }
     const [questions, setQuestions] = useState<any[]>([])
-    const [submissions, setSubmissions] = useState<any[]>([])
+    const [submissions, setSubmissions] = useState<CabinetSubmission[]>([])
     const [stats, setStats] = useState<Stats | null>(null)
     const [isLoading, setIsLoading] = useState(true)
     const [profile, setProfile] = useState<UserProfile | null>(null)
@@ -97,7 +103,10 @@ export default function CabinetClient({ user, notificationSlot }: { user?: any; 
         whatsapp: "",
     })
     const [isSavingProfile, setIsSavingProfile] = useState(false)
-    const [certsList, setCertsList] = useState<any[]>([])
+    const [certsList, setCertsList] = useState<UserCertificateProgress[]>([])
+    const localizedTiers = certsList.filter(item => item.courseLanguage === courseLanguage).map(item => item.tier)
+    const tierTitleKey = locale === "en" ? "title" : locale === "ru" ? "titleRu" : "titleUk"
+    const tierDescriptionKey = locale === "en" ? "description" : locale === "ru" ? "descriptionRu" : "descriptionUk"
 
     useEffect(() => {
         if (section === "certificates") {
@@ -124,15 +133,46 @@ export default function CabinetClient({ user, notificationSlot }: { user?: any; 
     const fetchQuestions = async () => {
         try {
             const res = await fetch("/api/questions")
+            if (!res.ok) return
             const data = await res.json()
             setQuestions(Array.isArray(data) ? data : [])
-            if (Array.isArray(data) && data.some((q: any) => q.status === 'answered' && !q.isReadByUser)) {
-                await fetch("/api/questions/mark-read", { method: "POST" })
-            }
         } catch {
             toast.error(t("errorLoadQuestions"))
         }
     }
+
+    useEffect(() => {
+        const refreshOnReturn = () => {
+            if (document.visibilityState === "visible") {
+                void fetchQuestions()
+                void fetchSubmissions()
+            }
+        }
+        document.addEventListener("visibilitychange", refreshOnReturn)
+        return () => document.removeEventListener("visibilitychange", refreshOnReturn)
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [])
+
+    useEffect(() => {
+        if (section !== "questions") return
+        const ids = questions.filter(q => q.status === "answered" && !q.isReadByUser).map(q => q.id)
+        if (ids.length === 0) return
+        void fetch("/api/questions/mark-read", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ ids }),
+        }).then(res => {
+            if (res.ok) {
+                setQuestions(previous => previous.map(q => ids.includes(q.id) ? { ...q, isReadByUser: true } : q))
+                window.dispatchEvent(new Event("mentor-answers-opened"))
+            }
+        }).catch(() => {})
+    }, [section, questions])
+
+    useEffect(() => {
+        if (requestedReview) void fetchSubmissions()
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [requestedReview])
 
     const fetchStats = async () => {
         try {
@@ -289,7 +329,17 @@ export default function CabinetClient({ user, notificationSlot }: { user?: any; 
                         </div>
                     </div>
                 ) : (
-                    <div className="p-8 max-w-5xl">
+                    <div className="p-4 sm:p-8 max-w-5xl">
+                        {user?.id && <CabinetNextAction
+                            userId={user.id}
+                            submissions={submissions}
+                            nextLesson={nextLesson}
+                            showOverview={section === "overview"}
+                            requestedReview={requestedReview}
+                            unreadQuestionIds={section === "questions" ? [] : questions.filter(q => q.status === "answered" && !q.isReadByUser).map(q => q.id)}
+                            onShowQuestions={() => handleTabChange("questions")}
+                            onShowSubmissions={() => handleTabChange("submissions")}
+                        />}
 
                         {/* OVERVIEW */}
                         {section === "overview" && (
@@ -563,10 +613,10 @@ export default function CabinetClient({ user, notificationSlot }: { user?: any; 
                                                     </span>
                                                 </div>
                                                 <h3 className="text-sm font-black text-foreground mb-1">
-                                                    {t("tier1Title")}
+                                                    {localizedTiers.find(tier => tier.id === "associate")?.[tierTitleKey] ?? t("tier1Title")}
                                                 </h3>
                                                 <p className="text-xs text-muted-foreground leading-relaxed">
-                                                    {t("tier1Req")}
+                                                    {localizedTiers.find(tier => tier.id === "associate")?.[tierDescriptionKey] ?? t("tier1Req")}
                                                 </p>
                                             </div>
                                             <div className="mt-4 pt-3 border-t border-border/50 flex items-center justify-between">
@@ -598,10 +648,10 @@ export default function CabinetClient({ user, notificationSlot }: { user?: any; 
                                                     </span>
                                                 </div>
                                                 <h3 className="text-sm font-black text-foreground mb-1">
-                                                    {t("tier2Title")}
+                                                    {localizedTiers.find(tier => tier.id === "specialist")?.[tierTitleKey] ?? t("tier2Title")}
                                                 </h3>
                                                 <p className="text-xs text-muted-foreground leading-relaxed">
-                                                    {t("tier2Req")}
+                                                    {localizedTiers.find(tier => tier.id === "specialist")?.[tierDescriptionKey] ?? t("tier2Req")}
                                                 </p>
                                             </div>
                                             <div className="mt-4 pt-3 border-t border-border/50 flex items-center justify-between">
@@ -633,10 +683,10 @@ export default function CabinetClient({ user, notificationSlot }: { user?: any; 
                                                     </span>
                                                 </div>
                                                 <h3 className="text-sm font-black text-foreground mb-1">
-                                                    {t("tier3Title")}
+                                                    {localizedTiers.find(tier => tier.id === "architect")?.[tierTitleKey] ?? t("tier3Title")}
                                                 </h3>
                                                 <p className="text-xs text-muted-foreground leading-relaxed">
-                                                    {t("tier3Req")}
+                                                    {localizedTiers.find(tier => tier.id === "architect")?.[tierDescriptionKey] ?? t("tier3Req")}
                                                 </p>
                                             </div>
                                             <div className="mt-4 pt-3 border-t border-border/50 flex items-center justify-between">
@@ -676,7 +726,7 @@ export default function CabinetClient({ user, notificationSlot }: { user?: any; 
                                         </div>
                                     </div>
                                     <Link
-                                        href="/verify/sample"
+                                        href={courseLanguage === "typescript" ? "/verify/sample" : `/verify/sample-${courseLanguage}`}
                                         target="_blank"
                                         className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-bold transition-all border border-white/15 flex items-center gap-2 whitespace-nowrap shadow-sm"
                                     >
@@ -923,7 +973,7 @@ export default function CabinetClient({ user, notificationSlot }: { user?: any; 
                                 ) : (
                                     <div className="space-y-6">
                                         {submissions.map((s) => (
-                                            <div key={s.id} className="bg-card rounded-2xl border border-border shadow-sm overflow-hidden flex flex-col">
+                                            <div key={submissionKey(s)} className="bg-card rounded-2xl border border-border shadow-sm overflow-hidden flex flex-col">
                                                 <div className="p-6 border-b border-border flex items-start justify-between gap-4">
                                                     <div>
                                                         <h3 className="font-black text-foreground text-lg mb-1 tracking-tight">{locale === "en" ? (s.taskTitleEn || s.taskTitle) : locale === "ru" ? (s.taskTitleRu || s.taskTitle) : s.taskTitle}</h3>
@@ -958,7 +1008,7 @@ export default function CabinetClient({ user, notificationSlot }: { user?: any; 
                                                                 s.status === 'reviewed' ? 'bg-emerald-500/10 border-emerald-500/20' : 'bg-red-500/10 border-red-500/20'
                                                             }`}>
                                                                 <div className="prose prose-sm max-w-none text-foreground">
-                                                                    <div dangerouslySetInnerHTML={{ __html: s.mentorFeedback.replace(/\n/g, '<br/>') }} />
+                                                                    <p className="whitespace-pre-wrap break-words">{s.mentorFeedback}</p>
                                                                 </div>
                                                                 {s.reviewedAt && (
                                                                     <p className="text-[10px] text-muted-foreground mt-3 flex items-center gap-1.5 font-bold">

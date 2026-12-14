@@ -13,7 +13,7 @@ export default function CallToAction() {
             badge: "Free Demo • No Credit Card",
             title1: "Write Your First Playwright Test",
             titleHighlight: "In The Next 60 Seconds",
-            subtitle: "Register now to unlock 53 free lessons (Levels 0–1), preview a real Jira sprint board, and try the technical interview simulator.",
+            subtitle: "Register now to unlock 54 free lessons (Levels 0–1), preview a real Jira sprint board, and try the technical interview simulator.",
             cta: "Create Free Account",
             note: "Takes 15 seconds • Instant access",
         }
@@ -22,7 +22,7 @@ export default function CallToAction() {
             badge: "Бесплатное Demo • Без карты",
             title1: "Напиши свой первый автотест",
             titleHighlight: "уже через 60 секунд",
-            subtitle: "Зарегистрируйся сейчас и получи бесплатный доступ к 53 урокам (Уровни 0–1), просмотру Jira-доски и демо-собеседованию.",
+            subtitle: "Зарегистрируйся сейчас и получи бесплатный доступ к 54 урокам (Уровни 0–1), просмотру Jira-доски и демо-собеседованию.",
             cta: "Создать бесплатный аккаунт",
             note: "Регистрация за 15 секунд • Мгновенный доступ",
         }
@@ -30,7 +30,7 @@ export default function CallToAction() {
             badge: "Безкоштовне Demo • Без картки",
             title1: "Напиши свій перший автотест",
             titleHighlight: "вже через 60 секунд",
-            subtitle: "Зареєструйся зараз і отримай безкоштовний доступ до 53 уроків (Рівні 0–1), перегляду Jira-дошки та демо-співбесіди.",
+            subtitle: "Зареєструйся зараз і отримай безкоштовний доступ до 54 уроків (Рівні 0–1), перегляду Jira-дошки та демо-співбесіди.",
             cta: "Створити безкоштовний акаунт",
             note: "Реєстрація за 15 секунд • Миттєвий доступ",
         }

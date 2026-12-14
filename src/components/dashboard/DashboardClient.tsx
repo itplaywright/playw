@@ -733,7 +733,7 @@ export default function DashboardClient({
 
                                 <div className="flex items-center gap-2 w-full sm:w-auto flex-wrap">
                                     <Link
-                                        href="/verify/sample"
+                                        href={courseLanguage === "typescript" ? "/verify/sample" : `/verify/sample-${courseLanguage}`}
                                         target="_blank"
                                         className="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white text-xs font-bold transition-all border border-white/10 flex items-center gap-1.5"
                                     >

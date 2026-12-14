@@ -74,7 +74,7 @@ export default async function RootLayout(props: {
               <main className="flex-1 flex flex-col">
               {props.children}
               </main>
-              <Footer />
+              <Footer signedIn={Boolean(userId)} />
               <Toaster />
               {session?.user && <GlobalMentorNotification />}
               {session?.user && <UserHeartbeat />}

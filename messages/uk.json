@@ -172,10 +172,18 @@
     "activateCode": "Активація коду",
     "buyCourse": "Купити курс",
     "support": "Підтримка",
-    "telegramBot": "Telegram Бот",
-    "schedule": "Графік: Пн-Пт 10:00 - 19:00",
-    "community": "Спільнота",
-    "rights": "ВСІ ПРАВА ЗАХИЩЕНІ."
+    "telegramBot": "Підтримка в Telegram",
+    "rights": "ВСІ ПРАВА ЗАХИЩЕНІ.",
+    "freeDemo": "Безкоштовне демо",
+    "continueLearning": "Продовжити навчання",
+    "learning": "Навчання",
+    "projects": "Практичні проєкти",
+    "interviews": "Співбесіди",
+    "sampleCertificate": "Зразок сертифіката",
+    "legal": "Правові документи",
+    "policies": "Правила оплати",
+    "terms": "Умови використання",
+    "privacy": "Конфіденційність"
   },
   "Auth": {
     "loginTitle": "Вхід на платформу",

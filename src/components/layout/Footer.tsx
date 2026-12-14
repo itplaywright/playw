@@ -1,162 +1,91 @@
-import Link from "next/link"
-import { Github, Twitter, MessageSquare, ShieldCheck, ArrowUpRight } from "lucide-react"
-import { getTranslations, getLocale } from "next-intl/server"
+import { ArrowRight, MessageSquare, ShieldCheck } from "lucide-react"
+import { getLocale, getTranslations } from "next-intl/server"
+import { Link } from "@/i18n/routing"
 
-export default async function Footer() {
+const navLink = "inline-flex min-h-10 w-fit items-center rounded-sm text-sm text-slate-300 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-400"
+const heading = "mb-1 text-sm font-semibold text-white"
+
+export default async function Footer({ signedIn = false }: { signedIn?: boolean }) {
     const t = await getTranslations("LayoutFooter")
     const locale = await getLocale()
-    const currentYear = new Date().getFullYear()
+    let config: Record<string, string | null> = {}
 
-    let config: any = {}
     try {
         const baseUrl = process.env.NEXT_PUBLIC_APP_URL || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000")
         const res = await fetch(`${baseUrl}/api/public/config`, { cache: "no-store" })
-        if (res.ok) {
-            const data = await res.json()
-            config = data.settings || {}
-        }
-    } catch (e) {
-        console.error("Failed to fetch config for footer:", e)
+        if (res.ok) config = (await res.json()).settings || {}
+    } catch (error) {
+        console.error("Failed to fetch config for footer:", error)
     }
 
-    const desc = config[`footer_desc_${locale}`] || t("desc")
-    const platformName = config.header_platform_name || "Playwright Platform"
-
+    const platform = config.header_platform_name || "Playwright Platform"
     const telegram = config.footer_telegram || "https://t.me/playwrightfortestbot"
-    const email = config.footer_email || ""
-    const github = config.footer_github || ""
-    const twitter = config.footer_twitter || ""
+    const email = config.footer_email
 
     return (
-        <footer className="bg-[#020617] border-t border-white/10 pt-14 pb-10 mt-auto text-slate-300">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10 lg:gap-12">
-                    {/* Brand Column */}
-                    <div className="space-y-4 sm:col-span-2 lg:col-span-1">
-                        <Link href="/" className="inline-flex items-center gap-3 group">
-                            <div className="w-10 h-10 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-xl flex items-center justify-center shadow-lg shadow-blue-600/25">
-                                <ShieldCheck className="w-5 h-5 text-white" />
-                            </div>
-                            <span className="text-lg font-black text-white tracking-tight group-hover:text-blue-400 transition-colors">
-                                {platformName}
+        <footer className="mt-auto border-t border-slate-800 bg-slate-950 text-slate-300">
+            <div className="mx-auto max-w-7xl px-5 py-8 sm:px-8 sm:py-10 lg:px-12">
+                <div className="grid grid-cols-2 gap-x-4 gap-y-6 min-[375px]:gap-x-6 md:grid-cols-[1.4fr_1fr_1fr] lg:grid-cols-[1.6fr_1fr_1fr_1.1fr]">
+                    <div className="col-span-2 border-b border-slate-800 pb-6 md:col-span-1 md:border-0 md:pb-0 md:pr-4">
+                        <Link href="/" className="group inline-flex items-center gap-2.5 rounded-md text-lg font-bold tracking-tight text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-400">
+                            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-blue-600 transition-colors group-hover:bg-blue-500">
+                                <ShieldCheck aria-hidden="true" className="size-5" />
                             </span>
+                            {platform}
                         </Link>
-                        <p className="text-slate-400 text-sm leading-relaxed max-w-xs">
-                            {desc}
+                        <p className="mt-3 max-w-xs text-sm leading-relaxed text-slate-400">
+                            {config[`footer_desc_${locale}`] || t("desc")}
                         </p>
+                        <Link
+                            href={signedIn ? "/dashboard" : "/register"}
+                            className="mt-4 inline-flex min-h-11 w-full items-center justify-between gap-3 rounded-lg border border-blue-400/30 bg-blue-500/10 px-3.5 text-sm font-semibold text-blue-200 transition-colors hover:bg-blue-500/20 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-400 sm:w-fit"
+                        >
+                            {t(signedIn ? "continueLearning" : "freeDemo")}
+                            <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
+                        </Link>
                     </div>
 
-                    {/* Platform Column */}
-                    <div>
-                        <h4 className="text-white font-black mb-4 text-xs uppercase tracking-widest opacity-60">
-                            {t("platform")}
-                        </h4>
-                        <ul className="space-y-3">
-                            <li>
-                                <Link href="/register" className="text-slate-400 hover:text-white transition-colors text-sm font-medium inline-flex items-center gap-1">
-                                    <span>{locale === "en" ? "Free Demo" : locale === "ru" ? "Бесплатное Demo" : "Безкоштовне Demo"}</span>
-                                    <ArrowUpRight className="w-3.5 h-3.5 text-blue-400" />
-                                </Link>
-                            </li>
-                            <li>
-                                <Link href="/dashboard" className="text-slate-400 hover:text-white transition-colors text-sm font-medium">
-                                    {t("courses")}
-                                </Link>
-                            </li>
-                            <li>
-                                <Link href="/pricing" className="text-slate-400 hover:text-white transition-colors text-sm font-medium">
-                                    {t("pricing")}
-                                </Link>
-                            </li>
-                            <li>
-                                <Link href="/activate" className="text-slate-400 hover:text-white transition-colors text-sm font-medium">
-                                    {t("activateCode")}
-                                </Link>
-                            </li>
+                    <nav aria-label={t("learning")}>
+                        <h2 className={heading}>{t("learning")}</h2>
+                        <ul>
+                            <li><Link href="/dashboard" className={navLink}>{t("courses")}</Link></li>
+                            <li><Link href="/projects" className={navLink}>{t("projects")}</Link></li>
+                            <li><Link href="/interview" className={navLink}>{t("interviews")}</Link></li>
                         </ul>
-                    </div>
+                    </nav>
 
-                    {/* Support Column */}
-                    <div>
-                        <h4 className="text-white font-black mb-4 text-xs uppercase tracking-widest opacity-60">
-                            {t("support")}
-                        </h4>
-                        <ul className="space-y-3">
-                            {telegram && (
-                                <li>
-                                    <a
-                                        href={telegram}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="text-slate-400 hover:text-white transition-colors text-sm font-medium inline-flex items-center gap-2"
-                                    >
-                                        <MessageSquare className="w-4 h-4 text-blue-400" />
-                                        <span>{t("telegramBot")}</span>
-                                    </a>
-                                </li>
-                            )}
+                    <nav aria-label={t("platform")}>
+                        <h2 className={heading}>{t("platform")}</h2>
+                        <ul>
+                            <li><Link href="/pricing" className={navLink}>{t("pricing")}</Link></li>
+                            <li><Link href="/verify/sample" className={navLink}>{t("sampleCertificate")}</Link></li>
+                            <li><Link href="/activate" className={navLink}>{t("activateCode")}</Link></li>
+                        </ul>
+                    </nav>
+
+                    <div className="col-span-2 border-t border-slate-800 pt-5 lg:col-span-1 lg:min-w-0 lg:border-0 lg:pt-0">
+                        <h2 className={heading}>{t("support")}</h2>
+                        <ul>
+                            <li>
+                                <a href={telegram} target="_blank" rel="noopener noreferrer" className={navLink + " gap-2"}>
+                                    <MessageSquare aria-hidden="true" className="size-4 shrink-0 text-blue-400" />
+                                    {t("telegramBot")}
+                                </a>
+                            </li>
                             {email && (
-                                <li className="text-slate-400 text-sm">
-                                    <a href={`mailto:${email}`} className="hover:text-white transition-colors">
-                                        {email}
-                                    </a>
-                                </li>
+                                <li><a href={`mailto:${email}`} className={navLink + " max-w-full break-all"}>{email}</a></li>
                             )}
-                            <li className="text-slate-500 text-xs">{t("schedule")}</li>
                         </ul>
-                    </div>
-
-                    {/* Community & Socials */}
-                    <div>
-                        <h4 className="text-white font-black mb-4 text-xs uppercase tracking-widest opacity-60">
-                            {t("community")}
-                        </h4>
-                        <div className="flex flex-wrap gap-3">
-                            {github && (
-                                <a
-                                    href={github}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="w-10 h-10 rounded-xl bg-white/5 hover:bg-white/10 flex items-center justify-center text-slate-300 hover:text-white transition-all border border-white/10"
-                                >
-                                    <Github className="w-5 h-5" />
-                                </a>
-                            )}
-                            {twitter && (
-                                <a
-                                    href={twitter}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="w-10 h-10 rounded-xl bg-white/5 hover:bg-white/10 flex items-center justify-center text-slate-300 hover:text-white transition-all border border-white/10"
-                                >
-                                    <Twitter className="w-5 h-5" />
-                                </a>
-                            )}
-                            {telegram && (
-                                <a
-                                    href={telegram}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="px-3.5 h-10 rounded-xl bg-blue-500/10 hover:bg-blue-500/20 inline-flex items-center gap-2 text-blue-400 hover:text-blue-300 transition-all border border-blue-500/25 text-xs font-bold"
-                                >
-                                    <MessageSquare className="w-4 h-4 shrink-0" />
-                                    <span>{locale === "en" ? "Telegram Community" : locale === "ru" ? "Telegram-сообщество" : "Telegram-спільнота"}</span>
-                                </a>
-                            )}
-                        </div>
                     </div>
                 </div>
 
-                {/* Bottom Bar */}
-                <div className="mt-12 pt-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
-                    <div className="text-slate-500 text-[11px] font-bold uppercase tracking-widest">
-                        &copy; {currentYear} {platformName}. {t("rights")}
-                    </div>
-                    <div className="flex flex-wrap justify-center gap-6 text-[11px] text-slate-400 uppercase tracking-widest font-bold">
-                        <Link href="/legal/policies" className="hover:text-white transition-colors">POLICIES</Link>
-                        <Link href="/legal/terms" className="hover:text-white transition-colors">TERMS</Link>
-                        <Link href="/legal/privacy" className="hover:text-white transition-colors">PRIVACY</Link>
-                    </div>
+                <div className="mt-6 flex flex-col gap-2 border-t border-slate-800 pt-4 md:flex-row md:items-center md:justify-between">
+                    <p className="text-xs text-slate-400">© {new Date().getFullYear()} {platform}</p>
+                    <nav aria-label={t("legal")} className="flex flex-wrap gap-x-4">
+                        <Link href="/legal/policies" className={navLink + " text-xs"}>{t("policies")}</Link>
+                        <Link href="/legal/terms" className={navLink + " text-xs"}>{t("terms")}</Link>
+                        <Link href="/legal/privacy" className={navLink + " text-xs"}>{t("privacy")}</Link>
+                    </nav>
                 </div>
             </div>
         </footer>

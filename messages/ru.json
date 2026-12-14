@@ -172,10 +172,18 @@
     "activateCode": "Активация кода",
     "buyCourse": "Купить курс",
     "support": "Поддержка",
-    "telegramBot": "Telegram Бот",
-    "schedule": "График: Пн-Пт 10:00 - 19:00",
-    "community": "Сообщество",
-    "rights": "ВСЕ ПРАВА ЗАЩИЩЕНЫ."
+    "telegramBot": "Поддержка в Telegram",
+    "rights": "ВСЕ ПРАВА ЗАЩИЩЕНЫ.",
+    "freeDemo": "Бесплатное демо",
+    "continueLearning": "Продолжить обучение",
+    "learning": "Обучение",
+    "projects": "Практические проекты",
+    "interviews": "Собеседования",
+    "sampleCertificate": "Образец сертификата",
+    "legal": "Правовые документы",
+    "policies": "Правила оплаты",
+    "terms": "Условия использования",
+    "privacy": "Конфиденциальность"
   },
   "Auth": {
     "loginTitle": "Вход на платформу",

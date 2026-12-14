@@ -172,10 +172,18 @@
     "activateCode": "Code Activation",
     "buyCourse": "Buy Course",
     "support": "Support",
-    "telegramBot": "Telegram Bot",
-    "schedule": "Hours: Mon-Fri 10:00 - 19:00",
-    "community": "Community",
-    "rights": "ALL RIGHTS RESERVED."
+    "telegramBot": "Telegram support",
+    "rights": "ALL RIGHTS RESERVED.",
+    "freeDemo": "Try free demo",
+    "continueLearning": "Continue learning",
+    "learning": "Learning",
+    "projects": "Practice projects",
+    "interviews": "Interviews",
+    "sampleCertificate": "Sample certificate",
+    "legal": "Legal information",
+    "policies": "Payment policies",
+    "terms": "Terms of use",
+    "privacy": "Privacy"
   },
   "Auth": {
     "loginTitle": "Log in to the Platform",

@@ -3,6 +3,7 @@
 import { useEffect, useState, useMemo } from "react"
 import { toast } from "sonner"
 import CodeEditor from "@/components/editor/Monaco"
+import { StudentChatButton, StudentPresence, useAdminPresence, useStudentChat } from "@/components/admin/StudentContact"
 import {
     CheckCircle2, Clock, User, BookOpen, Send, ChevronRight,
     Search, X, Filter, RefreshCw, MessageSquare,
@@ -21,10 +22,18 @@ interface Submission {
     createdAt: string | Date
     userName: string | null
     userEmail: string | null
+    userId: string
+    userLastSeenAt: string | null
+    userIsBlocked: boolean | null
+    userRole: string | null
     taskTitle: string
     taskId: number | string
     isProject?: boolean
     isInterview?: boolean
+}
+
+function studentFor(submission: Submission) {
+    return { id: submission.userId, lastSeenAt: submission.userLastSeenAt, isBlocked: submission.userIsBlocked }
 }
 
 type TabFilter = "all" | "pending" | "reviewed" | "rejected"
@@ -163,6 +172,8 @@ const t = {
 export default function AdminSubmissionsPage() {
     const locale = useLocale() as "ru" | "uk" | "en"
     const tr = t[locale] || t.ru
+    const presence = useAdminPresence()
+    const chat = useStudentChat(true)
 
     const [submissions, setSubmissions] = useState<Submission[]>([])
     const [selectedSubmission, setSelectedSubmission] = useState<Submission | null>(null)
@@ -576,6 +587,7 @@ export default function AdminSubmissionsPage() {
                                                         <div className="text-[10px] text-muted-foreground font-mono truncate">
                                                             {s.userEmail || ""}
                                                         </div>
+                                                        <StudentPresence user={studentFor(s)} presence={presence} />
                                                     </div>
                                                 </div>
 
@@ -616,7 +628,7 @@ export default function AdminSubmissionsPage() {
                     <div className="flex-1 flex flex-col overflow-hidden bg-[#0d1117] text-slate-100">
 
                         {/* Review Header */}
-                        <div className="px-6 py-4 border-b border-white/5 bg-slate-950/60 flex items-center justify-between gap-4 shrink-0">
+                        <div className="px-6 py-4 border-b border-white/5 bg-slate-950/60 flex flex-wrap items-center justify-between gap-3 shrink-0">
                             <div className="min-w-0">
                                 <div className="flex items-center gap-2.5">
                                     <div className="w-9 h-9 rounded-xl bg-blue-600/20 border border-blue-500/30 flex items-center justify-center font-black text-blue-400 text-sm uppercase shrink-0">
@@ -627,11 +639,15 @@ export default function AdminSubmissionsPage() {
                                             {displayName(selectedSubmission)}
                                         </h2>
                                         <p className="text-xs text-slate-400 font-medium truncate">{selectedSubmission.userEmail}</p>
+                                        <StudentPresence user={studentFor(selectedSubmission)} presence={presence} />
                                     </div>
                                 </div>
                             </div>
 
-                            <div className="flex items-center gap-3 shrink-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                                {selectedSubmission.userId && selectedSubmission.userRole !== "admin" && (
+                                    <StudentChatButton userId={selectedSubmission.userId} chat={chat} />
+                                )}
                                 {/* Type + Status badges */}
                                 {(() => {
                                     const type = getTypeInfo(selectedSubmission)

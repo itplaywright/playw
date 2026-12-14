@@ -5,6 +5,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "../globals.css";
 import DynamicHeader from "@/components/layout/DynamicHeader";
 import Footer from "@/components/layout/Footer";
+import SiteFooter from "@/components/layout/SiteFooter";
 import { Toaster } from "sonner";
 import { auth } from "@/lib/auth";
 import GlobalMentorNotification from "@/components/notifications/GlobalMentorNotification";
@@ -74,7 +75,9 @@ export default async function RootLayout(props: {
               <main className="flex-1 flex flex-col">
               {props.children}
               </main>
-              <Footer signedIn={Boolean(userId)} />
+              <SiteFooter>
+                <Footer signedIn={Boolean(userId)} />
+              </SiteFooter>
               <Toaster />
               {session?.user && <GlobalMentorNotification />}
               {session?.user && <UserHeartbeat />}

@@ -21,7 +21,6 @@ const examples = {
 const translations = {
     uk: {
         title: "Як ментор перевіряє тест",
-        label: "Навчальний приклад",
         question: "Обидві картки через дефект відкривають ту саму подію. Чи помітить це ваш тест?",
         before: "Перша версія",
         mentor: "Коментар ментора",
@@ -32,7 +31,6 @@ const translations = {
     },
     ru: {
         title: "Как ментор проверяет тест",
-        label: "Учебный пример",
         question: "Из-за дефекта обе карточки открывают одно событие. Заметит ли это ваш тест?",
         before: "Первая версия",
         mentor: "Комментарий ментора",
@@ -43,7 +41,6 @@ const translations = {
     },
     en: {
         title: "How a mentor reviews a test",
-        label: "Worked example",
         question: "A bug sends both cards to the same event. Would your test catch it?",
         before: "First version",
         mentor: "Mentor feedback",
@@ -70,7 +67,6 @@ export default function PremierReviewExample({
                 {copy.title}
             </summary>
             <div className="mt-4 space-y-4 text-sm text-slate-200">
-                <p className="text-xs font-semibold text-sky-300">{copy.label}</p>
                 <p>{copy.question}</p>
                 <div>
                     <p className="mb-2 font-semibold">{copy.before}</p>

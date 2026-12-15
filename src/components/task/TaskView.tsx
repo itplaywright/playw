@@ -64,9 +64,10 @@ export default function TaskView({ task, courseLanguage = "typescript", starterV
     const t = useTranslations("TaskView")
     const searchParams = useSearchParams()
     const from = searchParams.get("from")
-    const origin = from === "theory" || from === "cabinet" ? from : null
+    const origin = from === "theory" || from === "cabinet" || from === "cabinet-overview" ? from : null
     const backHref = origin === "theory" ? "/theory"
         : origin === "cabinet" ? "/cabinet?tab=submissions"
+        : origin === "cabinet-overview" ? "/cabinet?tab=overview"
         : task.trackId ? `/dashboard?trackId=${task.trackId}` : "/dashboard"
     const nextTaskHref = nextTask
         ? `/tasks/${nextTask.id}${origin ? `?from=${origin}` : ""}`

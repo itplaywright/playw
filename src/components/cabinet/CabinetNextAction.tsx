@@ -152,7 +152,7 @@ export default function CabinetNextAction({
                 <div className="space-y-2">
                     {pending && <p className="break-words text-sm text-muted-foreground">{t("waiting", { title: title(pending) })}</p>}
                     {nextLesson && <p className="break-words text-sm font-semibold">{nextLesson.title}</p>}
-                    <Link href={nextLesson ? `/tasks/${nextLesson.id}` : pending ? "/theory" : "/dashboard"} className={`${reviewButton} gap-2`}>
+                    <Link href={nextLesson ? `/tasks/${nextLesson.id}?from=cabinet-overview` : pending ? "/theory" : "/dashboard"} className={`${reviewButton} gap-2`}>
                         {t(nextLesson ? "continue" : pending ? "theory" : "dashboard")}
                         <ArrowRight aria-hidden="true" className="size-4" />
                     </Link>

@@ -11,6 +11,7 @@ import {
 import { Link } from "@/i18n/routing"
 import { getTaskHelper } from "@/lib/projectTaskSnippets"
 import { getPremierExistingBrief, getPremierTask } from "@/lib/premierProjectTasks"
+import PremierReviewExample, { premierReviewTaskIds } from "./PremierReviewExample"
 import { useTranslations, useLocale } from "next-intl"
 
 interface User {
@@ -154,6 +155,8 @@ export default function TaskDialog({
     const currentDescription = (task && /^\[Python\]/i.test(task.title) ? taskHelper.requirements?.[requirementsLocale] : undefined)
         ?? (isJiraMode ? (task?.descriptionEn || task?.description || description) : nativeDesc)
     const premierBrief = task && getPremierExistingBrief(boardId, task.id, requirementsLocale)
+    const reviewLanguage = premierTask?.helper.language
+    const showReviewExample = isDemo && !isAdmin && task && premierReviewTaskIds.includes(task.id)
 
     useEffect(() => {
         setMounted(true)
@@ -492,6 +495,10 @@ export default function TaskDialog({
                                             </a>
                                         )}
                                     </div>
+
+                                    {showReviewExample && reviewLanguage && reviewLanguage !== "yaml" && (
+                                        <PremierReviewExample language={reviewLanguage} locale={requirementsLocale} />
+                                    )}
 
                                     {/* Acceptance Criteria */}
                                     {currentCriteria?.length > 0 && (

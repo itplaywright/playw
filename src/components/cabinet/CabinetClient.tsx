@@ -1027,7 +1027,7 @@ export default function CabinetClient({ user, notificationSlot, courseLanguage =
                                                 </div>
                                                 <div className="p-4 bg-card border-t border-border flex justify-end">
                                                     <Link
-                                                        href={`/tasks/${s.taskId}`}
+                                                        href={`/tasks/${s.taskId}?from=cabinet`}
                                                         className="text-[10px] font-black uppercase tracking-widest text-blue-600 hover:text-blue-700 flex items-center gap-1 group"
                                                     >
                                                         {t("backToTask")} <ArrowRight className="w-3 h-3 transition-transform group-hover:translate-x-1" />

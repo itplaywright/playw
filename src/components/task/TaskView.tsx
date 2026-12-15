@@ -8,7 +8,7 @@ import remarkGfm from "remark-gfm"
 import PseudoVideoPlayer from "./PseudoVideoPlayer"
 import { resolveTaskDraft } from "@/lib/task-draft"
 import CodeEditor from "@/components/editor/Monaco"
-import Link from "next/link"
+import { Link } from "@/i18n/routing"
 import { useTranslations, useLocale } from "next-intl"
 import { CheckCircle2, Clock, Terminal, BookOpen, ShieldCheck, MessageSquare, X, Info, Code2, AlertTriangle, ArrowRight, RotateCcw, Copy, ChevronDown } from "lucide-react"
 import { useSearchParams } from "next/navigation"
@@ -19,6 +19,7 @@ interface TaskViewProps {
     starterVariants?: string[]
     task: {
         id: number
+        trackId?: number | null
         title: string
         description: string
         initialCode: string
@@ -62,6 +63,14 @@ export default function TaskView({ task, courseLanguage = "typescript", starterV
     const locale = useLocale()
     const t = useTranslations("TaskView")
     const searchParams = useSearchParams()
+    const from = searchParams.get("from")
+    const origin = from === "theory" || from === "cabinet" ? from : null
+    const backHref = origin === "theory" ? "/theory"
+        : origin === "cabinet" ? "/cabinet?tab=submissions"
+        : task.trackId ? `/dashboard?trackId=${task.trackId}` : "/dashboard"
+    const nextTaskHref = nextTask
+        ? `/tasks/${nextTask.id}${origin ? `?from=${origin}` : ""}`
+        : ""
     const [code, setCode] = useState(submission?.code || task.initialCode)
     const draftBeingRestored = useRef<string | null>(null)
     const draftKey = `task_draft_${task.id}`
@@ -374,7 +383,7 @@ export default function TaskView({ task, courseLanguage = "typescript", starterV
 
                     <div className="h-4 w-px bg-border flex-shrink-0 mx-1 sm:mx-2" />
                     
-                    <Link href="/dashboard" className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground transition-all flex-shrink-0 text-[10px] font-bold uppercase tracking-wider group">
+                    <Link href={backHref} aria-label={t("back")} className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground transition-all flex-shrink-0 text-[10px] font-bold uppercase tracking-wider group">
                         <svg className="h-3 w-3 transform group-hover:-translate-x-0.5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
                         </svg>
@@ -388,7 +397,7 @@ export default function TaskView({ task, courseLanguage = "typescript", starterV
                             <>
                                 <div className="h-2 w-px bg-border flex-shrink-0 hidden sm:block" />
                                 <Link
-                                    href={`/tasks/${nextTask.id}`}
+                                    href={nextTaskHref}
                                     className="hidden lg:flex items-center gap-1.5 text-muted-foreground hover:text-blue-500 dark:hover:text-blue-400 transition-all flex-shrink-0 text-[10px] font-bold uppercase tracking-wider group"
                                 >
                                     <span className="truncate max-w-[120px] 2xl:max-w-[220px]">{nextTask.title}</span>
@@ -517,7 +526,7 @@ export default function TaskView({ task, courseLanguage = "typescript", starterV
                     )}
                     {nextTask && (currentSubmission?.status === "pending" || currentSubmission?.status === "reviewed") && (
                         <Link
-                            href={`/tasks/${nextTask.id}`}
+                            href={nextTaskHref}
                             className="px-3.5 sm:px-4 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/25 transition-all flex items-center gap-1.5 flex-shrink-0 whitespace-nowrap"
                         >
                             {locale === "en" ? "Next Task" : locale === "ru" ? "Следующее задание" : "Наступне завдання"}
@@ -711,7 +720,7 @@ export default function TaskView({ task, courseLanguage = "typescript", starterV
                                 />
                             </div>
                             {(testPassedLocally || currentSubmission?.status === "reviewed") && (
-                                <Link href={`/${locale}/ai`} className="block rounded-xl bg-violet-500/10 px-4 py-3 text-sm font-bold text-violet-700 dark:text-violet-300 hover:bg-violet-500/20">
+                                <Link href="/ai" className="block rounded-xl bg-violet-500/10 px-4 py-3 text-sm font-bold text-violet-700 dark:text-violet-300 hover:bg-violet-500/20">
                                     ✨ AI Challenge · {locale === "en" ? "Review a test" : locale === "ru" ? "Разобрать тест" : "Розібрати тест"} →
                                 </Link>
                             )}
@@ -882,11 +891,11 @@ export default function TaskView({ task, courseLanguage = "typescript", starterV
                                                     <span>{t("knowledgeConfirmed")}</span>
                                                     <CheckCircle2 className="w-5 h-5" />
                                                 </div>
-                                                <Link href={`/${locale}/ai`} className="block rounded-xl bg-violet-500/10 p-3 text-sm font-bold hover:bg-violet-500/20">
+                                                <Link href="/ai" className="block rounded-xl bg-violet-500/10 p-3 text-sm font-bold hover:bg-violet-500/20">
                                                     ✨ AI Challenge →
                                                 </Link>
                                                 {nextTask && (
-                                                    <Link href={`/tasks/${nextTask.id}`} className="block w-full bg-blue-600 text-white shadow-xl shadow-blue-600/30 px-8 py-4 rounded-2xl font-black hover:bg-blue-500 transition-all transform hover:scale-[1.02] active:scale-[0.98] uppercase tracking-wider">
+                                                    <Link href={nextTaskHref} className="block w-full bg-blue-600 text-white shadow-xl shadow-blue-600/30 px-8 py-4 rounded-2xl font-black hover:bg-blue-500 transition-all transform hover:scale-[1.02] active:scale-[0.98] uppercase tracking-wider">
                                                         {t("nextTask")}
                                                     </Link>
                                                 )}

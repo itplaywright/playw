@@ -73,7 +73,7 @@ export default function CabinetNextAction({
         ? "/interview"
         : selected.source === "project"
             ? (selected.boardId ? `/projects/${selected.boardId}` : "/projects")
-            : `/tasks/${selected.taskId}?tab=mentor`
+            : `/tasks/${selected.taskId}?tab=mentor&from=cabinet`
 
     useEffect(() => {
         if (read === null) return

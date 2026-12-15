@@ -34,7 +34,7 @@ function groupLessonTitles(lessons: { id: number; title: string }[], groupVarian
 
 function LessonLink({ id, label }: { id: number; label: string }) {
     return (
-        <Link href={`/tasks/${id}`} className="flex min-h-11 items-center justify-between gap-3 py-2 text-sm hover:underline">
+        <Link href={`/tasks/${id}?from=theory`} className="flex min-h-11 items-center justify-between gap-3 py-2 text-sm hover:underline">
             {label} <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
         </Link>
     )

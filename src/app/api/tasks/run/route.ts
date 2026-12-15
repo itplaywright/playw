@@ -55,7 +55,11 @@ export async function POST(req: Request) {
                     titleRu: tasks.titleRu,
                     titleEn: tasks.titleEn,
                     description: tasks.description,
+                    descriptionRu: tasks.descriptionRu,
+                    descriptionEn: tasks.descriptionEn,
                     initialCode: tasks.initialCode,
+                    initialCodeRu: tasks.initialCodeRu,
+                    initialCodeEn: tasks.initialCodeEn,
                     type: tasks.type,
                     isActive: tasks.isActive,
                     expectedResult: tasks.expectedResult,
@@ -83,7 +87,12 @@ export async function POST(req: Request) {
                 return NextResponse.json({ error: t("taskUnavailable") }, { status: 404 })
             }
             const localizedTitle = locale === "ru" ? foundTask.titleRu : locale === "en" ? foundTask.titleEn : foundTask.title
-            taskRecord = { ...foundTask, title: localizedTitle || t("defaultTitle") }
+            taskRecord = {
+                ...foundTask,
+                title: localizedTitle || foundTask.title || t("defaultTitle"),
+                description: (locale === "ru" ? foundTask.descriptionRu : locale === "en" ? foundTask.descriptionEn : null) || foundTask.description,
+                initialCode: (locale === "ru" ? foundTask.initialCodeRu : locale === "en" ? foundTask.initialCodeEn : null) || foundTask.initialCode,
+            }
 
             if (taskRecord?.track?.order !== undefined && taskRecord?.track?.order !== null && !permissions.canAccessTrack(taskRecord.track.order)) {
                 return NextResponse.json({
@@ -490,10 +499,13 @@ function validateAndSimulateTask(code: string, taskRecord: any, t: RunnerTransla
     }
 
     // URL / Navigation requirement
-    const urlMatches = combinedText.match(/https?:\/\/[^\s'")`]+/g);
+    const urlPattern = /https?:\/\/[^\s'")`<>]+/;
+    const starterLines: string[] = (taskRecord?.initialCode || '').split(/\r?\n/);
+    const navigationLine = starterLines.find(line => /\bpage\.goto\s*\(/.test(line) && urlPattern.test(line))
+        || starterLines.find(line => /\bTODO\b/i.test(line) && /перейд|відкрий|открой|navigat|\bopen\b|\bvisit\b/i.test(line) && urlPattern.test(line));
+    const targetUrl = navigationLine?.match(urlPattern)?.[0] || combinedText.match(urlPattern)?.[0];
 
-    if (urlMatches && urlMatches.length > 0) {
-        const targetUrl = urlMatches[0];
+    if (targetUrl) {
         const urlDomain = targetUrl.replace(/^https?:\/\//, '').split('/')[0];
         
         if (code.includes('page.goto')) {

@@ -1,6 +1,6 @@
 import { db } from "@/db"
 import { users, results, roles, tasks, payments, products, userProducts } from "@/db/schema"
-import { count, eq, sql, desc, asc } from "drizzle-orm"
+import { and, count, eq, gt, isNull, or, sql, desc, asc } from "drizzle-orm"
 import UsersClient from "@/components/admin/UsersClient"
 import { expireAllOverdueSubscriptions } from "@/lib/subscription"
 
@@ -23,24 +23,6 @@ export default async function AdminUsersPage() {
         interfaceLocale: users.interfaceLocale,
         role: users.role,
         dynamicRoleId: users.dynamicRoleId,
-        hasActiveSubscription: sql<number>`(
-            EXISTS (
-                SELECT 1 FROM ${userProducts}
-                INNER JOIN ${products} ON ${products.id} = ${userProducts.productId}
-                WHERE ${userProducts.userId} = ${users.id}
-                  AND ${products.type} = 'subscription'
-                  AND ${userProducts.status} = 'active'
-                  AND (${userProducts.expiresAt} IS NULL OR ${userProducts.expiresAt} > CURRENT_TIMESTAMP)
-            )
-            OR EXISTS (
-                SELECT 1 FROM ${payments}
-                INNER JOIN ${products} ON ${products.id} = ${payments.productId}
-                WHERE ${payments.userId} = ${users.id}
-                  AND ${products.type} = 'subscription'
-                  AND ${payments.status} = 'paid'
-                  AND ${payments.expiresAt} > CURRENT_TIMESTAMP
-            )
-        )`,
         isBlocked: users.isBlocked,
         createdAt: users.createdAt,
         lastSeenAt: users.lastSeenAt,
@@ -48,20 +30,33 @@ export default async function AdminUsersPage() {
         .from(users)
         .orderBy(desc(users.createdAt))
 
-    const passedCounts = await db
+    const now = new Date()
+    const [activeProducts, paidSubscriptions, passedCounts] = await Promise.all([
+        db.selectDistinct({ userId: userProducts.userId })
+            .from(userProducts)
+            .innerJoin(products, eq(products.id, userProducts.productId))
+            .where(and(eq(products.type, "subscription"), eq(userProducts.status, "active"),
+                or(isNull(userProducts.expiresAt), gt(userProducts.expiresAt, now)))),
+        db.selectDistinct({ userId: payments.userId })
+            .from(payments)
+            .innerJoin(products, eq(products.id, payments.productId))
+            .where(and(eq(products.type, "subscription"), eq(payments.status, "paid"), gt(payments.expiresAt, now))),
+        db
         .select({
             userId: results.userId,
             count: sql<number>`COUNT(DISTINCT ${results.taskId})`,
         })
         .from(results)
         .where(eq(results.status, "passed"))
-        .groupBy(results.userId)
+        .groupBy(results.userId),
+    ])
 
     const passedMap = new Map(passedCounts.map(r => [r.userId, Number(r.count)]))
+    const subscribers = new Set([...activeProducts, ...paidSubscriptions].map(row => row.userId))
 
     const allUsers = rawUsers.map(u => ({
         ...u,
-        hasActiveSubscription: Number(u.hasActiveSubscription) === 1,
+        hasActiveSubscription: subscribers.has(u.id),
         passedTasks: passedMap.get(u.id) ?? 0,
     }))
 

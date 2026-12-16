@@ -74,6 +74,7 @@ export interface UserData {
     createdAt: Date | string | null
     lastSeenAt?: Date | string | null
     passedTasks: number
+    hasActiveSubscription: boolean
 }
 
 export interface Role {
@@ -467,7 +468,7 @@ export default function UsersClient({ initialUsers, roles, totalTasks, initialPr
         const total = users.length
         const active = users.filter(u => Number(u.passedTasks) > 0).length
         const admins = users.filter(u => u.role === "admin").length
-        const subscribed = users.filter(u => u.dynamicRoleId !== null).length
+        const subscribed = users.filter(u => u.hasActiveSubscription).length
         const blocked = users.filter(u => u.isBlocked).length
         const online = users.filter(user => isStudentOnline(user, presence)).length
         return { total, active, admins, subscribed, blocked, online }
@@ -493,7 +494,7 @@ export default function UsersClient({ initialUsers, roles, totalTasks, initialPr
             // Status filter
             if (statusFilter === "active" && Number(user.passedTasks) === 0) return false
             if (statusFilter === "admin" && user.role !== "admin") return false
-            if (statusFilter === "subscribed" && user.dynamicRoleId === null) return false
+            if (statusFilter === "subscribed" && !user.hasActiveSubscription) return false
             if (statusFilter === "blocked" && !user.isBlocked) return false
             if (statusFilter === "online" && !isStudentOnline(user, presence)) return false
 

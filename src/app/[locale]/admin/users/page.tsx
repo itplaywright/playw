@@ -1,5 +1,5 @@
 import { db } from "@/db"
-import { users, results, roles, tasks } from "@/db/schema"
+import { users, results, roles, tasks, payments, products, userProducts } from "@/db/schema"
 import { count, eq, sql, desc, asc } from "drizzle-orm"
 import UsersClient from "@/components/admin/UsersClient"
 import { expireAllOverdueSubscriptions } from "@/lib/subscription"
@@ -23,6 +23,24 @@ export default async function AdminUsersPage() {
         interfaceLocale: users.interfaceLocale,
         role: users.role,
         dynamicRoleId: users.dynamicRoleId,
+        hasActiveSubscription: sql<number>`(
+            EXISTS (
+                SELECT 1 FROM ${userProducts}
+                INNER JOIN ${products} ON ${products.id} = ${userProducts.productId}
+                WHERE ${userProducts.userId} = ${users.id}
+                  AND ${products.type} = 'subscription'
+                  AND ${userProducts.status} = 'active'
+                  AND (${userProducts.expiresAt} IS NULL OR ${userProducts.expiresAt} > CURRENT_TIMESTAMP)
+            )
+            OR EXISTS (
+                SELECT 1 FROM ${payments}
+                INNER JOIN ${products} ON ${products.id} = ${payments.productId}
+                WHERE ${payments.userId} = ${users.id}
+                  AND ${products.type} = 'subscription'
+                  AND ${payments.status} = 'paid'
+                  AND ${payments.expiresAt} > CURRENT_TIMESTAMP
+            )
+        )`,
         isBlocked: users.isBlocked,
         createdAt: users.createdAt,
         lastSeenAt: users.lastSeenAt,
@@ -43,6 +61,7 @@ export default async function AdminUsersPage() {
 
     const allUsers = rawUsers.map(u => ({
         ...u,
+        hasActiveSubscription: Number(u.hasActiveSubscription) === 1,
         passedTasks: passedMap.get(u.id) ?? 0,
     }))
 

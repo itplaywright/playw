@@ -69,6 +69,7 @@ export async function POST(req: Request) {
             if (existing) {
                 await db.update(interviewSessions)
                     .set({
+                        adminArchivedAt: null,
                         status: "pending_review",
                         feedback: {
                             ...(existing.feedback || {}),

@@ -3,15 +3,17 @@ import { db } from "@/db"
 import { taskSubmissions, projectSubmissions, projectTasks, projectBoards, users, tasks, interviewSessions } from "@/db/schema"
 import { NextResponse } from "next/server"
 import { sendMentorFeedbackEmail } from "@/lib/email"
-import { eq, desc, sql, or, inArray } from "drizzle-orm"
+import { eq, desc, sql, or, inArray, and, isNull, isNotNull } from "drizzle-orm"
 
-export async function GET() {
+export async function GET(req: Request) {
     const session = await auth()
     if (!session?.user || (session.user as any).role !== "admin") {
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
 
     try {
+        const archived = new URL(req.url).searchParams.get("archived") === "1"
+        const archiveFilter = archived ? isNotNull : isNull
         // 1. Regular course task submissions
         const regularSubmissions = await db.select({
             id: taskSubmissions.id as any,
@@ -35,6 +37,7 @@ export async function GET() {
         .from(taskSubmissions)
         .innerJoin(users, eq(taskSubmissions.userId, users.id))
         .innerJoin(tasks, eq(taskSubmissions.taskId, tasks.id))
+        .where(archiveFilter(taskSubmissions.adminArchivedAt))
         .orderBy(desc(taskSubmissions.createdAt))
 
         // 2. Project board task submissions (mapped in JS to avoid MySQL collation errors)
@@ -62,6 +65,7 @@ export async function GET() {
         .innerJoin(users, eq(projectSubmissions.userId, users.id))
         .innerJoin(projectTasks, eq(projectSubmissions.taskId, projectTasks.id))
         .leftJoin(projectBoards, eq(projectSubmissions.boardId, projectBoards.id))
+        .where(archiveFilter(projectSubmissions.adminArchivedAt))
         .orderBy(desc(projectSubmissions.createdAt))
 
         const projSubmissions = rawProjSubmissions.map(p => {
@@ -108,11 +112,11 @@ export async function GET() {
         })
         .from(interviewSessions)
         .innerJoin(users, eq(interviewSessions.userId, users.id))
-        .where(or(
+        .where(and(archiveFilter(interviewSessions.adminArchivedAt), or(
             eq(interviewSessions.status, "pending_review"),
             eq(interviewSessions.status, "reviewed"),
             eq(interviewSessions.status, "rejected")
-        ))
+        )))
         .orderBy(desc(interviewSessions.createdAt))
 
         const interviewSubmissions = interviewRecords.map(rec => {
@@ -403,6 +407,14 @@ export async function PATCH(req: Request) {
 }
 
 export async function DELETE(req: Request) {
+    return setArchiveState(req, true)
+}
+
+export async function POST(req: Request) {
+    return setArchiveState(req, false)
+}
+
+async function setArchiveState(req: Request, archive: boolean) {
     const session = await auth()
     if (!session?.user || (session.user as any).role !== "admin") {
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
@@ -411,7 +423,7 @@ export async function DELETE(req: Request) {
     try {
         const { items } = await req.json()
         if (!Array.isArray(items) || items.length === 0) {
-            return NextResponse.json({ error: "Missing items to delete" }, { status: 400 })
+            return NextResponse.json({ error: "Missing submissions" }, { status: 400 })
         }
 
         const taskIds: number[] = []
@@ -430,22 +442,28 @@ export async function DELETE(req: Request) {
             }
         }
 
-        if (taskIds.length > 0) {
-            await db.delete(taskSubmissions).where(inArray(taskSubmissions.id, taskIds))
-        }
-        if (projectIds.length > 0) {
-            await db.delete(projectSubmissions).where(inArray(projectSubmissions.id, projectIds))
-        }
-        if (interviewIds.length > 0) {
-            await db.delete(interviewSessions).where(inArray(interviewSessions.id, interviewIds))
-        }
+        const adminArchivedAt = archive ? new Date() : null
+        await db.transaction(async tx => {
+            if (taskIds.length > 0) {
+                await tx.update(taskSubmissions).set({ adminArchivedAt })
+                    .where(inArray(taskSubmissions.id, taskIds))
+            }
+            if (projectIds.length > 0) {
+                await tx.update(projectSubmissions).set({ adminArchivedAt })
+                    .where(inArray(projectSubmissions.id, projectIds))
+            }
+            if (interviewIds.length > 0) {
+                await tx.update(interviewSessions).set({ adminArchivedAt })
+                    .where(inArray(interviewSessions.id, interviewIds))
+            }
+        })
 
         return NextResponse.json({
             success: true,
-            deletedCount: taskIds.length + projectIds.length + interviewIds.length
+            updatedCount: taskIds.length + projectIds.length + interviewIds.length
         })
     } catch (error) {
-        console.error("Delete submissions error:", error)
+        console.error("Archive submissions error:", error)
         return NextResponse.json({ error: "Internal server error" }, { status: 500 })
     }
 }

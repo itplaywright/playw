@@ -9,7 +9,7 @@ import {
     Search, X, Filter, RefreshCw, MessageSquare,
     Code2, Layers, Mic, ArrowUpDown, Eye, Star,
     AlertTriangle, ThumbsUp, ThumbsDown, Calendar,
-    Copy, Check, ExternalLink, FileCode, Info, Sparkles, Loader2, Trash2
+    Copy, Check, ExternalLink, FileCode, Info, Sparkles, Loader2, Archive, ArchiveRestore
 } from "lucide-react"
 import { useLocale } from "next-intl"
 import ReactMarkdown from "react-markdown"
@@ -189,6 +189,7 @@ export default function AdminSubmissionsPage() {
     const getSubKey = (s: Submission) => `${s.isProject ? "p" : s.isInterview ? "i" : "t"}_${s.id}`
     const [isLoading, setIsLoading] = useState(true)
     const [isRefreshing, setIsRefreshing] = useState(false)
+    const [showArchive, setShowArchive] = useState(false)
     const [searchQuery, setSearchQuery] = useState("")
     const [statusFilter, setStatusFilter] = useState<TabFilter>("all")
     const [typeFilter, setTypeFilter] = useState<TypeFilter>("all")
@@ -197,13 +198,13 @@ export default function AdminSubmissionsPage() {
 
     useEffect(() => {
         fetchSubmissions()
-    }, [])
+    }, [showArchive])
 
     const fetchSubmissions = async (silent = false) => {
         if (!silent) setIsLoading(true)
         else setIsRefreshing(true)
         try {
-            const res = await fetch("/api/admin/submissions")
+            const res = await fetch(showArchive ? "/api/admin/submissions?archived=1" : "/api/admin/submissions")
             if (!res.ok) {
                 const errorData = await res.json()
                 throw new Error(errorData.error || "Failed to load")
@@ -239,20 +240,21 @@ export default function AdminSubmissionsPage() {
         }
     }
 
-    const handleDeleteSubmissions = async (targets: Submission[]) => {
+    const restoreLabel = locale === "en" ? "Restore to queue" : locale === "ru" ? "Вернуть в очередь" : "Повернути до черги"
+    const handleArchiveSubmissions = async (targets: Submission[]) => {
         if (targets.length === 0) return
         const confirmMsg = locale === "en"
-            ? `Delete ${targets.length} submission(s) permanently?`
+            ? `Archive ${targets.length} submission(s) in the review queue? Student progress and submission status will be kept.`
             : locale === "ru"
-            ? `Удалить ${targets.length} работ(ы) из базы навсегда?`
-            : `Видалити ${targets.length} робіт із бази назавжди?`
+            ? `Архивировать работы (${targets.length}) в очереди ревью? Прогресс и статусы студентов сохранятся.`
+            : `Архівувати роботи (${targets.length}) в черзі рев’ю? Прогрес і статуси студентів збережуться.`
 
-        if (!confirm(confirmMsg)) return
+        if (!showArchive && !confirm(confirmMsg)) return
 
         setIsDeleting(true)
         try {
             const res = await fetch("/api/admin/submissions", {
-                method: "DELETE",
+                method: showArchive ? "POST" : "DELETE",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                     items: targets.map(s => ({
@@ -263,7 +265,7 @@ export default function AdminSubmissionsPage() {
                 })
             })
             const data = await res.json()
-            if (!res.ok) throw new Error(data.error || "Delete failed")
+            if (!res.ok) throw new Error(data.error || "Archive failed")
 
             const deletedSet = new Set(targets.map(getSubKey))
             setSubmissions(prev => prev.filter(s => !deletedSet.has(getSubKey(s))))
@@ -277,9 +279,9 @@ export default function AdminSubmissionsPage() {
                 setFeedback("")
                 setAiVerdict(null)
             }
-            toast.success(locale === "en" ? `Deleted: ${targets.length}` : locale === "ru" ? `Удалено: ${targets.length}` : `Видалено: ${targets.length}`)
+            toast.success(showArchive ? restoreLabel : locale === "en" ? `Archived: ${targets.length}` : locale === "ru" ? `Архивировано: ${targets.length}` : `Архівовано: ${targets.length}`)
         } catch (err: any) {
-            toast.error(err.message || "Delete error")
+            toast.error(err.message || "Archive error")
         } finally {
             setIsDeleting(false)
         }
@@ -430,6 +432,24 @@ export default function AdminSubmissionsPage() {
                     </h1>
                     <p className="text-sm text-muted-foreground mt-0.5">{tr.subtitle}</p>
                 </div>
+                <div className="flex flex-wrap gap-2">
+                <button
+                    type="button"
+                    aria-pressed={showArchive}
+                    disabled={isLoading || isRefreshing || isDeleting || isSubmitting}
+                    onClick={() => {
+                        setSelectedSubmission(null)
+                        setSelectedKeys(new Set())
+                        setSubmissions([])
+                        setStatusFilter("all")
+                        setShowArchive(value => !value)
+                    }}
+                    className="rounded-xl border border-border bg-card px-4 py-2 text-sm font-bold hover:bg-secondary"
+                >
+                    {showArchive
+                        ? locale === "en" ? "Review queue" : locale === "ru" ? "Очередь ревью" : "Черга рев’ю"
+                        : locale === "en" ? "Archive" : locale === "ru" ? "Архив" : "Архів"}
+                </button>
                 <button
                     onClick={() => fetchSubmissions(true)}
                     disabled={isRefreshing}
@@ -438,6 +458,7 @@ export default function AdminSubmissionsPage() {
                     <RefreshCw className={`w-4 h-4 text-blue-500 ${isRefreshing ? "animate-spin" : ""}`} />
                     {tr.refresh}
                 </button>
+                </div>
             </div>
 
             {/* ── KPI CHIPS ── */}
@@ -523,12 +544,12 @@ export default function AdminSubmissionsPage() {
                             </label>
                             {selectedKeys.size > 0 && (
                                 <button
-                                    onClick={() => handleDeleteSubmissions(submissions.filter(s => selectedKeys.has(getSubKey(s))))}
+                                    onClick={() => handleArchiveSubmissions(submissions.filter(s => selectedKeys.has(getSubKey(s))))}
                                     disabled={isDeleting}
                                     className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-400 text-[11px] font-bold transition-all disabled:opacity-50"
                                 >
-                                    <Trash2 className="w-3 h-3" />
-                                    <span>{locale === "en" ? `Delete (${selectedKeys.size})` : locale === "ru" ? `Удалить (${selectedKeys.size})` : `Видалити (${selectedKeys.size})`}</span>
+                                    {showArchive ? <ArchiveRestore className="w-3 h-3" /> : <Archive className="w-3 h-3" />}
+                                    <span>{showArchive ? `${restoreLabel} (${selectedKeys.size})` : locale === "en" ? `Archive (${selectedKeys.size})` : locale === "ru" ? `Архивировать (${selectedKeys.size})` : `Архівувати (${selectedKeys.size})`}</span>
                                 </button>
                             )}
                         </div>
@@ -674,12 +695,12 @@ export default function AdminSubmissionsPage() {
                                     </span>
                                 </div>
                                 <button
-                                    onClick={() => handleDeleteSubmissions([selectedSubmission])}
+                                    onClick={() => handleArchiveSubmissions([selectedSubmission])}
                                     disabled={isDeleting}
                                     className="p-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 text-rose-400 transition-all disabled:opacity-50"
-                                    title={locale === "en" ? "Delete submission" : locale === "ru" ? "Удалить работу" : "Видалити роботу"}
+                                    title={showArchive ? restoreLabel : locale === "en" ? "Archive submission" : locale === "ru" ? "Архивировать работу" : "Архівувати роботу"}
                                 >
-                                    <Trash2 className="w-4 h-4" />
+                                    {showArchive ? <ArchiveRestore className="w-4 h-4" /> : <Archive className="w-4 h-4" />}
                                 </button>
                                 <button
                                     onClick={() => setSelectedSubmission(null)}

@@ -290,6 +290,7 @@ export const taskSubmissions = mysqlTable("task_submissions", {
     code: text("code").notNull(),
     mentorFeedback: text("mentor_feedback"),
     status: mysqlEnum("status", submissionStatusEnumValues).default("pending"),
+    adminArchivedAt: timestamp("admin_archived_at"),
     createdAt: timestamp("created_at").defaultNow(),
     reviewedAt: timestamp("reviewed_at"),
     isSeen: boolean("is_seen").default(false),
@@ -356,6 +357,7 @@ export const projectSubmissions = mysqlTable("project_submissions", {
     notes: text("notes"),
     mentorFeedback: text("mentor_feedback"),
     status: mysqlEnum("status", submissionStatusEnumValues).default("pending"),
+    adminArchivedAt: timestamp("admin_archived_at"),
     createdAt: timestamp("created_at").defaultNow(),
     reviewedAt: timestamp("reviewed_at"),
 })
@@ -563,6 +565,7 @@ export const interviewSessions = mysqlTable("interview_sessions", {
         strengths?: string[]
         improvements?: string[]
     }>(),
+    adminArchivedAt: timestamp("admin_archived_at"),
     createdAt: timestamp("created_at").defaultNow(),
     updatedAt: timestamp("updated_at").defaultNow(),
 })

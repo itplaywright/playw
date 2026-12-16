@@ -2,7 +2,7 @@ import { auth } from "@/lib/auth"
 import { db } from "@/db"
 import { taskSubmissions, projectSubmissions, interviewSessions } from "@/db/schema"
 import { NextResponse } from "next/server"
-import { eq, count } from "drizzle-orm"
+import { eq, count, and, isNull } from "drizzle-orm"
 
 export async function GET() {
     const session = await auth()
@@ -13,15 +13,15 @@ export async function GET() {
     try {
         const [taskResult] = await db.select({ value: count() })
             .from(taskSubmissions)
-            .where(eq(taskSubmissions.status, "pending"))
+            .where(and(eq(taskSubmissions.status, "pending"), isNull(taskSubmissions.adminArchivedAt)))
 
         const [projResult] = await db.select({ value: count() })
             .from(projectSubmissions)
-            .where(eq(projectSubmissions.status, "pending"))
+            .where(and(eq(projectSubmissions.status, "pending"), isNull(projectSubmissions.adminArchivedAt)))
 
         const [interviewResult] = await db.select({ value: count() })
             .from(interviewSessions)
-            .where(eq(interviewSessions.status, "pending_review"))
+            .where(and(eq(interviewSessions.status, "pending_review"), isNull(interviewSessions.adminArchivedAt)))
 
         const totalPending = (taskResult?.value || 0) + (projResult?.value || 0) + (interviewResult?.value || 0)
 

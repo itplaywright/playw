@@ -10,7 +10,8 @@ import {
 } from "lucide-react"
 import { Link } from "@/i18n/routing"
 import { getTaskHelper } from "@/lib/projectTaskSnippets"
-import { getPremierExistingBrief, getPremierTask } from "@/lib/premierProjectTasks"
+import { getPremierExistingBrief, getPremierTask, isPremierDemoTask } from "@/lib/premierProjectTasks"
+import { premierPromptCopy, buildPremierPrompt } from "./premierPrompt"
 import PremierReviewExample, { premierReviewTaskIds } from "./PremierReviewExample"
 import { useTranslations, useLocale } from "next-intl"
 
@@ -105,7 +106,7 @@ export default function TaskDialog({
         ? 'native'
         : hasEnglish ? 'jira' : 'details'
     const defaultRequirementsLang = defaultTab === 'native' ? 'native' : 'en'
-    const [activeTab, setActiveTab] = useState<'jira' | 'native' | 'details' | 'code' | 'submit'>(defaultTab)
+    const [activeTab, setActiveTab] = useState<'jira' | 'native' | 'details' | 'code' | 'submit' | 'prompt'>(defaultTab)
     const [lastRequirementsLang, setLastRequirementsLang] = useState<'en' | 'native'>(defaultRequirementsLang)
 
     useEffect(() => {
@@ -156,6 +157,10 @@ export default function TaskDialog({
         ?? (isJiraMode ? (task?.descriptionEn || task?.description || description) : nativeDesc)
     const premierBrief = task && getPremierExistingBrief(boardId, task.id, requirementsLocale)
     const reviewLanguage = premierTask?.helper.language
+    const promptCopy = premierPromptCopy[requirementsLocale]
+    const prompt = task && reviewLanguage && isPremierDemoTask(boardId, task.id)
+        ? buildPremierPrompt(requirementsLocale, currentTitle, reviewLanguage, currentCriteria)
+        : null
     const showReviewExample = isDemo && !isAdmin && task && premierReviewTaskIds.includes(task.id)
 
     useEffect(() => {
@@ -464,6 +469,17 @@ export default function TaskDialog({
                                     <Code2 className="w-3.5 h-3.5" />
                                     <span>{isJiraMode ? "Starter Code" : t("starterCode")}</span>
                                 </button>
+                                {prompt && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setActiveTab('prompt')}
+                                        aria-pressed={activeTab === 'prompt'}
+                                        className={`flex items-center gap-1.5 whitespace-nowrap border-b-2 pb-2.5 text-xs font-black uppercase tracking-wider ${activeTab === 'prompt' ? "border-sky-400 text-sky-300" : "border-transparent text-slate-400 hover:text-white"}`}
+                                    >
+                                        <Sparkles className="size-3.5" />
+                                        {promptCopy.title}
+                                    </button>
+                                )}
                                 <button
                                     type="button"
                                     onClick={() => setActiveTab('submit')}
@@ -559,6 +575,30 @@ export default function TaskDialog({
                                             <code>{taskHelper.starterCode}</code>
                                         </pre>
                                     </div>
+                                </div>
+                            )}
+
+                            {activeTab === 'prompt' && prompt && (
+                                <div className="space-y-3">
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                        <p className="text-sm text-slate-300">{promptCopy.instructions}</p>
+                                        <button
+                                            type="button"
+                                            className="inline-flex items-center gap-2 rounded-lg bg-sky-400 px-3 py-2 text-xs font-bold text-slate-950 hover:bg-sky-300"
+                                            onClick={async () => {
+                                                try {
+                                                    await navigator.clipboard.writeText(prompt)
+                                                    toast.success(promptCopy.copied)
+                                                } catch {
+                                                    toast.error(promptCopy.copyFailed)
+                                                }
+                                            }}
+                                        >
+                                            <Copy className="size-3.5" />
+                                            {promptCopy.copy}
+                                        </button>
+                                    </div>
+                                    <pre className="whitespace-pre-wrap break-words rounded-2xl border border-white/10 bg-slate-950 p-4 text-sm leading-relaxed text-slate-200">{prompt}</pre>
                                 </div>
                             )}
 

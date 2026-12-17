@@ -95,6 +95,10 @@ export function premierDemoTasks<T extends { id: number }>(tasks: T[], language:
     return ids.flatMap(id => tasks.filter(task => task.id === id))
 }
 
+export function isPremierDemoTask(boardId: number, taskId: number) {
+    return boardId === PREMIER_BOARD_ID && Object.values(demoIds).some(ids => ids.includes(taskId))
+}
+
 export function getPremierTask(boardId: number, taskId: number) {
     if (boardId !== PREMIER_BOARD_ID) return
     const paid = premierPaidBriefs[taskId]

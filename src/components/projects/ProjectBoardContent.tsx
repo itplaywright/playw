@@ -46,6 +46,10 @@ export default function ProjectBoardContent({
     const t = useTranslations("Projects")
     const locale = useLocale()
     const premierDemo = isDemo && !isAdmin && board.id === PREMIER_BOARD_ID
+    const [showJiraBoard, setShowJiraBoard] = useState(false)
+    const showDemoCards = premierDemo && !showJiraBoard
+    const cardsLabel = locale === "en" ? "Cards" : locale === "ru" ? "Карточки" : "Картки"
+    const jiraLabel = locale === "en" ? "Jira board" : locale === "ru" ? "Доска Jira" : "Дошка Jira"
     const localizedBoardTitle = locale === 'en' ? (board.titleEn || board.title_en || board.title) : (locale === 'ru' ? (board.titleRu || board.title_ru || board.title) : board.title)
     const [showAddDialog, setShowAddDialog] = useState(false)
     const [showSettingsDialog, setShowSettingsDialog] = useState(false)
@@ -137,7 +141,7 @@ export default function ProjectBoardContent({
                         href={targetUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className={`${premierDemo ? "hidden" : "hidden md:flex"} items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-semibold text-blue-400 hover:text-blue-300 transition-all shadow-sm`}
+                        className={`${showDemoCards ? "hidden" : "hidden md:flex"} items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-semibold text-blue-400 hover:text-blue-300 transition-all shadow-sm`}
                     >
                         <ExternalLink className="w-3.5 h-3.5" />
                         <span>{t("openTarget")}</span>
@@ -187,12 +191,28 @@ export default function ProjectBoardContent({
                 </div>
             </header>
 
-            {premierDemo ? (
+            {premierDemo && (
+                <div className="relative flex shrink-0 gap-1 border-b border-white/10 bg-[#0B1120] px-4 py-2 sm:px-6">
+                    {[{ label: cardsLabel, showBoard: false }, { label: jiraLabel, showBoard: true }].map(({ label, showBoard }) => (
+                        <button
+                            key={label}
+                            type="button"
+                            aria-pressed={showJiraBoard === showBoard}
+                            onClick={() => setShowJiraBoard(showBoard)}
+                            className={`min-h-9 rounded-lg px-3 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-300 ${showJiraBoard === showBoard ? "bg-sky-400/15 text-sky-200" : "text-slate-300 hover:bg-white/10"}`}
+                        >
+                            {label}
+                        </button>
+                    ))}
+                </div>
+            )}
+
+            {showDemoCards ? (
                 <PremierDemoBoard boardId={board.id} tasks={initialTasks} language={userLanguage} targetUrl={targetUrl} />
             ) : (
             <>
             {/* Demo Limitation Notice Banner */}
-            {isDemo && (
+            {isDemo && !premierDemo && (
                 <div className="bg-gradient-to-r from-amber-500/15 via-orange-500/10 to-transparent border-b border-amber-500/30 px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
                     <div className="flex items-center gap-2.5 min-w-0">
                         <div className="w-7 h-7 rounded-lg bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-amber-400 flex-shrink-0">
@@ -259,7 +279,9 @@ export default function ProjectBoardContent({
                         <div className="truncate">
                             <span className="font-bold text-white mr-2">{t("projectSimulator")}:</span>
                             <span className="text-slate-300 text-[11px] hidden md:inline">
-                                {userLanguage === "csharp"
+                                {premierDemo
+                                    ? locale === "en" ? "Demo browser tests for Premier Online" : locale === "ru" ? "Демозадачи по браузерному тестированию Premier Online" : "Демозавдання з браузерного тестування Premier Online"
+                                    : userLanguage === "csharp"
                                     ? "C# · .NET 10 · NUnit · Playwright"
                                     : userLanguage === "python" && Number(board.id) === 4
                                     ? locale === "ru"

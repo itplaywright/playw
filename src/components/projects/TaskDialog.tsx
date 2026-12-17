@@ -165,11 +165,16 @@ export default function TaskDialog({
     const viewingDetails = activeTab === "jira" || activeTab === "native" || activeTab === "details"
     const canSwitchRequirementsLanguage = hasEnglish && locale !== "en"
     const detailsTab = canSwitchRequirementsLanguage ? (isJiraMode ? "jira" : "native") : "details"
+    const tabLabels = {
+        en: { details: "Requirements", code: "Starter code", prompt: "AI prompt", submit: "Submit" },
+        ru: { details: "Условие", code: "Стартовый код", prompt: "AI-промпт", submit: "Сдача" },
+        uk: { details: "Умова", code: "Стартовий код", prompt: "AI-промпт", submit: "Здача" },
+    }[requirementsLocale]
     const viewTabs = [
-        { id: "details", label: locale === "en" ? "Requirements" : locale === "ru" ? "Условие" : "Умова" },
-        { id: "code", label: locale === "en" ? "Starter code" : locale === "ru" ? "Стартовый код" : "Стартовий код" },
-        ...(prompt ? [{ id: "prompt" as const, label: locale === "en" ? "AI prompt" : "AI-промпт" }] : []),
-        { id: "submit", label: locale === "en" ? "Submit" : locale === "ru" ? "Сдача" : "Здача" },
+        { id: "details", label: tabLabels.details },
+        { id: "code", label: tabLabels.code },
+        ...(prompt ? [{ id: "prompt" as const, label: tabLabels.prompt }] : []),
+        { id: "submit", label: tabLabels.submit },
     ] as const
     const descriptionText = [premierBrief, currentDescription].filter(Boolean).join("\n\n")
 

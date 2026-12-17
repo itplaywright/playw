@@ -140,7 +140,7 @@ export default function TaskDialog({
         }
     }, [task?.id])
 
-    const isJiraMode = activeTab === 'jira' || (activeTab === 'details' && locale === 'en') || (activeTab !== 'native' && lastRequirementsLang === 'en')
+    const isJiraMode = locale === "en" || (hasEnglish && (activeTab === "jira" || (activeTab !== "native" && lastRequirementsLang === "en")))
     const currentCriteria = isJiraMode
         ? (taskHelper.acceptanceCriteriaEn?.length ? taskHelper.acceptanceCriteriaEn : taskHelper.acceptanceCriteria)
         : (locale === 'ru' && taskHelper.acceptanceCriteriaRu?.length ? taskHelper.acceptanceCriteriaRu : taskHelper.acceptanceCriteria)
@@ -162,6 +162,16 @@ export default function TaskDialog({
         ? buildPremierPrompt(requirementsLocale, currentTitle, reviewLanguage, currentCriteria)
         : null
     const showReviewExample = isDemo && !isAdmin && task && premierReviewTaskIds.includes(task.id)
+    const viewingDetails = activeTab === "jira" || activeTab === "native" || activeTab === "details"
+    const canSwitchRequirementsLanguage = hasEnglish && locale !== "en"
+    const detailsTab = canSwitchRequirementsLanguage ? (isJiraMode ? "jira" : "native") : "details"
+    const viewTabs = [
+        { id: "details", label: locale === "en" ? "Requirements" : locale === "ru" ? "Условие" : "Умова" },
+        { id: "code", label: locale === "en" ? "Starter code" : locale === "ru" ? "Стартовый код" : "Стартовий код" },
+        ...(prompt ? [{ id: "prompt" as const, label: locale === "en" ? "AI prompt" : "AI-промпт" }] : []),
+        { id: "submit", label: locale === "en" ? "Submit" : locale === "ru" ? "Сдача" : "Здача" },
+    ] as const
+    const descriptionText = [premierBrief, currentDescription].filter(Boolean).join("\n\n")
 
     useEffect(() => {
         setMounted(true)
@@ -360,14 +370,26 @@ export default function TaskDialog({
                         <>
                             {/* Title & Category Badge */}
                             <div>
+                                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                                 <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-blue-500/10 border border-blue-500/20 text-blue-400 text-[11px] font-bold mb-2">
                                     <Code2 className="w-3.5 h-3.5" />
                                     <span>{taskHelper.category}</span>
-                                    {hasEnglish && locale !== 'en' && (
-                                        <span className="ml-1 text-[10px] text-slate-400 border-l border-white/10 pl-2">
-                                            {isJiraMode ? t("jiraOriginal") : t("nativeTranslation")}
-                                        </span>
-                                    )}
+                                </div>
+                                {canSwitchRequirementsLanguage && (
+                                    <div role="group" aria-label={locale === "ru" ? "Язык задачи" : "Мова задачі"} className="flex gap-1 rounded-lg border border-white/10 p-1">
+                                        {(["native", "en"] as const).map(language => (
+                                            <button key={language} type="button"
+                                                aria-pressed={isJiraMode === (language === "en")}
+                                                onClick={() => {
+                                                    setLastRequirementsLang(language)
+                                                    if (viewingDetails) setActiveTab(language === "en" ? "jira" : "native")
+                                                }}
+                                                className={`min-h-9 rounded-md px-3 text-xs font-bold focus-visible:outline focus-visible:outline-sky-300 ${isJiraMode === (language === "en") ? "bg-sky-400/20 text-sky-200" : "text-slate-300 hover:bg-white/10"}`}>
+                                                {language === "en" ? "EN" : locale === "ru" ? "RU" : "UA"}
+                                            </button>
+                                        ))}
+                                    </div>
+                                )}
                                 </div>
                                 <h1 className="text-lg sm:text-xl font-black text-white leading-snug">
                                     {currentTitle}
@@ -415,96 +437,37 @@ export default function TaskDialog({
                                 </div>
                             )}
 
-                            {/* View Tabs */}
-                            <div className="flex border-b border-white/10 gap-3 sm:gap-4 overflow-x-auto scrollbar-none">
-                                {hasEnglish && locale !== 'en' ? (
-                                    <>
-                                        <button
-                                            type="button"
-                                            onClick={() => setActiveTab('jira')}
-                                            className={`pb-2.5 text-xs font-black uppercase tracking-wider border-b-2 transition-all flex items-center gap-1.5 whitespace-nowrap ${
-                                                activeTab === 'jira'
-                                                    ? "border-blue-500 text-blue-400"
-                                                    : "border-transparent text-slate-400 hover:text-white"
-                                            }`}
-                                        >
-                                            <span>🇬🇧</span>
-                                            <span>{t("jiraOriginal")}</span>
+                            <div className="flex flex-wrap gap-2 border-b border-white/10 pb-3">
+                                {viewTabs.map(({ id, label }) => {
+                                    const selected = id === "details" ? viewingDetails : activeTab === id
+                                    return (
+                                        <button key={id} type="button" aria-pressed={selected}
+                                            onClick={() => setActiveTab(id === "details" ? detailsTab : id)}
+                                            className={`min-h-10 rounded-lg border px-3 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-300 ${selected
+                                                ? "border-sky-400/50 bg-sky-400/15 text-sky-200"
+                                                : "border-transparent text-slate-300 hover:bg-white/5 hover:text-white"}`}>
+                                            {label}
                                         </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => setActiveTab('native')}
-                                            className={`pb-2.5 text-xs font-black uppercase tracking-wider border-b-2 transition-all flex items-center gap-1.5 whitespace-nowrap ${
-                                                activeTab === 'native'
-                                                    ? "border-blue-500 text-blue-400"
-                                                    : "border-transparent text-slate-400 hover:text-white"
-                                            }`}
-                                        >
-                                            <span>{locale === 'ru' ? '🇷🇺' : '🇺🇦'}</span>
-                                            <span>{t("nativeTranslation")}</span>
-                                        </button>
-                                    </>
-                                ) : (
-                                    <button
-                                        type="button"
-                                        onClick={() => setActiveTab('details')}
-                                        className={`pb-2.5 text-xs font-black uppercase tracking-wider border-b-2 transition-all whitespace-nowrap ${
-                                            activeTab === 'details'
-                                                ? "border-blue-500 text-blue-400"
-                                                : "border-transparent text-slate-400 hover:text-white"
-                                        }`}
-                                    >
-                                        {locale === 'en' ? '🇬🇧 Jira Requirements' : t("taskDesc")}
-                                    </button>
-                                )}
-                                <button
-                                    type="button"
-                                    onClick={() => setActiveTab('code')}
-                                    className={`pb-2.5 text-xs font-black uppercase tracking-wider border-b-2 transition-all flex items-center gap-1.5 whitespace-nowrap ${
-                                        activeTab === 'code'
-                                            ? "border-blue-500 text-blue-400"
-                                            : "border-transparent text-slate-400 hover:text-white"
-                                    }`}
-                                >
-                                    <Code2 className="w-3.5 h-3.5" />
-                                    <span>{isJiraMode ? "Starter Code" : t("starterCode")}</span>
-                                </button>
-                                {prompt && (
-                                    <button
-                                        type="button"
-                                        onClick={() => setActiveTab('prompt')}
-                                        aria-pressed={activeTab === 'prompt'}
-                                        className={`flex items-center gap-1.5 whitespace-nowrap border-b-2 pb-2.5 text-xs font-black uppercase tracking-wider ${activeTab === 'prompt' ? "border-sky-400 text-sky-300" : "border-transparent text-slate-400 hover:text-white"}`}
-                                    >
-                                        <Sparkles className="size-3.5" />
-                                        {promptCopy.title}
-                                    </button>
-                                )}
-                                <button
-                                    type="button"
-                                    onClick={() => setActiveTab('submit')}
-                                    className={`pb-2.5 text-xs font-black uppercase tracking-wider border-b-2 transition-all flex items-center gap-1.5 whitespace-nowrap ${
-                                        activeTab === 'submit'
-                                            ? "border-purple-500 text-purple-400"
-                                            : "border-transparent text-slate-400 hover:text-white"
-                                    }`}
-                                >
-                                    <Send className="w-3.5 h-3.5" />
-                                    <span>{isJiraMode ? "Submit for Review" : t("tabSubmit")}</span>
-                                    {mySubmission && (
-                                        <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
-                                    )}
-                                </button>
+                                    )
+                                })}
                             </div>
 
                             {/* TAB 1: DETAILS (Jira / Native / Details) */}
-                            {(activeTab === 'jira' || activeTab === 'native' || activeTab === 'details') && (
+                            {viewingDetails && (
                                 <div className="space-y-4">
                                     {/* Description */}
                                     <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/10">
-                                        <p className="text-xs sm:text-sm text-slate-200 whitespace-pre-wrap leading-relaxed font-sans">
-                                            {[premierBrief, currentDescription].filter(Boolean).join("\n\n") || <span className="text-slate-500 italic">{t("noDesc")}</span>}
-                                        </p>
+                                        <div className="space-y-4 whitespace-pre-wrap text-sm leading-relaxed text-slate-200">
+                                            {descriptionText && (premierTask || premierBrief) ? descriptionText.split("\n\n").map((section, index) => {
+                                                const divider = section.indexOf("\n")
+                                                return divider === -1 ? <p key={index}>{section}</p> : (
+                                                    <section key={index}>
+                                                        <h2 className="mb-1 font-semibold text-sky-200">{section.slice(0, divider)}</h2>
+                                                        <p>{section.slice(divider + 1)}</p>
+                                                    </section>
+                                                )
+                                            }) : <p>{descriptionText || <span className="text-slate-500 italic">{t("noDesc")}</span>}</p>}
+                                        </div>
                                         {taskHelper.fixtureUrl && (
                                             <a href={taskHelper.fixtureUrl} download="event-desk.html" className="mt-4 inline-block text-xs font-semibold text-sky-400 underline">
                                                 {requirementsLocale === "ru" ? "Скачать стенд Event Desk" : requirementsLocale === "uk" ? "Завантажити стенд Event Desk" : "Download the Event Desk fixture"}

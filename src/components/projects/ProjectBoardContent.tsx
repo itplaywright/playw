@@ -199,8 +199,16 @@ export default function ProjectBoardContent({
                             type="button"
                             aria-pressed={showJiraBoard === showBoard}
                             onClick={() => setShowJiraBoard(showBoard)}
-                            className={`min-h-9 rounded-lg px-3 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-300 ${showJiraBoard === showBoard ? "bg-sky-400/15 text-sky-200" : "text-slate-300 hover:bg-white/10"}`}
+                            className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border px-3 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300 ${showBoard
+                                ? showJiraBoard
+                                    ? "border-sky-300 bg-sky-300 text-slate-950"
+                                    : "border-sky-400/70 bg-sky-400/15 text-sky-100 hover:bg-sky-400/30"
+                                : showJiraBoard
+                                    ? "border-transparent text-slate-300 hover:bg-white/10"
+                                    : "border-white/15 bg-white/5 text-white"
+                            }`}
                         >
+                            {showBoard && <LayoutGrid className="size-4 shrink-0" aria-hidden="true" />}
                             {label}
                         </button>
                     ))}

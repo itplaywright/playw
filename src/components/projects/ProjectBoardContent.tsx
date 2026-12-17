@@ -8,6 +8,7 @@ import {
     Send, ArrowRight, GitBranch, GitPullRequest, Copy, Check
 } from "lucide-react"
 import KanbanBoard from "@/components/projects/KanbanBoard"
+import PremierDemoBoard from "@/components/projects/PremierDemoBoard"
 import TaskDialog from "@/components/projects/TaskDialog"
 import EditProjectDialog from "@/components/projects/EditProjectDialog"
 import { useRouter } from "next/navigation"
@@ -96,7 +97,7 @@ export default function ProjectBoardContent({
     }
 
     return (
-        <div className="flex flex-col h-screen bg-[#020617] text-white overflow-hidden font-sans relative">
+        <div className={`relative flex flex-col overflow-hidden bg-[#020617] font-sans text-white ${premierDemo ? "h-dvh" : "h-screen"}`}>
             {/* Mesh Gradient Background */}
             <div className="pointer-events-none absolute inset-0 overflow-hidden">
                 <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-blue-600/10 rounded-full blur-[120px]" />
@@ -136,7 +137,7 @@ export default function ProjectBoardContent({
                         href={targetUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-semibold text-blue-400 hover:text-blue-300 transition-all shadow-sm"
+                        className={`${premierDemo ? "hidden" : "hidden md:flex"} items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-semibold text-blue-400 hover:text-blue-300 transition-all shadow-sm`}
                     >
                         <ExternalLink className="w-3.5 h-3.5" />
                         <span>{t("openTarget")}</span>
@@ -144,6 +145,7 @@ export default function ProjectBoardContent({
 
                     {/* Instructions Guide Button */}
                     <button
+                        aria-label={t("instructions")}
                         onClick={() => {
                             setGuideTab('workflow')
                             setShowGuideDialog(true)
@@ -151,7 +153,7 @@ export default function ProjectBoardContent({
                         className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/30 text-[11px] font-bold text-indigo-300 transition-all shadow-sm"
                     >
                         <BookOpen className="w-3.5 h-3.5" />
-                        <span>{t("instructions")}</span>
+                        <span className={premierDemo ? "hidden sm:inline" : undefined}>{t("instructions")}</span>
                     </button>
 
                     <div className="h-4 w-px bg-white/10 hidden sm:block" />
@@ -185,6 +187,10 @@ export default function ProjectBoardContent({
                 </div>
             </header>
 
+            {premierDemo ? (
+                <PremierDemoBoard boardId={board.id} tasks={initialTasks} language={userLanguage} targetUrl={targetUrl} />
+            ) : (
+            <>
             {/* Demo Limitation Notice Banner */}
             {isDemo && (
                 <div className="bg-gradient-to-r from-amber-500/15 via-orange-500/10 to-transparent border-b border-amber-500/30 px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
@@ -202,13 +208,7 @@ export default function ProjectBoardContent({
                                 </span>
                             </div>
                             <p className="text-slate-300 text-[11px] mt-0.5 leading-snug">
-                                {premierDemo
-                                    ? locale === "en"
-                                        ? "Demo includes two tasks for your language, with acceptance criteria and starter code."
-                                        : locale === "ru"
-                                            ? "В демо доступны две задачи для вашего языка с критериями приёмки и стартовым кодом."
-                                            : "У демо доступні два завдання для вашої мови з критеріями приймання та стартовим кодом."
-                                    : locale === 'en'
+                                {locale === 'en'
                                     ? "You have preview access to Jira task specifications, architecture, and starter code. Submitting solutions for review, pull request evaluations, and certificates require a Base, PRO, or B2B subscription."
                                     : locale === 'ru'
                                         ? "В деморежиме доступны доска, описания задач и стартовый код. Проверка решений и pull request ментором и зачёт для сертификата доступны на тарифах Base, PRO и B2B."
@@ -394,6 +394,8 @@ export default function ProjectBoardContent({
                     hasMentorReview={hasMentorReview}
                 />
             </main>
+            </>
+            )}
 
             {/* Project Instructions / Git Guide Modal */}
             {showGuideDialog && (

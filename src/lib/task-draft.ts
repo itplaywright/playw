@@ -75,3 +75,14 @@ export function getCSharpStarterVariants(starters: readonly (string | null | und
     }
     return [...variants]
 }
+export function isUnchangedTaskStarter(code: string, starters: readonly (string | null | undefined)[], language: string) {
+    // Keep quoted strings intact, including URLs and comment markers inside literals.
+    const tokens = language === "python"
+        ? /(?:"""[\s\S]*?"""|'''[\s\S]*?'''|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|#[^\r\n]*|\S/g
+        : /(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)|\/\/[^\r\n]*|\/\*[\s\S]*?\*\/|\S/g
+    const normalize = (source: string) => (source.match(tokens) ?? [])
+        .filter(token => language === "python" ? !token.startsWith("#") : !/^\/[/\*]/.test(token))
+        .join("\0")
+    const submitted = normalize(code)
+    return !submitted || starters.some(starter => Boolean(starter && normalize(starter) === submitted))
+}

@@ -5,6 +5,7 @@ import { NextResponse } from "next/server"
 import { eq } from "drizzle-orm"
 import { getCourseLanguage } from "@/lib/course-language"
 import { getUserPermissions } from "@/lib/permissions"
+import { getCSharpStarterVariants, getPythonStarterVariants, isUnchangedTaskStarter } from "@/lib/task-draft"
 
 export async function POST(req: Request) {
     const session = await auth()
@@ -22,9 +23,9 @@ export async function POST(req: Request) {
             }, { status: 403 })
         }
 
-        const { code, taskId } = await req.json()
+        const { code, taskId, locale } = await req.json()
 
-        if (!code || !taskId) {
+        if (typeof code !== "string" || !taskId) {
             return NextResponse.json({ error: "Missing code or taskId" }, { status: 400 })
         }
 
@@ -33,8 +34,12 @@ export async function POST(req: Request) {
             .select({
                 id: tasks.id,
                 title: tasks.title,
+                numbering: tasks.numbering,
                 trackId: tasks.trackId,
                 isActive: tasks.isActive,
+                initialCode: tasks.initialCode,
+                initialCodeRu: tasks.initialCodeRu,
+                initialCodeEn: tasks.initialCodeEn,
                 track: {
                     id: tracks.id,
                     order: tracks.order,
@@ -62,6 +67,18 @@ export async function POST(req: Request) {
                 error: "Access Denied: This task belongs to a level locked in your current plan.",
                 upgradeRequired: true
             }, { status: 403 })
+        }
+
+        const starters = [task.initialCode, task.initialCodeRu, task.initialCodeEn]
+        const language = task.track?.courseLanguage ?? "typescript"
+        const starterVariants = language === "python" ? getPythonStarterVariants(starters)
+            : language === "csharp" ? getCSharpStarterVariants(starters, task.numbering)
+            : starters
+        if (isUnchangedTaskStarter(code, starterVariants, language)) {
+            const error = locale === "ru" ? "Выполните задание перед отправкой. Стартовый код не изменён."
+                : locale === "en" ? "Complete the exercise before submitting. The starter code is unchanged."
+                : "Виконайте завдання перед відправленням. Стартовий код не змінено."
+            return NextResponse.json({ error }, { status: 422 })
         }
 
         // Create submission

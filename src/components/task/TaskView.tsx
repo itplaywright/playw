@@ -307,7 +307,7 @@ export default function TaskView({ task, courseLanguage = "typescript", starterV
             const res = await fetch("/api/tasks/review", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ code, taskId: task.id }),
+                body: JSON.stringify({ code, taskId: task.id, locale }),
             })
             const data = await res.json()
             if (res.ok && data.review) {

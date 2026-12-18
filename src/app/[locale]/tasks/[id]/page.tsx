@@ -16,6 +16,30 @@ import { FirstTaskOpened } from "@/components/layout/LearningLanguageProvider"
 
 export const revalidate = 0
 
+const introQuiz = {
+    uk: {
+        selectAnswer: "Оберіть правильну відповідь",
+        description: "## Що перевіряє smoke-тест\n\nSmoke-тест швидко показує, чи працює критичний сценарій після змін. Почніть з однієї перевірки основного шляху користувача.\n\n1. `page.goto()` відкриває сторінку.\n2. `page.getByRole()` знаходить елемент за роллю та доступною назвою.\n3. `expect(page).toHaveTitle(...)` перевіряє заголовок вкладки.\n\n**Оберіть відповіді на запитання. Писати код у цьому уроці не потрібно.**",
+        question: "Сторінка відкрилася, але має неправильний заголовок. Який рядок виявить помилку?",
+        explanation: "Перехід може пройти успішно навіть із неправильним заголовком. Саме toHaveTitle порівнює заголовок із очікуванням.",
+        action: "Написати першу перевірку",
+    },
+    ru: {
+        selectAnswer: "Выберите правильный ответ",
+        description: "## Что проверяет smoke-тест\n\nSmoke-тест быстро показывает, работает ли критический сценарий после изменений. Начните с одной проверки основного пользовательского пути.\n\n1. `page.goto()` открывает страницу.\n2. `page.getByRole()` находит элемент по роли и доступному имени.\n3. `expect(page).toHaveTitle(...)` проверяет заголовок вкладки.\n\n**Выберите ответы на вопросы. Писать код в этом уроке не нужно.**",
+        question: "Страница открылась, но у неё неправильный заголовок. Какая строка выявит ошибку?",
+        explanation: "Переход может пройти успешно даже с неправильным заголовком. Именно toHaveTitle сравнивает заголовок с ожиданием.",
+        action: "Написать первую проверку",
+    },
+    en: {
+        selectAnswer: "Choose the correct answer",
+        description: "## What a smoke test checks\n\nA smoke test gives quick feedback on whether a critical journey still works after a change. Start with one check for a core user journey.\n\n1. `page.goto()` opens the page.\n2. `page.getByRole()` finds an element by its role and accessible name.\n3. `expect(page).toHaveTitle(...)` checks the browser tab title.\n\n**Choose the answers to the questions. This lesson is a quiz.**",
+        question: "The page opens, but its title is wrong. Which line catches the problem?",
+        explanation: "Navigation can succeed with the wrong page title. The toHaveTitle assertion compares the title against the expected value.",
+        action: "Write your first check",
+    },
+}
+
 export default async function TaskPage({ params }: { params: Promise<{ id: string }> }) {
     const session = await auth()
     if (!session?.user) redirect("/")
@@ -79,6 +103,31 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
     const currentTrack = task.trackId ? await db.query.tracks.findFirst({ where: eq(tracks.id, task.trackId) }) : null
     const taskLanguage = currentTrack?.courseLanguage ?? "typescript"
     if (!permissions.isAdmin && taskLanguage !== courseLanguage) notFound()
+
+    const intro = task.id === 1023 && task.type === "quiz" && taskLanguage === "typescript"
+        ? introQuiz[locale === "ru" || locale === "en" ? locale : "uk"]
+        : null
+    if (intro) {
+        // Keep the worked example and remove the coding exercise from the quiz.
+        const originalDescription: string = task.description || ""
+        const example = originalDescription.match(/```typescript\r?\n[\s\S]*?\r?\n```/)?.[0]
+        task.description = [intro.description, example].filter(Boolean).join("\n\n")
+        const correctAnswer = "await expect(page).toHaveTitle(/TodoMVC/)"
+        const existingQuestions = task.taskQuestions?.length ? task.taskQuestions
+            : task.options && task.correctAnswer ? [{
+                id: -1,
+                text: intro.selectAnswer,
+                options: task.options,
+                correctAnswer: task.correctAnswer,
+            }] : []
+        task.taskQuestions = [...existingQuestions, {
+            id: -taskId,
+            text: intro.question,
+            options: ["await page.goto(url)", correctAnswer, "page.getByRole('heading')"],
+            correctAnswer,
+            explanation: intro.explanation,
+        }]
+    }
 
     // Access control: non-admins cannot see inactive tasks or tasks in inactive tracks or locked tracks
     if (!permissions.isAdmin) {
@@ -173,6 +222,7 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
                         : undefined}
                 isProduction={isProduction} 
                 nextTask={nextTaskData} 
+                nextTaskLabel={intro && nextTaskData?.id === 91 ? intro.action : undefined}
                 submission={submission as any}
                 hasAiReview={hasAiReview}
                 trackInfo={trackInfo}

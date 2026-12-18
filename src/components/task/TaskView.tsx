@@ -34,6 +34,7 @@ interface TaskViewProps {
             text: string
             options: string[]
             correctAnswer: string
+            explanation?: string
         }[]
     }
     isProduction: boolean
@@ -41,6 +42,7 @@ interface TaskViewProps {
     showDemoUpgrade?: boolean
     passedDemoFinal?: boolean
     nextTask?: { id: number; title: string } | null
+    nextTaskLabel?: string
     submission?: {
         id: number
         status: "pending" | "reviewed" | "rejected"
@@ -59,7 +61,7 @@ interface TaskViewProps {
     } | null
 }
 
-export default function TaskView({ task, courseLanguage = "typescript", starterVariants, isProduction, isDemoFinal, showDemoUpgrade, passedDemoFinal, nextTask, submission, hasAiReview, trackInfo }: TaskViewProps) {
+export default function TaskView({ task, courseLanguage = "typescript", starterVariants, isProduction, isDemoFinal, showDemoUpgrade, passedDemoFinal, nextTask, nextTaskLabel, submission, hasAiReview, trackInfo }: TaskViewProps) {
     const locale = useLocale()
     const t = useTranslations("TaskView")
     const searchParams = useSearchParams()
@@ -178,7 +180,8 @@ export default function TaskView({ task, courseLanguage = "typescript", starterV
             id: -1, // Legacy marker
             text: task.type === "quiz" ? t("selectCorrectAnswer") : t("knowledgeCheck"),
             options: task.options,
-            correctAnswer: task.correctAnswer
+            correctAnswer: task.correctAnswer,
+            explanation: undefined,
         }] : []);
 
     const totalQuestions = allQuestions.length
@@ -258,7 +261,7 @@ export default function TaskView({ task, courseLanguage = "typescript", starterV
                     setSelectedOption(null)
                 }, 1000)
             } else {
-                setOutput(`✅ ${t("quizCompleteDesc")}`)
+                setOutput(currentQuestion.explanation || `✅ ${t("quizCompleteDesc")}`)
             }
         } else {
             toast.error(`❌ ${t("tryAgain")}`)
@@ -889,7 +892,7 @@ export default function TaskView({ task, courseLanguage = "typescript", starterV
                                                 </div>
                                                 {nextTask && (
                                                     <Link href={nextTaskHref} className="block w-full bg-blue-600 text-white shadow-xl shadow-blue-600/30 px-8 py-4 rounded-2xl font-black hover:bg-blue-500 transition-all transform hover:scale-[1.02] active:scale-[0.98] uppercase tracking-wider">
-                                                        {t("nextTask")}
+                                                        {nextTaskLabel || t("nextTask")}
                                                     </Link>
                                                 )}
                                             </div>
@@ -1016,6 +1019,12 @@ export default function TaskView({ task, courseLanguage = "typescript", starterV
                                             <div className="text-5xl mb-4">🏆</div>
                                             <h3 className="text-2xl font-bold text-white mb-2">{t("quizComplete")}</h3>
                                             <p className="text-slate-400">{t("quizCompleteDesc")}</p>
+                                            {currentQuestion?.explanation && <p className="mt-3 text-sm text-slate-300">{currentQuestion.explanation}</p>}
+                                            {nextTask && nextTaskLabel && (
+                                                <Link href={nextTaskHref} className="mt-5 inline-flex rounded-xl bg-blue-600 px-5 py-3 font-bold text-white hover:bg-blue-500">
+                                                    {nextTaskLabel}
+                                                </Link>
+                                            )}
                                             <button 
                                                 onClick={() => setIsQuizModalOpen(false)}
                                                 className="mt-8 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 px-8 rounded-xl transition-all"

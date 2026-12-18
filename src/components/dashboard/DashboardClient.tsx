@@ -109,19 +109,8 @@ export default function DashboardClient({
     const [showRulesModal, setShowRulesModal] = useState(false)
     const [guideSlot, setGuideSlot] = useState<HTMLDivElement | null>(null)
     const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false)
-    const [selectedTrackId, setSelectedTrackId] = useState<number>(
-        urlTrackId ? parseInt(urlTrackId) : (tracks[0]?.id ?? 0)
-    )
-
-    useEffect(() => {
-        if (urlTrackId) {
-            const id = parseInt(urlTrackId)
-            if (!isNaN(id)) setSelectedTrackId(id)
-        }
-    }, [urlTrackId])
-
-    const selectedTrack = tracks.find(t => t.id === selectedTrackId)
-    const trackTasks = tasks.filter(t => t.trackId === selectedTrackId)
+    const [manualTrack, setManualTrack] = useState<{ id: number; source: string | null } | null>(null)
+    const setSelectedTrackId = (id: number) => setManualTrack({ id, source: urlTrackId })
 
 
     // Per-track progress
@@ -130,8 +119,6 @@ export default function DashboardClient({
         const done = tTasks.filter(t => statusMap[t.id] === "completed").length
         return { done, total: tTasks.length }
     }
-
-    const filteredTasks = trackTasks
 
     // Extract level number from track title (e.g. "Рівень 2 — ..." -> 2)
     const getLevelNum = (title: string, order: number | null) => {
@@ -149,6 +136,22 @@ export default function DashboardClient({
         const maxOrder = isDemo ? 1 : (role?.maxTrackOrder ?? 1)
         return getLevelNum(title ?? "", order) > maxOrder
     }
+
+    const unfinishedTracks = new Set(tasks
+        .filter(task => statusMap[task.id] !== "completed")
+        .map(task => task.trackId))
+    const accessibleTracks = tracks.filter(track => !isProTrack(track.order, getTrackTitle(track)))
+    const currentTrack = accessibleTracks.find(track => unfinishedTracks.has(track.id))
+        ?? accessibleTracks[accessibleTracks.length - 1]
+    const requestedTrackId = manualTrack && manualTrack.source === urlTrackId
+        ? manualTrack.id
+        : Number(urlTrackId)
+    const selectedTrack = tracks.find(track => track.id === requestedTrackId)
+        ?? currentTrack
+        ?? tracks[0]
+    const selectedTrackId = selectedTrack?.id ?? 0
+    const trackTasks = tasks.filter(task => task.trackId === selectedTrackId)
+    const filteredTasks = trackTasks
 
     const totalDone = tracks.reduce((acc, t) => acc + getTrackProgress(t.id).done, 0)
     const totalAll = tracks.reduce((acc, t) => acc + getTrackProgress(t.id).total, 0)

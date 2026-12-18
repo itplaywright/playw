@@ -720,11 +720,6 @@ export default function TaskView({ task, courseLanguage = "typescript", starterV
                                     onChange={(val) => setCode(val || "")}
                                 />
                             </div>
-                            {(testPassedLocally || currentSubmission?.status === "reviewed") && (
-                                <Link href="/ai" className="block rounded-xl bg-violet-500/10 px-4 py-3 text-sm font-bold text-violet-700 dark:text-violet-300 hover:bg-violet-500/20">
-                                    ✨ AI Challenge · {locale === "en" ? "Review a test" : locale === "ru" ? "Разобрать тест" : "Розібрати тест"} →
-                                </Link>
-                            )}
                             {showDemoUpgrade && (testPassedLocally || passedDemoFinal) && (
                                 <aside role="status" className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-emerald-500/20 bg-emerald-500/10 px-4 py-3">
                                     <div className="max-w-lg">
@@ -892,9 +887,6 @@ export default function TaskView({ task, courseLanguage = "typescript", starterV
                                                     <span>{t("knowledgeConfirmed")}</span>
                                                     <CheckCircle2 className="w-5 h-5" />
                                                 </div>
-                                                <Link href="/ai" className="block rounded-xl bg-violet-500/10 p-3 text-sm font-bold hover:bg-violet-500/20">
-                                                    ✨ AI Challenge →
-                                                </Link>
                                                 {nextTask && (
                                                     <Link href={nextTaskHref} className="block w-full bg-blue-600 text-white shadow-xl shadow-blue-600/30 px-8 py-4 rounded-2xl font-black hover:bg-blue-500 transition-all transform hover:scale-[1.02] active:scale-[0.98] uppercase tracking-wider">
                                                         {t("nextTask")}

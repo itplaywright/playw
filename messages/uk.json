@@ -8,6 +8,7 @@
     "navigationChecked": "Перехід на {url} (await page.goto)",
     "navigationWrongUrl": "Невірний URL у page.goto: очікується перехід на {url}",
     "navigationMissing": "Відсутній перехід на сторінку: використайте await page.goto({url})",
+    "localFixtureMissing": "Завантажте HTML із шаблону завдання через await page.setContent(...).",
     "titleChecked": "Перевірка заголовка вкладки через await expect(page).toHaveTitle(...)",
     "titleMissing": "Відсутня перевірка заголовка вкладки: очікується await expect(page).toHaveTitle(...)",
     "textChecked": "Перевірка тексту через await expect(locator).toHaveText(...)",

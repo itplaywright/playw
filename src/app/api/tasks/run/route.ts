@@ -503,7 +503,14 @@ function validateAndSimulateTask(code: string, taskRecord: any, t: RunnerTransla
     const starterLines: string[] = (taskRecord?.initialCode || '').split(/\r?\n/);
     const navigationLine = starterLines.find(line => /\bpage\.goto\s*\(/.test(line) && urlPattern.test(line))
         || starterLines.find(line => /\bTODO\b/i.test(line) && /перейд|відкрий|открой|navigat|\bopen\b|\bvisit\b/i.test(line) && urlPattern.test(line));
-    const targetUrl = navigationLine?.match(urlPattern)?.[0] || combinedText.match(urlPattern)?.[0];
+    // A fixture loaded via setContent does not navigate to URLs shown in the theory.
+    const usesLocalFixture = starterLines.some(line => /^\s*(?:await\s+)?page\.setContent\s*\(/.test(line));
+    const targetUrl = navigationLine?.match(urlPattern)?.[0]
+        || (usesLocalFixture ? undefined : combinedText.match(urlPattern)?.[0]);
+
+    if (usesLocalFixture && !/\bpage\.setContent\s*\(/.test(code)) {
+        failedSteps.push(t("localFixtureMissing"));
+    }
 
     if (targetUrl) {
         const urlDomain = targetUrl.replace(/^https?:\/\//, '').split('/')[0];

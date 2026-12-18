@@ -8,6 +8,7 @@
     "navigationChecked": "Найден переход на {url} через await page.goto.",
     "navigationWrongUrl": "Проверьте адрес в page.goto. Ожидается {url}.",
     "navigationMissing": "Добавьте переход через await page.goto(\"{url}\").",
+    "localFixtureMissing": "Загрузите HTML из шаблона задания через await page.setContent(...).",
     "titleChecked": "Найдена проверка заголовка через await expect(page).toHaveTitle(...).",
     "titleMissing": "Добавьте проверку заголовка через await expect(page).toHaveTitle(...).",
     "textChecked": "Найдена проверка текста через await expect(locator).toHaveText(...).",

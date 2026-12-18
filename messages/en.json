@@ -8,6 +8,7 @@
     "navigationChecked": "Found navigation to {url} with await page.goto.",
     "navigationWrongUrl": "Check the address in page.goto. Expected {url}.",
     "navigationMissing": "Add navigation with await page.goto(\"{url}\").",
+    "localFixtureMissing": "Load the starter HTML with await page.setContent(...).",
     "titleChecked": "Found a title assertion with await expect(page).toHaveTitle(...).",
     "titleMissing": "Add a title assertion with await expect(page).toHaveTitle(...).",
     "textChecked": "Found a text assertion with await expect(locator).toHaveText(...).",

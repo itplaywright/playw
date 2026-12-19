@@ -20,6 +20,7 @@ import { runCSharpTask } from "@/lib/csharp-runner"
 import { DEMO_FINAL_NUMBER } from "@/lib/demo-final"
 import { runTypescriptDemo } from "@/lib/typescript-demo-runner"
 import { runPythonTask } from "@/lib/python-runner"
+import { getTaskRequirements } from "@/lib/task-requirements"
 
 const execAsync = promisify(exec)
 
@@ -481,6 +482,7 @@ function validateAndSimulateTask(code: string, taskRecord: any, t: RunnerTransla
     }
 
     // 6. Playwright Test Requirements validation (Level 1+)
+    const requirementText = `${getTaskRequirements(taskRecord?.description || '')} ${taskRecord?.initialCode || ''}`;
     const passedSteps: string[] = [t("browserSyntax")];
     const failedSteps: string[] = [];
 
@@ -506,7 +508,7 @@ function validateAndSimulateTask(code: string, taskRecord: any, t: RunnerTransla
     // A fixture loaded via setContent does not navigate to URLs shown in the theory.
     const usesLocalFixture = starterLines.some(line => /^\s*(?:await\s+)?page\.setContent\s*\(/.test(line));
     const targetUrl = navigationLine?.match(urlPattern)?.[0]
-        || (usesLocalFixture ? undefined : combinedText.match(urlPattern)?.[0]);
+        || (usesLocalFixture ? undefined : requirementText.match(urlPattern)?.[0]);
 
     if (usesLocalFixture && !/\bpage\.setContent\s*\(/.test(code)) {
         failedSteps.push(t("localFixtureMissing"));
@@ -528,32 +530,31 @@ function validateAndSimulateTask(code: string, taskRecord: any, t: RunnerTransla
     }
 
     // Expect assertions requirement
-    const mentionsExpect = combinedText.includes('expect(') || 
-                           combinedText.includes('expect') ||
-                           combinedText.includes('toHave') ||
-                           combinedText.includes('toBe');
+    const mentionsExpect = requirementText.includes('expect') ||
+                           requirementText.includes('toHave') ||
+                           requirementText.includes('toBe');
     
     if (mentionsExpect) {
         if (/expect\s*\(/.test(code)) {
-            if (combinedText.includes('toHaveTitle')) {
+            if (requirementText.includes('toHaveTitle')) {
                 if (code.includes('toHaveTitle')) {
                     passedSteps.push(t("titleChecked"));
                 } else {
                     failedSteps.push(t("titleMissing"));
                 }
-            } else if (combinedText.includes('toHaveText')) {
+            } else if (requirementText.includes('toHaveText')) {
                 if (code.includes('toHaveText')) {
                     passedSteps.push(t("textChecked"));
                 } else {
                     failedSteps.push(t("textMissing"));
                 }
-            } else if (combinedText.includes('toBeVisible')) {
+            } else if (requirementText.includes('toBeVisible')) {
                 if (code.includes('toBeVisible')) {
                     passedSteps.push(t("visibilityChecked"));
                 } else {
                     failedSteps.push(t("visibilityMissing"));
                 }
-            } else if (combinedText.includes('toHaveCount')) {
+            } else if (requirementText.includes('toHaveCount')) {
                 if (code.includes('toHaveCount')) {
                     passedSteps.push(t("countChecked"));
                 } else {
@@ -571,7 +572,7 @@ function validateAndSimulateTask(code: string, taskRecord: any, t: RunnerTransla
     if (taskRecord?.id === 1035) {
         if (!/\.press\s*\(\s*(['"`])Enter\1\s*\)/.test(code)) failedSteps.push(t("todoEnterMissing"));
         if (!/\.toBeChecked\s*\(/.test(code)) failedSteps.push(t("todoCheckedMissing"));
-    } else if (combinedText.includes('.click(') || combinedText.includes('клік')) {
+    } else if (requirementText.includes('.click(') || requirementText.includes('клік')) {
         if (code.includes('.click(')) {
             passedSteps.push(t("clickChecked"));
         } else {
@@ -580,7 +581,7 @@ function validateAndSimulateTask(code: string, taskRecord: any, t: RunnerTransla
     }
 
     // Fill requirement
-    if (combinedText.includes('.fill(') || combinedText.includes('введення тексту')) {
+    if (requirementText.includes('.fill(') || requirementText.includes('введення тексту')) {
         if (code.includes('.fill(')) {
             passedSteps.push(t("fillChecked"));
         } else {

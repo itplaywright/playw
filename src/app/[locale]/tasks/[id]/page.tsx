@@ -13,6 +13,7 @@ import { getCourseLanguage } from "@/lib/course-language"
 import { getUserPermissions } from "@/lib/permissions"
 import { getLocale } from "next-intl/server"
 import { FirstTaskOpened } from "@/components/layout/LearningLanguageProvider"
+import { enrichTypescriptTheory } from "@/lib/typescript-theory-notes"
 
 export const revalidate = 0
 
@@ -103,6 +104,9 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
     const currentTrack = task.trackId ? await db.query.tracks.findFirst({ where: eq(tracks.id, task.trackId) }) : null
     const taskLanguage = currentTrack?.courseLanguage ?? "typescript"
     if (!permissions.isAdmin && taskLanguage !== courseLanguage) notFound()
+    if (taskLanguage === "typescript") {
+        task.description = enrichTypescriptTheory(task.id, locale, task.description || "")
+    }
 
     const intro = task.id === 1023 && task.type === "quiz" && taskLanguage === "typescript"
         ? introQuiz[locale === "ru" || locale === "en" ? locale : "uk"]

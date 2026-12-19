@@ -13,6 +13,7 @@ import {
 
 import Sidebar from "@/components/layout/Sidebar"
 import DashboardTour from "@/components/dashboard/DashboardTour"
+import { getNextCourseLesson } from "@/lib/next-course-lesson"
 
 interface Task {
     id: number
@@ -238,10 +239,7 @@ export default function DashboardClient({
             return (a.order ?? 0) - (b.order ?? 0)
         })
 
-        const inProgress = unlockedTasks.find(t => statusMap[t.id] === "in_progress")
-        if (inProgress) return inProgress
-
-        return unlockedTasks.find(t => statusMap[t.id] === "not_started")
+        return getNextCourseLesson(unlockedTasks, task => statusMap[task.id] ?? "not_started")
     }
 
     const nextTask = findNextTask()

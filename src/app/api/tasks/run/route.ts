@@ -568,7 +568,10 @@ function validateAndSimulateTask(code: string, taskRecord: any, t: RunnerTransla
     }
 
     // Click requirement
-    if (combinedText.includes('.click(') || combinedText.includes('клік')) {
+    if (taskRecord?.id === 1035) {
+        if (!/\.press\s*\(\s*(['"`])Enter\1\s*\)/.test(code)) failedSteps.push(t("todoEnterMissing"));
+        if (!/\.toBeChecked\s*\(/.test(code)) failedSteps.push(t("todoCheckedMissing"));
+    } else if (combinedText.includes('.click(') || combinedText.includes('клік')) {
         if (code.includes('.click(')) {
             passedSteps.push(t("clickChecked"));
         } else {

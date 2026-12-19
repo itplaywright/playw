@@ -32,8 +32,7 @@ interface Props {
     initialBoards: Board[]
     isAdmin: boolean
     tracks: Track[]
-    tasks: any[]
-    statusMap: Record<number, any>
+    progressByTrack: Partial<Record<number, { done: number; total: number }>>
     userName?: string | null
     userImage?: string | null
     role?: {
@@ -54,8 +53,7 @@ export default function ProjectsClient({
     initialBoards,
     isAdmin,
     tracks,
-    tasks,
-    statusMap,
+    progressByTrack,
     role,
     allRoles,
     allUsers,
@@ -86,11 +84,7 @@ export default function ProjectsClient({
         return board.description
     }
 
-    const getTrackProgress = (trackId: number) => {
-        const tTasks = tasks.filter(t => t.trackId === trackId)
-        const done = tTasks.filter(t => statusMap[t.id] === "completed").length
-        return { done, total: tTasks.length }
-    }
+    const getTrackProgress = (trackId: number) => progressByTrack[trackId] ?? { done: 0, total: 0 }
 
     const totalDone = tracks.reduce((acc, t) => acc + getTrackProgress(t.id).done, 0)
     const totalAll = tracks.reduce((acc, t) => acc + getTrackProgress(t.id).total, 0)

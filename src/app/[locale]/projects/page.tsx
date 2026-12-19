@@ -2,7 +2,7 @@ import { auth } from "@/lib/auth"
 import { db } from "@/db"
 import { projectBoards, tasks, tracks, results, users, roles, projectBoardRoles, projectBoardUsers } from "@/db/schema"
 import { redirect } from "next/navigation"
-import { eq, desc, asc, or, and, isNull, inArray } from "drizzle-orm"
+import { eq, desc, asc, or, and, countDistinct, inArray } from "drizzle-orm"
 import ProjectsClient from "@/components/projects/ProjectsClient"
 import { checkHasAccess } from "@/lib/access"
 import { getCourseLanguage } from "@/lib/course-language"
@@ -41,15 +41,22 @@ export default async function ProjectsPage({ params }: { params: Promise<{ local
     const permissions = await getUserPermissions(session.user.id!, (session.user as any).role)
 
     const courseLanguage = getCourseLanguage(userWithRole?.programmingLanguage)
-    const allTracks = await db.select().from(tracks)
-        .where(eq(tracks.courseLanguage, courseLanguage))
-        .orderBy(asc(tracks.order))
-    const courseTrackIds = new Set(allTracks.map(track => track.id))
-    const allTasks = (await db.select().from(tasks).orderBy(asc(tasks.order)))
-        .filter(task => task.trackId === null ? courseLanguage === "typescript" : courseTrackIds.has(task.trackId))
-    const userResults = await db.select().from(results).where(eq(results.userId, session.user.id!))
-    
     const isAdmin = (session.user as any).role === "admin"
+    const visibleCourse = and(eq(tracks.courseLanguage, courseLanguage), isAdmin ? undefined : eq(tracks.isActive, true))
+    const [allTracks, progressRows] = await Promise.all([
+        db.select().from(tracks).where(visibleCourse).orderBy(asc(tracks.order)),
+        db.select({
+            trackId: tracks.id,
+            total: countDistinct(tasks.id),
+            done: countDistinct(results.taskId),
+        })
+            .from(tracks)
+            .innerJoin(tasks, eq(tasks.trackId, tracks.id))
+            .leftJoin(results, and(eq(results.taskId, tasks.id), eq(results.userId, session.user.id!), eq(results.status, "passed")))
+            .where(and(visibleCourse, isAdmin ? undefined : eq(tasks.isActive, true)))
+            .groupBy(tracks.id),
+    ])
+    const progressByTrack = Object.fromEntries(progressRows.map(({ trackId, done, total }) => [trackId, { done, total }]))
 
     // Resolve effective role: use the user's dynamic role, or fall back to the default role (Demo)
     let effectiveRoleId = userWithRole?.dynamicRole?.id
@@ -104,22 +111,6 @@ export default async function ProjectsPage({ params }: { params: Promise<{ local
         description: locale === 'en' ? (b.descriptionEn || b.description) : locale === 'ru' ? (b.descriptionRu || b.description) : b.description,
     }))
 
-    const visibleTracks = isAdmin ? localizedTracks : localizedTracks.filter(t => t.isActive)
-    const visibleTasks = isAdmin ? allTasks : allTasks.filter(t => t.isActive)
-
-    // Pre-compute status map
-    const statusMap: Record<number, "completed" | "in_progress" | "not_started"> = {}
-    for (const task of visibleTasks) {
-        const taskResults = userResults.filter(r => r.taskId === task.id)
-        if (taskResults.some(r => r.status === 'passed')) {
-            statusMap[task.id] = "completed"
-        } else if (taskResults.length > 0) {
-            statusMap[task.id] = "in_progress"
-        } else {
-            statusMap[task.id] = "not_started"
-        }
-    }
-
     const allRoles = await db.select().from(roles).orderBy(asc(roles.name))
     const allUsers = await db.select({ id: users.id, name: users.name, email: users.email }).from(users).orderBy(asc(users.name))
 
@@ -127,9 +118,8 @@ export default async function ProjectsPage({ params }: { params: Promise<{ local
         <ProjectsClient
             initialBoards={localizedBoards as any}
             isAdmin={isAdmin}
-            tracks={visibleTracks as any}
-            tasks={visibleTasks as any}
-            statusMap={statusMap}
+            tracks={localizedTracks as any}
+            progressByTrack={progressByTrack}
             userName={session.user.name}
             userImage={session.user.image}
             role={{

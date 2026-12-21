@@ -13,6 +13,7 @@ import { useTranslations, useLocale } from "next-intl"
 import { CheckCircle2, Clock, Terminal, BookOpen, ShieldCheck, MessageSquare, X, Info, Code2, AlertTriangle, ArrowRight, RotateCcw, Copy, ChevronDown } from "lucide-react"
 import { useSearchParams } from "next/navigation"
 import { motion, AnimatePresence } from "framer-motion"
+import { saveQuizCompletion } from "@/app/[locale]/tasks/actions"
 
 interface TaskViewProps {
     courseLanguage?: CourseLanguage
@@ -41,6 +42,7 @@ interface TaskViewProps {
     isDemoFinal?: boolean
     showDemoUpgrade?: boolean
     passedDemoFinal?: boolean
+    quizAlreadyPassed?: boolean
     nextTask?: { id: number; title: string } | null
     nextTaskLabel?: string
     submission?: {
@@ -61,7 +63,7 @@ interface TaskViewProps {
     } | null
 }
 
-export default function TaskView({ task, courseLanguage = "typescript", starterVariants, isProduction, isDemoFinal, showDemoUpgrade, passedDemoFinal, nextTask, nextTaskLabel, submission, hasAiReview, trackInfo }: TaskViewProps) {
+export default function TaskView({ task, courseLanguage = "typescript", starterVariants, isProduction, isDemoFinal, showDemoUpgrade, passedDemoFinal, quizAlreadyPassed, nextTask, nextTaskLabel, submission, hasAiReview, trackInfo }: TaskViewProps) {
     const locale = useLocale()
     const t = useTranslations("TaskView")
     const searchParams = useSearchParams()
@@ -147,7 +149,7 @@ export default function TaskView({ task, courseLanguage = "typescript", starterV
     const [runDetails, setRunDetails] = useState("")
     const [output, setOutput] = useState(
         task.type === "quiz"
-            ? t("quizInstruction")
+            ? t(quizAlreadyPassed ? "quizCompleteDesc" : "quizInstruction")
             : (isPlaywrightTestTask
                 ? (isProduction
                     ? t("localRunPrompt")
@@ -186,11 +188,11 @@ export default function TaskView({ task, courseLanguage = "typescript", starterV
 
     const totalQuestions = allQuestions.length
     const currentQuestion = allQuestions[currentQuestionIndex]
-    const isCompleted = totalQuestions > 0 && Object.keys(answeredQuestions).length === totalQuestions
+    const isCompleted = Boolean(quizAlreadyPassed) || (totalQuestions > 0 && Object.keys(answeredQuestions).length === totalQuestions)
+    const savingQuiz = useRef(false)
 
     const handleRun = async () => {
         setIsRunning(true)
-        setHasRunCode(true)
 
         if (task.type === "quiz") {
             if (totalQuestions > 0 && !isCompleted) {
@@ -208,13 +210,20 @@ export default function TaskView({ task, courseLanguage = "typescript", starterV
         setOutput(t("testStarting"))
 
         try {
-            const res = await fetch("/api/tasks/run", {
+            const run = () => fetch("/api/tasks/run", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ code, taskId: task.id, locale }),
             })
+            let res = await run()
+            if (res.status === 401) res = await run()
+            if (res.status === 401) {
+                setOutput(t("runSessionRequired"))
+                return
+            }
 
             const data = await res.json()
+            if (res.ok) setHasRunCode(true)
             const finalOutput = data.logs || data.error || t("testDone")
             setOutput(finalOutput)
             setRunDetails(typeof data.details === "string" ? data.details : "")
@@ -225,9 +234,9 @@ export default function TaskView({ task, courseLanguage = "typescript", starterV
             }
         } catch (err: any) {
             setOutput(t("reviewError", { msg: err.message }))
+        } finally {
+            setIsRunning(false)
         }
-
-        setIsRunning(false)
     }
 
     // Hotkey listener: Ctrl+Enter or Cmd+Enter to run test
@@ -244,14 +253,28 @@ export default function TaskView({ task, courseLanguage = "typescript", starterV
         return () => window.removeEventListener("keydown", handleKeyDown)
     }, [code, isRunning, task, locale])
 
-    const handleOptionClick = (option: string) => {
-        if (isCompleted) return
+    const handleOptionClick = async (option: string) => {
+        if (isCompleted || !currentQuestion || answeredQuestions[currentQuestion.id] || savingQuiz.current) return
 
         setSelectedOption(option)
 
         if (option === currentQuestion.correctAnswer) {
             toast.success(`✅ ${t("correct")}`)
             const newAnswered = { ...answeredQuestions, [currentQuestion.id]: option }
+            if (task.type === "quiz" && currentQuestionIndex === totalQuestions - 1) {
+                savingQuiz.current = true
+                try {
+                    if (!await saveQuizCompletion(task.id, locale, newAnswered)) {
+                        toast.error(t("quizSaveFailed"))
+                        return
+                    }
+                } catch {
+                    toast.error(t("quizSaveFailed"))
+                    return
+                } finally {
+                    savingQuiz.current = false
+                }
+            }
             setAnsweredQuestions(newAnswered)
 
             // Advance to next question after a small delay
@@ -645,6 +668,9 @@ export default function TaskView({ task, courseLanguage = "typescript", starterV
                             <ReactMarkdown
                                 remarkPlugins={[remarkGfm]}
                                 components={{
+                                    pre({ children }) {
+                                        return <>{children}</>
+                                    },
                                     code({ node, className, children, ...props }: any) {
                                         const match = /language-(\w+)/.exec(className || '');
                                         const codeText = String(children).trim();
@@ -669,7 +695,7 @@ export default function TaskView({ task, courseLanguage = "typescript", starterV
                                         }
 
                                         if (isInline) {
-                                            return <code className="bg-blue-500/10 px-1 rounded text-blue-600 dark:text-blue-400 font-mono" {...props}>{children}</code>
+                                            return <code className="whitespace-normal [overflow-wrap:anywhere] bg-blue-500/10 px-1 rounded text-blue-600 dark:text-blue-400 font-mono" {...props}>{children}</code>
                                         }
                                         return (
                                             <div className="border border-border rounded-xl overflow-hidden shadow-2xl my-6">
@@ -683,7 +709,7 @@ export default function TaskView({ task, courseLanguage = "typescript", starterV
                                                         <div className="w-2 h-2 rounded-full bg-green-500/50" />
                                                     </div>
                                                 </div>
-                                                <code className="block bg-card p-4 text-sm font-mono overflow-x-auto text-foreground" {...props}>
+                                                <code className="block whitespace-pre-wrap [overflow-wrap:anywhere] bg-card p-4 text-sm font-mono text-foreground" {...props}>
                                                     {children}
                                                 </code>
                                             </div>

@@ -402,6 +402,8 @@
     "correct": "Правильно!",
     "tryAgain": "Спробуйте ще раз",
     "knowledgeConfirmed": "Знання підтверджено",
+    "quizSaveFailed": "Не вдалося зберегти результат. Натисніть останню відповідь ще раз.",
+    "runSessionRequired": "Сесію не вдалося підтвердити. Оновіть сторінку. Якщо з’явиться екран входу, увійдіть і повторіть запуск.",
     "nextTask": "До наступного завдання",
     "codeReview": "Рев'ю коду",
     "autoAnalysis": "АВТОМАТИЧНИЙ АНАЛІЗ",
@@ -571,6 +573,7 @@
     "levelsRange810": "Рівні 8 — 10",
     "certScaleMini": "Шкала: Associate (0-3) → Specialist (4-7) → Architect (8-10)",
     "statusApproved": "✅ Зараховано ментором",
+    "statusQuizPassed": "Квіз пройдено",
     "statusInReview": "⏳ На перевірці",
     "statusNeedsFix": "⚠️ Потребує виправлень",
     "statusInProgressNeedsReview": "💻 В процесі (потрібне рев'ю)"

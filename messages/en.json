@@ -402,6 +402,8 @@
     "correct": "Correct!",
     "tryAgain": "Try again",
     "knowledgeConfirmed": "Knowledge confirmed",
+    "quizSaveFailed": "Could not save your result. Select the final answer again.",
+    "runSessionRequired": "Could not confirm your session. Refresh the page, sign in if prompted, and run the test again.",
     "nextTask": "Next task",
     "codeReview": "Code Review",
     "autoAnalysis": "AUTOMATED ANALYSIS",
@@ -571,6 +573,7 @@
     "levelsRange810": "Levels 8 — 10",
     "certScaleMini": "Scale: Associate (0-3) → Specialist (4-7) → Architect (8-10)",
     "statusApproved": "✅ Approved by mentor",
+    "statusQuizPassed": "Quiz passed",
     "statusInReview": "⏳ Pending review",
     "statusNeedsFix": "⚠️ Needs fix",
     "statusInProgressNeedsReview": "💻 In progress (needs review)"

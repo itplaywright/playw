@@ -208,6 +208,10 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
         columns: { id: true },
         where: and(eq(results.userId, session.user.id!), eq(results.taskId, taskId), eq(results.status, "passed")),
     }))
+    const quizAlreadyPassed = task.type === "quiz" && Boolean(await db.query.results.findFirst({
+        where: and(eq(results.userId, session.user.id!), eq(results.taskId, taskId), eq(results.status, "passed")),
+        columns: { id: true },
+    }))
 
     return (
         <div>
@@ -219,6 +223,7 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
                 isDemoFinal={isDemoFinal}
                 showDemoUpgrade={showDemoUpgrade}
                 passedDemoFinal={passedDemoFinal}
+                quizAlreadyPassed={quizAlreadyPassed}
                 starterVariants={taskLanguage === "python"
                     ? getPythonStarterVariants([originalStarter, task.initialCodeEn, task.initialCodeRu])
                     : taskLanguage === "csharp"

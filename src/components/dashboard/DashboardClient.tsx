@@ -153,6 +153,13 @@ export default function DashboardClient({
     const selectedTrackId = selectedTrack?.id ?? 0
     const trackTasks = tasks.filter(task => task.trackId === selectedTrackId)
     const filteredTasks = trackTasks
+    const tasksByNumber = new Map<string, number[]>()
+    for (const task of filteredTasks) {
+        if (!task.numbering) continue
+        const ids = tasksByNumber.get(task.numbering) ?? []
+        ids.push(task.id)
+        tasksByNumber.set(task.numbering, ids)
+    }
 
     const totalDone = tracks.reduce((acc, t) => acc + getTrackProgress(t.id).done, 0)
     const totalAll = tracks.reduce((acc, t) => acc + getTrackProgress(t.id).total, 0)
@@ -776,7 +783,10 @@ export default function DashboardClient({
                                         const isInProgress = statusLabel === "in_progress"
                                         const isLocked = isProTrack(selectedTrack.order, getTrackTitle(selectedTrack)) && !isAdmin
                                         const badges = getTaskBadges(task, selectedTrack)
-                                        const taskIndexFormatted = task.numbering || `#${idx + 1}`
+                                        const sameNumber = task.numbering ? tasksByNumber.get(task.numbering) : undefined
+                                        const taskIndexFormatted = sameNumber && sameNumber.length > 1
+                                            ? `${task.numbering} (${sameNumber.indexOf(task.id) + 1})`
+                                            : task.numbering || `#${idx + 1}`
 
                                         return (
                                             <Link
@@ -866,7 +876,7 @@ export default function DashboardClient({
                                                                         : 'border border-border/60 text-muted-foreground/70 bg-secondary/40 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider'
                                                     }`}>
                                                         {isDone 
-                                                            ? t("statusApproved") 
+                                                            ? t(task.type === "quiz" ? "statusQuizPassed" : "statusApproved")
                                                             : isPending 
                                                                 ? t("statusInReview") 
                                                                 : isRejected 

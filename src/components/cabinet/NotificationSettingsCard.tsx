@@ -21,6 +21,7 @@ const copy = {
         tgLabel: "Telegram-бот",
         tgDesc: "Миттєві повідомлення в Telegram після перевірки коду",
         tgLink: "Підключити Telegram",
+        tgDisconnected: "Підключіть бота, щоб отримувати сповіщення.",
         saved: "Налаштування збережено",
         error: "Не вдалося зберегти налаштування",
     },
@@ -32,6 +33,7 @@ const copy = {
         tgLabel: "Telegram-бот",
         tgDesc: "Мгновенные сообщения в Telegram после проверки кода",
         tgLink: "Подключить Telegram",
+        tgDisconnected: "Подключите бота, чтобы получать уведомления.",
         saved: "Настройки сохранены",
         error: "Не удалось сохранить настройки",
     },
@@ -43,6 +45,7 @@ const copy = {
         tgLabel: "Telegram bot",
         tgDesc: "Instant messages in Telegram when your code is reviewed",
         tgLink: "Connect Telegram",
+        tgDisconnected: "Connect the bot to receive notifications.",
         saved: "Settings saved",
         error: "Failed to save settings",
     },
@@ -58,6 +61,7 @@ export default function NotificationSettingsCard({
     const t = copy[locale as keyof typeof copy] || copy.uk
     const [notifyEmail, setNotifyEmail] = useState(initialEmail)
     const [notifyTelegram, setNotifyTelegram] = useState(initialTelegram)
+    const telegramEnabled = hasTelegram && notifyTelegram
     const [saving, setSaving] = useState(false)
 
     const toggle = async (field: "notifyEmail" | "notifyTelegram", nextVal: boolean) => {
@@ -127,7 +131,7 @@ export default function NotificationSettingsCard({
                             </div>
                             <div>
                                 <div className="text-sm font-bold text-foreground">{t.tgLabel}</div>
-                                <div className="text-xs text-muted-foreground mt-0.5">{t.tgDesc}</div>
+                                <div className="text-xs text-muted-foreground mt-0.5">{hasTelegram ? t.tgDesc : t.tgDisconnected}</div>
                                 {!hasTelegram && (
                                     <a
                                         href={`https://t.me/playwrightfortestbot?start=${userId}`}
@@ -141,16 +145,17 @@ export default function NotificationSettingsCard({
                         </div>
                         <button
                             type="button"
-                            disabled={saving}
+                            disabled={saving || !hasTelegram}
                             onClick={() => toggle("notifyTelegram", !notifyTelegram)}
-                            className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors ${
-                                notifyTelegram ? "bg-sky-500" : "bg-secondary"
+                            className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors disabled:cursor-not-allowed ${
+                                telegramEnabled ? "bg-sky-500" : "bg-secondary"
                             }`}
-                            aria-pressed={notifyTelegram}
+                            aria-label={t.tgLabel}
+                            aria-pressed={telegramEnabled}
                         >
                             <span
                                 className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition ${
-                                    notifyTelegram ? "translate-x-5" : "translate-x-0"
+                                    telegramEnabled ? "translate-x-5" : "translate-x-0"
                                 }`}
                             />
                         </button>

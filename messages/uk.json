@@ -1,6 +1,7 @@
 {
   "TaskRunner": {
     "browserSyntax": "Синтаксис тесту перевірено",
+    "requirementsChecked": "Статичну перевірку пройдено. Браузерний тест не запускався.",
     "testDeclared": "Оголошено тест через функцію test()",
     "testMissing": "Додайте оголошення тесту через test(name, callback).",
     "pageFixture": "Передано фікстуру page в асинхронний колбек",

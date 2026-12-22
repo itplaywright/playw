@@ -1,6 +1,7 @@
 {
   "TaskRunner": {
     "browserSyntax": "Test syntax checked",
+    "requirementsChecked": "Static checks passed. The browser test was not executed.",
     "testDeclared": "Test declared with test()",
     "testMissing": "Declare the test with test(name, callback).",
     "pageFixture": "The async callback receives the page fixture",

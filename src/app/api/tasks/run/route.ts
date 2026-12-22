@@ -152,6 +152,9 @@ export async function POST(req: Request) {
             status = result.outcome
         } else if (isPureCodeTask || (!isDev && !browserServiceUrl)) {
             const report = validateAndSimulateTask(code, taskRecord, t);
+            if (!isPureCodeTask && report.isValid) {
+                return NextResponse.json({ logs: report.logs, status: "checked" })
+            }
             logs = report.logs;
             status = report.isValid ? "passed" : "failed";
         } else {
@@ -199,15 +202,8 @@ export default defineConfig({
                 logs = stdout || stderr
                 status = "passed"
             } catch (error: any) {
-                // If Playwright execution failed locally or fallback needed
-                const report = validateAndSimulateTask(code, taskRecord, t);
-                if (report.isValid) {
-                    logs = report.logs;
-                    status = "passed";
-                } else {
-                    logs = error.stdout || error.stderr || report.logs || error.message;
-                    status = "failed";
-                }
+                logs = [error.stdout, error.stderr].filter(Boolean).join("\n") || error.message;
+                status = "failed";
             }
         }
 
@@ -321,6 +317,14 @@ function validateAndSimulateTask(code: string, taskRecord: any, t: RunnerTransla
     const taskTitle = taskRecord?.title || t("defaultTitle");
     const combinedText = `${taskRecord?.description || ''} ${taskRecord?.initialCode || ''}`;
     const isPureCodeTask = !code.includes("test(") && !code.includes("@playwright/test");
+    const syntaxError = ts.transpileModule(code, {
+        compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
+        reportDiagnostics: true,
+    }).diagnostics?.find(diagnostic => diagnostic.category === ts.DiagnosticCategory.Error);
+    if (syntaxError) {
+        const error = ts.flattenDiagnosticMessageText(syntaxError.messageText, "\n");
+        return { isValid: false, logs: t("executionError", { error }) };
+    }
 
     // 1. Keyword typo check
     const typoCheck = checkKeywordTypos(code, t);
@@ -372,8 +376,10 @@ function validateAndSimulateTask(code: string, taskRecord: any, t: RunnerTransla
         return { isValid: false, logs: errorLog };
     }
 
-    // 4. Execution in VM Sandbox to capture console.log and verify runtime syntax
-    const execution = executeInSandbox(code);
+    // Browser exercises only receive static checks in this branch.
+    const execution = isPureCodeTask
+        ? executeInSandbox(code)
+        : { success: true, logs: [], scope: {}, error: undefined };
 
     let consoleSection = "";
     if (execution.logs.length > 0) {
@@ -611,7 +617,7 @@ function validateAndSimulateTask(code: string, taskRecord: any, t: RunnerTransla
         ``,
         ...passedSteps.map(s => `  ✓ ${s}`),
         ``,
-        t("passed", { time: 280 })
+        t("requirementsChecked")
     ].join('\n');
 
     return { isValid: true, logs: successLog };

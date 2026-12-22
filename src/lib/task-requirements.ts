@@ -1,4 +1,4 @@
-const assignmentHeading = /^(?:завдання|задание|task|assignment|instructions|task instructions|exercise|практика)(?:\s*[:.!])?$/iu
+const assignmentHeading = /^(?:завдання|задание|tasks?|assignment|instructions|task instructions|exercise|практика)(?:\s*[:.!])?$/iu
 
 export function getTaskRequirements(description: string) {
     const sections = description.split(/\r?\n/)

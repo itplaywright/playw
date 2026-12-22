@@ -31,6 +31,19 @@ function requirementPhrases(markdown: string) {
     return new Set(words.slice(1).map((word, i) => words[i] + " " + word))
 }
 
+function findPreparedSteps(starter: string) {
+    const lines = starter.split(/\r?\n/)
+    return lines.flatMap((line, index) => {
+        const next = lines[index + 1]?.trim() ?? ""
+        if (!/^\s*(?:\/\/|#)\s*TODO\b/i.test(line) || /TODO|insert code|write code|встав|заміни|замени|fix the incorrect/i.test(line.replace(/TODO/i, "") + next)) return []
+        const navigation = /navigate|visit|відкри|перейді|перейди|откро|откры/i.test(line)
+            && /^(?:await\s+)?(?:page\.goto|Page\.GotoAsync)\(/.test(next)
+        const locator = /locate|locator|знайді|найди|локатор/i.test(line)
+            && /^(?:const |var )?\w+\s*=\s*(?:page|Page)\.(?:locator|getBy\w+|Locator|GetBy\w+|get_by_\w+)\(/.test(next)
+        return navigation || locator ? [index + 1] : []
+    })
+}
+
 async function main() {
     assert.equal(
         getTaskRequirements("## Theory\nSee https://example.com.\n```ts\n### Task\n```\n### 🎯 Task\nUse page.setContent.\n### Notes\nSample only."),
@@ -54,6 +67,7 @@ async function main() {
         const shortTheory: string[] = []
         const missingContent: string[] = []
         const missingGraders: string[] = []
+        const preparedStepsToReview: { lesson: string; locale: string; lines: number[] }[] = []
         const numbering = new Map<string, number[]>()
         const graders = new Map<string, number[]>()
         const candidates: { id: number; stack: Lesson["stack"]; phrases: Set<string> }[] = []
@@ -87,6 +101,10 @@ async function main() {
                 if (!description?.trim() || (lesson.type === "code" && !starter?.trim())) {
                     missingContent.push(`${name} ${locale}`)
                 }
+                if (lesson.type === "code" && starter) {
+                    const lines = findPreparedSteps(starter)
+                    if (lines.length) preparedStepsToReview.push({ lesson: name, locale, lines })
+                }
                 const visibleTheory = lesson.stack === "typescript"
                     ? enrichTypescriptTheory(lesson.id, locale, description ?? "")
                     : description ?? ""
@@ -107,7 +125,7 @@ async function main() {
         const sharedGraders = [...graders.values()].filter(ids => ids.length > 1)
         console.log(JSON.stringify({
             lessons: Object.fromEntries(counts), shortTheory, missingContent, missingGraders,
-            duplicateNumbers, similarExercises, sharedGraders,
+            duplicateNumbers, similarExercises, sharedGraders, preparedStepsToReview,
         }, null, 2))
         if (missingContent.length || missingGraders.length) process.exitCode = 1
     } finally {

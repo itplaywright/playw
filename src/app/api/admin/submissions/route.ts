@@ -1,3 +1,4 @@
+import { sendTelegramReview } from "@/lib/telegram-review"
 import { auth } from "@/lib/auth"
 import { db } from "@/db"
 import { taskSubmissions, projectSubmissions, projectTasks, projectBoards, users, tasks, interviewSessions } from "@/db/schema"
@@ -224,6 +225,7 @@ export async function PATCH(req: Request) {
                 userEmail: users.email,
                 userName: users.firstName,
                 backupName: users.name,
+                interfaceLocale: users.interfaceLocale,
                 telegramChatId: users.telegramChatId,
                 notifyEmail: users.notifyEmail,
                 notifyTelegram: users.notifyTelegram,
@@ -234,28 +236,7 @@ export async function PATCH(req: Request) {
             .where(eq(interviewSessions.id, String(submissionId)))
             .then(res => res[0])
 
-            if ((sessionWithUser?.notifyTelegram ?? true) && sessionWithUser?.telegramChatId && process.env.TELEGRAM_BOT_TOKEN) {
-                const name = sessionWithUser.userName || sessionWithUser.backupName || "Студент"
-                const isPassed = finalStatus === "reviewed"
-                const emoji = isPassed ? "✅" : "⚠️"
-                const statusText = isPassed ? "Зараховано ментором" : "Потребує доопрацювання"
-
-                const tgMessage = `Привіт, ${name}! 👋\n\n` +
-                    `Вашу роботу зі співбесіди / лайв-кодингу перевірено ментором.\n\n` +
-                    `Статус: ${emoji} *${statusText}*\n\n` +
-                    `📝 Відгук ментора:\n_${feedback}_\n\n` +
-                    `[Переглянути в кабінеті](https://itplatform-three.vercel.app/cabinet?tab=submissions)`
-
-                fetch(`https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                        chat_id: sessionWithUser.telegramChatId,
-                        text: tgMessage,
-                        parse_mode: "Markdown"
-                    })
-                }).catch(e => console.error("Failed to send telegram feedback:", e))
-            }
+            await sendTelegramReview(sessionWithUser, "interview", finalStatus === "reviewed", feedback)
 
             if ((sessionWithUser?.notifyEmail ?? true) && sessionWithUser?.userEmail) {
                 await sendMentorFeedbackEmail({
@@ -286,6 +267,9 @@ export async function PATCH(req: Request) {
                 userName: users.firstName,
                 backupName: users.name,
                 taskTitle: projectTasks.title,
+                titleRu: projectTasks.titleRu,
+                titleEn: projectTasks.titleEn,
+                interfaceLocale: users.interfaceLocale,
                 telegramChatId: users.telegramChatId,
                 notifyEmail: users.notifyEmail,
                 notifyTelegram: users.notifyTelegram,
@@ -296,31 +280,7 @@ export async function PATCH(req: Request) {
             .where(eq(projectSubmissions.id, Number(submissionId)))
             .then(res => res[0])
 
-            if (projWithUser) {
-                const name = projWithUser.userName || projWithUser.backupName || "Студент"
-                // Send Telegram Notification
-                if (projWithUser.telegramChatId && process.env.TELEGRAM_BOT_TOKEN) {
-                    const isPassed = finalStatus === "reviewed"
-                    const emoji = isPassed ? "✅" : "⚠️"
-                    const statusText = isPassed ? "Зараховано ментором" : "Потребує доопрацювання"
-                    
-                    const tgMessage = `Привіт, ${name}! 👋\n\n` +
-                        `Ваше рішення по проєкту *"${projWithUser.taskTitle}"* перевірено ментором.\n\n` +
-                        `Статус: ${emoji} *${statusText}*\n\n` +
-                        `📝 Відгук ментора:\n_${feedback}_\n\n` +
-                        `[Переглянути в кабінеті](https://itplatform-three.vercel.app/cabinet?tab=submissions)`
-
-                    fetch(`https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({
-                            chat_id: projWithUser.telegramChatId,
-                            text: tgMessage,
-                            parse_mode: "Markdown"
-                        })
-                    }).catch(e => console.error("Failed to send telegram feedback:", e))
-                }
-            }
+            await sendTelegramReview(projWithUser, "project", finalStatus === "reviewed", feedback)
 
             if ((projWithUser?.notifyEmail ?? true) && projWithUser?.userEmail) {
                 await sendMentorFeedbackEmail({
@@ -351,6 +311,9 @@ export async function PATCH(req: Request) {
             userName: users.firstName,
             backupName: users.name,
             taskTitle: tasks.title,
+            titleRu: tasks.titleRu,
+            titleEn: tasks.titleEn,
+            interfaceLocale: users.interfaceLocale,
             telegramChatId: users.telegramChatId,
             notifyEmail: users.notifyEmail,
             notifyTelegram: users.notifyTelegram,
@@ -364,28 +327,7 @@ export async function PATCH(req: Request) {
         if (submissionWithUser) {
             const name = submissionWithUser.userName || submissionWithUser.backupName || "Студент"
 
-            // 1. Send Telegram Notification
-            if ((submissionWithUser.notifyTelegram ?? true) && submissionWithUser.telegramChatId && process.env.TELEGRAM_BOT_TOKEN) {
-                const isPassed = finalStatus === "reviewed"
-                const emoji = isPassed ? "✅" : "⚠️"
-                const statusText = isPassed ? "Зараховано ментором" : "Потребує доопрацювання"
-                
-                const tgMessage = `Привіт, ${name}! 👋\n\n` +
-                    `Ваше домашнє завдання *"${submissionWithUser.taskTitle}"* перевірено ментором.\n\n` +
-                    `Статус: ${emoji} *${statusText}*\n\n` +
-                    `📝 Відгук ментора:\n_${feedback}_\n\n` +
-                    `[Переглянути в кабінеті](https://itplatform-three.vercel.app/cabinet?tab=submissions)`
-
-                fetch(`https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                        chat_id: submissionWithUser.telegramChatId,
-                        text: tgMessage,
-                        parse_mode: "Markdown"
-                    })
-                }).catch(e => console.error("Failed to send telegram feedback:", e))
-            }
+            await sendTelegramReview(submissionWithUser, "task", finalStatus === "reviewed", feedback)
 
             // 2. Send Email Notification
             if ((submissionWithUser.notifyEmail ?? true) && submissionWithUser.userEmail) {

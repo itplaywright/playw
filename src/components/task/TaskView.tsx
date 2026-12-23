@@ -165,6 +165,8 @@ export default function TaskView({ task, courseLanguage = "typescript", starterV
     const [isSubmittingQuestion, setIsSubmittingQuestion] = useState(false)
     const [isSubmittingReview, setIsSubmittingReview] = useState(false)
     const [hasRunCode, setHasRunCode] = useState(false)
+    const [checkedCode, setCheckedCode] = useState<string | null>(null)
+    const canSubmitCurrentCode = checkedCode === code && !isRunning
     const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false)
 
     // AI Code Review States
@@ -207,6 +209,8 @@ export default function TaskView({ task, courseLanguage = "typescript", starterV
         }
 
         setRunDetails("")
+        setCheckedCode(null)
+        setTestPassedLocally(false)
         setOutput(t("testStarting"))
 
         try {
@@ -224,6 +228,7 @@ export default function TaskView({ task, courseLanguage = "typescript", starterV
 
             const data = await res.json()
             if (res.ok) setHasRunCode(true)
+            if (res.ok && (data.status === "passed" || data.status === "checked")) setCheckedCode(code)
             const finalOutput = data.logs || data.error || t("testDone")
             setOutput(finalOutput)
             setRunDetails(typeof data.details === "string" ? data.details : "")
@@ -528,12 +533,12 @@ export default function TaskView({ task, courseLanguage = "typescript", starterV
                     {task.type === "code" && currentSubmission?.status !== "reviewed" && (
                         <button
                             onClick={handleSubmitForReview}
-                            disabled={isSubmittingReview || currentSubmission?.status === "pending" || (!hasRunCode && !currentSubmission)}
-                            title={!hasRunCode && !currentSubmission ? (locale === "en" ? "Run your code first" : locale === "ru" ? "Сначала запустите код" : "Спочатку запустіть код") : undefined}
+                            disabled={isSubmittingReview || currentSubmission?.status === "pending" || !canSubmitCurrentCode}
+                            title={!canSubmitCurrentCode ? t("runBeforeSubmission") : undefined}
                             className={`px-3.5 sm:px-4 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all shadow-sm flex items-center gap-1.5 flex-shrink-0 whitespace-nowrap ${
                                 currentSubmission?.status === "pending"
                                     ? 'bg-amber-500/15 border border-amber-500/30 text-amber-400 cursor-not-allowed'
-                                    : isSubmittingReview || (!hasRunCode && !currentSubmission)
+                                    : isSubmittingReview || !canSubmitCurrentCode
                                         ? 'bg-secondary/60 border border-border text-muted-foreground cursor-not-allowed opacity-60'
                                         : currentSubmission?.status === "rejected"
                                             ? 'bg-rose-600 text-white hover:bg-rose-500 shadow-lg shadow-rose-600/25'

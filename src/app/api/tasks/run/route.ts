@@ -21,6 +21,8 @@ import { DEMO_FINAL_NUMBER } from "@/lib/demo-final"
 import { runTypescriptDemo } from "@/lib/typescript-demo-runner"
 import { runPythonTask } from "@/lib/python-runner"
 import { getTaskRequirements } from "@/lib/task-requirements"
+import { getHoverLesson, HOVER_LESSON_ID } from "@/lib/hover-lesson"
+import { isUnchangedTaskStarter } from "@/lib/task-draft"
 
 const execAsync = promisify(exec)
 
@@ -94,6 +96,8 @@ export async function POST(req: Request) {
                 description: (locale === "ru" ? foundTask.descriptionRu : locale === "en" ? foundTask.descriptionEn : null) || foundTask.description,
                 initialCode: (locale === "ru" ? foundTask.initialCodeRu : locale === "en" ? foundTask.initialCodeEn : null) || foundTask.initialCode,
             }
+
+            if (taskRecord.id === HOVER_LESSON_ID) Object.assign(taskRecord, getHoverLesson(locale))
 
             if (taskRecord?.track?.order !== undefined && taskRecord?.track?.order !== null && !permissions.canAccessTrack(taskRecord.track.order)) {
                 return NextResponse.json({
@@ -341,14 +345,7 @@ function validateAndSimulateTask(code: string, taskRecord: any, t: RunnerTransla
     }
 
     // 2. Check if untouched starter code
-    const cleanUserCode = code.replace(/\/\/.*/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ').trim();
-    const cleanInitialCode = (taskRecord?.initialCode || '')
-        .replace(/\/\/.*/g, '')
-        .replace(/\/\*[\s\S]*?\*\//g, '')
-        .replace(/\s+/g, ' ')
-        .trim();
-
-    if (cleanUserCode === cleanInitialCode) {
+    if (isUnchangedTaskStarter(code, [taskRecord?.initialCode], "typescript")) {
         const errorLog = [
             t("starting"),
             `[1/1] active.spec.ts › ${taskTitle}`,
@@ -575,7 +572,13 @@ function validateAndSimulateTask(code: string, taskRecord: any, t: RunnerTransla
     }
 
     // Click requirement
-    if (taskRecord?.id === 1035) {
+    if (taskRecord?.id === 107) {
+        if (!/\.dblclick\s*\(|\.click\s*\(\s*\{[^}]*\bclickCount\s*:\s*2\b/.test(code)) {
+            failedSteps.push(t("doubleClickMissing"));
+        }
+    } else if (taskRecord?.id === HOVER_LESSON_ID) {
+        if (!/\.hover\s*\(/.test(code)) failedSteps.push(t("hoverMissing"));
+    } else if (taskRecord?.id === 1035) {
         if (!/\.press\s*\(\s*(['"`])Enter\1\s*\)/.test(code)) failedSteps.push(t("todoEnterMissing"));
         if (!/\.toBeChecked\s*\(/.test(code)) failedSteps.push(t("todoCheckedMissing"));
     } else if (requirementText.includes('.click(') || requirementText.includes('клік')) {
@@ -592,6 +595,18 @@ function validateAndSimulateTask(code: string, taskRecord: any, t: RunnerTransla
             passedSteps.push(t("fillChecked"));
         } else {
             failedSteps.push(t("fillMissing"));
+        }
+    }
+
+    const requiredMethods: Record<number, readonly string[]> = {
+        108: ["setViewportSize", "toBeVisible"],
+        109: ["toBeVisible"],
+        110: ["toHaveText"],
+        111: ["reload", "toHaveURL"],
+    };
+    for (const method of requiredMethods[taskRecord?.id] ?? []) {
+        if (!new RegExp(`\\.${method}\\s*\\(`).test(code)) {
+            failedSteps.push(t("lessonMethodMissing", { method }));
         }
     }
 

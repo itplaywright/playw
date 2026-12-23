@@ -2,6 +2,9 @@
   "TaskRunner": {
     "browserSyntax": "Синтаксис теста проверен",
     "requirementsChecked": "Статическая проверка пройдена. Браузерный тест не запускался.",
+    "hoverMissing": "Наведите указатель на аватар через await userAvatar.hover().",
+    "doubleClickMissing": "Дважды нажмите на задачу через locator.dblclick() или click({ clickCount: 2 }).",
+    "lessonMethodMissing": "Добавьте вызов {method}() согласно условию задания.",
     "testDeclared": "Тест объявлен через test()",
     "testMissing": "Добавьте объявление теста через test(name, callback).",
     "pageFixture": "Фикстура page передана в асинхронную функцию",
@@ -405,6 +408,7 @@
     "knowledgeConfirmed": "Знания подтверждены",
     "quizSaveFailed": "Не удалось сохранить результат. Нажмите последний ответ ещё раз.",
     "runSessionRequired": "Не удалось подтвердить сессию. Обновите страницу. Если появится экран входа, войдите и повторите запуск.",
+    "runBeforeSubmission": "Успешно проверьте текущую версию кода перед отправкой.",
     "nextTask": "К следующему заданию",
     "codeReview": "Ревью кода",
     "autoAnalysis": "АВТОМАТИЧЕСКИЙ АНАЛИЗ",

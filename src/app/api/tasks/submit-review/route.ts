@@ -6,6 +6,7 @@ import { eq } from "drizzle-orm"
 import { getCourseLanguage } from "@/lib/course-language"
 import { getUserPermissions } from "@/lib/permissions"
 import { getCSharpStarterVariants, getPythonStarterVariants, isUnchangedTaskStarter } from "@/lib/task-draft"
+import { getHoverLesson, HOVER_LESSON_ID } from "@/lib/hover-lesson"
 
 export async function POST(req: Request) {
     const session = await auth()
@@ -70,6 +71,9 @@ export async function POST(req: Request) {
         }
 
         const starters = [task.initialCode, task.initialCodeRu, task.initialCodeEn]
+        if (task.id === HOVER_LESSON_ID) {
+            starters.push(...["uk", "ru", "en"].map(language => getHoverLesson(language).initialCode))
+        }
         const language = task.track?.courseLanguage ?? "typescript"
         const starterVariants = language === "python" ? getPythonStarterVariants(starters)
             : language === "csharp" ? getCSharpStarterVariants(starters, task.numbering)

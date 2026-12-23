@@ -35,12 +35,16 @@ function findPreparedSteps(starter: string) {
     const lines = starter.split(/\r?\n/)
     return lines.flatMap((line, index) => {
         const next = lines[index + 1]?.trim() ?? ""
-        if (!/^\s*(?:\/\/|#)\s*TODO\b/i.test(line) || /TODO|insert code|write code|встав|заміни|замени|fix the incorrect/i.test(line.replace(/TODO/i, "") + next)) return []
+        if (!/^\s*(?:\/\/|#)\s*TODO\b/i.test(line) || /TODO|insert code|write code|enter code|fill code|your code|встав|заміни|замени|fix the incorrect/i.test(line.replace(/TODO/i, "") + next)) return []
         const navigation = /navigate|visit|відкри|перейді|перейди|откро|откры/i.test(line)
             && /^(?:await\s+)?(?:page\.goto|Page\.GotoAsync)\(/.test(next)
         const locator = /locate|locator|знайді|найди|локатор/i.test(line)
             && /^(?:const |var )?\w+\s*=\s*(?:page|Page)\.(?:locator|getBy\w+|Locator|GetBy\w+|get_by_\w+)\(/.test(next)
-        return navigation || locator ? [index + 1] : []
+        const assertion = /assert|verif|перевір|перевірте|проверь|убедитесь/i.test(line)
+            && /^(?:await\s+)?(?:expect|Expect|Assert\.\w+)\s*\(|^assert\s+/.test(next)
+        const interaction = /click|hover|reload|viewport|заповн|натис|перезавантаж|навед|заполн|нажм|клик|перезагруз/i.test(line)
+            && /^(?:await\s+)?\w+(?:\.\w+)*\.(?:setViewportSize|reload|click|dblclick|hover|check|uncheck|fill|press|selectOption)(?:Async)?\s*\(/i.test(next)
+        return navigation || locator || assertion || interaction ? [index + 1] : []
     })
 }
 

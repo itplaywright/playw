@@ -82,6 +82,7 @@ export function isUnchangedTaskStarter(code: string, starters: readonly (string 
         : /(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)|\/\/[^\r\n]*|\/\*[\s\S]*?\*\/|\S/g
     const normalize = (source: string) => (source.match(tokens) ?? [])
         .filter(token => language === "python" ? !token.startsWith("#") : !/^\/[/\*]/.test(token))
+        .filter(token => language !== "typescript" || token !== ";")
         .join("\0")
     const submitted = normalize(code)
     return !submitted || starters.some(starter => Boolean(starter && normalize(starter) === submitted))

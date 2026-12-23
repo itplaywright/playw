@@ -14,6 +14,7 @@ import { getUserPermissions } from "@/lib/permissions"
 import { getLocale } from "next-intl/server"
 import { FirstTaskOpened } from "@/components/layout/LearningLanguageProvider"
 import { enrichTypescriptTheory } from "@/lib/typescript-theory-notes"
+import { getHoverLesson, HOVER_LESSON_ID } from "@/lib/hover-lesson"
 
 export const revalidate = 0
 
@@ -104,6 +105,8 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
     const currentTrack = task.trackId ? await db.query.tracks.findFirst({ where: eq(tracks.id, task.trackId) }) : null
     const taskLanguage = currentTrack?.courseLanguage ?? "typescript"
     if (!permissions.isAdmin && taskLanguage !== courseLanguage) notFound()
+    const isHoverLesson = taskLanguage === "typescript" && taskId === HOVER_LESSON_ID
+    if (isHoverLesson) Object.assign(task, getHoverLesson(locale))
     if (taskLanguage === "typescript") {
         task.description = enrichTypescriptTheory(task.id, locale, task.description || "")
     }
@@ -228,7 +231,7 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
                     ? getPythonStarterVariants([originalStarter, task.initialCodeEn, task.initialCodeRu])
                     : taskLanguage === "csharp"
                         ? getCSharpStarterVariants([originalStarter, task.initialCodeEn, task.initialCodeRu], task.numbering)
-                        : undefined}
+                        : isHoverLesson ? [originalStarter, task.initialCodeEn, task.initialCodeRu].filter(Boolean) : undefined}
                 isProduction={isProduction} 
                 nextTask={nextTaskData} 
                 nextTaskLabel={intro && nextTaskData?.id === 91 ? intro.action : undefined}

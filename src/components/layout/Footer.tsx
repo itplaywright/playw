@@ -1,6 +1,9 @@
 import { ArrowRight, MessageSquare, ShieldCheck } from "lucide-react"
 import { getLocale, getTranslations } from "next-intl/server"
 import { Link } from "@/i18n/routing"
+import { db } from "@/db"
+import { settings } from "@/db/schema"
+import { inArray } from "drizzle-orm"
 
 const navLink = "inline-flex min-h-10 w-fit items-center rounded-sm text-sm text-slate-300 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-400"
 const heading = "mb-1 text-sm font-semibold text-white"
@@ -11,11 +14,12 @@ export default async function Footer({ signedIn = false }: { signedIn?: boolean 
     let config: Record<string, string | null> = {}
 
     try {
-        const baseUrl = process.env.NEXT_PUBLIC_APP_URL || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000")
-        const res = await fetch(`${baseUrl}/api/public/config`, { cache: "no-store" })
-        if (res.ok) config = (await res.json()).settings || {}
+        const footerSettings = await db.select({ key: settings.key, value: settings.value })
+            .from(settings)
+            .where(inArray(settings.key, ["header_platform_name", "footer_telegram", "footer_email"]))
+        config = Object.fromEntries(footerSettings.map(({ key, value }) => [key, value]))
     } catch (error) {
-        console.error("Failed to fetch config for footer:", error)
+        console.error("Failed to load footer settings:", error)
     }
 
     const platform = config.header_platform_name || "Playwright Platform"

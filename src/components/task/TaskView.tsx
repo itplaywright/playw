@@ -166,6 +166,7 @@ export default function TaskView({ task, courseLanguage = "typescript", starterV
     const [isSubmittingReview, setIsSubmittingReview] = useState(false)
     const [hasRunCode, setHasRunCode] = useState(false)
     const [checkedCode, setCheckedCode] = useState<string | null>(null)
+    const [runFailed, setRunFailed] = useState(false)
     const canSubmitCurrentCode = checkedCode === code && !isRunning
     const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false)
 
@@ -209,6 +210,7 @@ export default function TaskView({ task, courseLanguage = "typescript", starterV
         }
 
         setRunDetails("")
+        setRunFailed(false)
         setCheckedCode(null)
         setTestPassedLocally(false)
         setOutput(t("testStarting"))
@@ -227,6 +229,7 @@ export default function TaskView({ task, courseLanguage = "typescript", starterV
             }
 
             const data = await res.json()
+            setRunFailed(data.status === "failed")
             if (res.ok) setHasRunCode(true)
             if (res.ok && (data.status === "passed" || data.status === "checked")) setCheckedCode(code)
             const finalOutput = data.logs || data.error || t("testDone")
@@ -320,6 +323,7 @@ export default function TaskView({ task, courseLanguage = "typescript", starterV
             if (res.ok) {
                 toast.success(t("questionSent"))
                 setQuestionContent("")
+                setIsQuestionModalOpen(false)
             } else {
                 toast.error(t("questionFail"))
             }
@@ -841,6 +845,16 @@ export default function TaskView({ task, courseLanguage = "typescript", starterV
                                             <pre className="text-foreground/80 whitespace-pre-wrap leading-relaxed font-mono text-xs">
                                                 {activeConsoleTab === "Output" ? (output || t("consoleReady")) : t("terminalActive")}
                                             </pre>
+                                            {activeConsoleTab === "Output" && runFailed && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setIsQuestionModalOpen(true)}
+                                                    className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-lg border border-indigo-500/40 px-3 text-xs font-semibold text-indigo-600 hover:bg-indigo-500/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 dark:text-indigo-300"
+                                                >
+                                                    <MessageSquare className="size-4" aria-hidden="true" />
+                                                    {t("askMentorForHelp")}
+                                                </button>
+                                            )}
                                             {activeConsoleTab === "Output" && runDetails && (
                                                 <details className="mt-3 text-sm text-muted-foreground">
                                                     <summary className="w-fit cursor-pointer py-1 hover:text-foreground">

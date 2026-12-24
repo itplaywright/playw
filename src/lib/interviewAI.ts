@@ -28,7 +28,7 @@ const MODELS = [
     "gemini-flash-latest"
 ]
 
-async function callGemini(systemPrompt: string, userPrompt: string): Promise<string> {
+export async function callGemini(systemPrompt: string, userPrompt: string): Promise<string> {
     const apiKeys = [
         process.env.GEMINI_API_KEY,
         process.env.GEMINI_API_KEY_2,

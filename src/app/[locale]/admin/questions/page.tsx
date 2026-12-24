@@ -4,13 +4,28 @@ export const dynamic = "force-dynamic"
 
 import { useState, useEffect } from "react"
 import { toast } from "sonner"
-import { MessageCircle, Clock, CheckCircle, Send } from "lucide-react"
+import { MessageCircle, Clock, CheckCircle, Send, Sparkles } from "lucide-react"
 
 export default function AdminQuestionsPage() {
     const [questions, setQuestions] = useState<any[]>([])
     const [isLoading, setIsLoading] = useState(true)
     const [answers, setAnswers] = useState<Record<number, string>>({})
     const [isSubmitting, setIsSubmitting] = useState<Record<number, boolean>>({})
+    const [isDrafting, setIsDrafting] = useState<Record<number, boolean>>({})
+
+    const prepareDraft = async (id: number) => {
+        setIsDrafting(prev => ({ ...prev, [id]: true }))
+        try {
+            const res = await fetch(`/api/admin/questions/${id}/ai-draft`, { method: "POST" })
+            if (!res.ok) throw new Error("Draft request failed")
+            const { answer } = await res.json()
+            setAnswers(prev => ({ ...prev, [id]: prev[id]?.trim() ? prev[id] : answer }))
+        } catch {
+            toast.error("Не вдалося підготувати чернетку. Спробуйте ще раз.")
+        } finally {
+            setIsDrafting(prev => ({ ...prev, [id]: false }))
+        }
+    }
 
     useEffect(() => {
         fetchQuestions()
@@ -128,15 +143,25 @@ export default function AdminQuestionsPage() {
                                     </div>
                                 ) : (
                                     <div className="flex flex-col space-y-3">
+                                        <button
+                                            type="button"
+                                            onClick={() => prepareDraft(q.id)}
+                                            disabled={isDrafting[q.id] || isSubmitting[q.id] || Boolean(answers[q.id]?.trim())}
+                                            className="inline-flex min-h-10 items-center gap-2 self-start rounded-xl border border-violet-200 bg-violet-50 px-4 py-2 text-sm font-bold text-violet-800 hover:bg-violet-100 disabled:opacity-50"
+                                        >
+                                            <Sparkles className="h-4 w-4" aria-hidden="true" />
+                                            {isDrafting[q.id] ? "Готуємо чернетку…" : "Підготувати відповідь з AI"}
+                                        </button>
                                         <textarea
                                             placeholder="Введіть вашу відповідь..."
                                             className="w-full p-4 rounded-xl border border-gray-200 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all text-base font-medium text-gray-900 bg-gray-50/30 min-h-[120px] resize-none shadow-inner"
                                             value={answers[q.id] || ""}
+                                            readOnly={isDrafting[q.id]}
                                             onChange={(e) => setAnswers(prev => ({ ...prev, [q.id]: e.target.value }))}
                                         />
                                         <button
                                             onClick={() => handleAnswer(q.id)}
-                                            disabled={isSubmitting[q.id]}
+                                            disabled={isSubmitting[q.id] || isDrafting[q.id]}
                                             className={`flex items-center justify-center space-x-2 py-3 rounded-xl font-bold text-white transition-all ${isSubmitting[q.id] ? "bg-blue-300 cursor-wait" : "bg-blue-600 hover:bg-blue-700 active:scale-[0.99]"
                                                 }`}
                                         >

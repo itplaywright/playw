@@ -2,7 +2,7 @@ import { db } from "@/db";
 import { questions } from "@/db/schema";
 import { auth } from "@/lib/auth";
 import { eq, desc } from "drizzle-orm";
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 
 export async function GET() {
     const session = await auth();
@@ -38,6 +38,39 @@ export async function POST(req: Request) {
             status: "pending",
         })
         const newQuestion = (await db.select().from(questions).where(eq(questions.id, __ir5.insertId)))[0];
+
+        const botToken = process.env.TELEGRAM_BOT_TOKEN;
+        const adminChatId = process.env.TELEGRAM_ADMIN_CHAT_ID;
+        if (newQuestion && botToken && adminChatId) {
+            const student = (session.user.name || session.user.email || "Студент").slice(0, 200);
+            const questionPreview = newQuestion.content.slice(0, 3000);
+            after(async () => {
+                try {
+                    const response = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        signal: AbortSignal.timeout(5000),
+                        body: JSON.stringify({
+                            chat_id: adminChatId,
+                            text: `💬 Нове запитання ментору #${newQuestion.id}\n` +
+                                `Студент: ${student}\nЗавдання: #${newQuestion.taskId}\n\n` +
+                                questionPreview + (newQuestion.content.length > 3000 ? "…" : ""),
+                            reply_markup: {
+                                inline_keyboard: [[{
+                                    text: "Відкрити питання в адмінці",
+                                    url: "https://itplatform-three.vercel.app/uk/admin/questions",
+                                }]],
+                            },
+                        }),
+                    });
+                    if (!response.ok) {
+                        console.error("Telegram question notification rejected:", newQuestion.id, response.status);
+                    }
+                } catch {
+                    console.error("Telegram question notification failed:", newQuestion.id);
+                }
+            });
+        }
 
         return NextResponse.json(newQuestion);
     } catch (error) {

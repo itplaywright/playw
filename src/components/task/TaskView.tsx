@@ -799,7 +799,19 @@ export default function TaskView({ task, courseLanguage = "typescript", starterV
                                         <div className="w-2.5 h-2.5 rounded-full bg-green-500/50" />
                                     </div>
                                 </div>
-                                <div className="flex-1 p-4 font-mono text-xs lg:text-sm overflow-y-auto custom-scrollbar">
+                                {activeConsoleTab === "Output" && runFailed && (
+                                    <div className="shrink-0 border-b border-amber-500/30 bg-amber-500/10 px-4 py-2">
+                                        <button
+                                            type="button"
+                                            onClick={() => setIsQuestionModalOpen(true)}
+                                            className="inline-flex min-h-10 max-w-full items-center gap-2 rounded-lg bg-amber-300 px-3 py-2 text-start text-sm font-bold text-slate-950 hover:bg-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500"
+                                        >
+                                            <MessageSquare className="size-4 shrink-0" aria-hidden="true" />
+                                            {t("askMentorForHelp")}
+                                        </button>
+                                    </div>
+                                )}
+                                <div className="min-h-0 flex-1 p-4 font-mono text-xs lg:text-sm overflow-y-auto custom-scrollbar">
                                     {activeConsoleTab === "Mentor" ? (
                                         <div className="space-y-4 font-sans">
                                             {!currentSubmission ? (
@@ -845,16 +857,6 @@ export default function TaskView({ task, courseLanguage = "typescript", starterV
                                             <pre className="text-foreground/80 whitespace-pre-wrap leading-relaxed font-mono text-xs">
                                                 {activeConsoleTab === "Output" ? (output || t("consoleReady")) : t("terminalActive")}
                                             </pre>
-                                            {activeConsoleTab === "Output" && runFailed && (
-                                                <button
-                                                    type="button"
-                                                    onClick={() => setIsQuestionModalOpen(true)}
-                                                    className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-lg border border-indigo-500/40 px-3 text-xs font-semibold text-indigo-600 hover:bg-indigo-500/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 dark:text-indigo-300"
-                                                >
-                                                    <MessageSquare className="size-4" aria-hidden="true" />
-                                                    {t("askMentorForHelp")}
-                                                </button>
-                                            )}
                                             {activeConsoleTab === "Output" && runDetails && (
                                                 <details className="mt-3 text-sm text-muted-foreground">
                                                     <summary className="w-fit cursor-pointer py-1 hover:text-foreground">

@@ -25,16 +25,23 @@ export async function POST(req: Request) {
     }
 
     try {
-        const { taskId, content } = await req.json();
+        const { taskId, content, codeSnapshot } = await req.json();
 
         if (!taskId || !content) {
             return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
+        }
+
+        if (codeSnapshot != null && (
+            typeof codeSnapshot !== "string" || Buffer.byteLength(codeSnapshot, "utf8") > 65535
+        )) {
+            return NextResponse.json({ error: "Invalid question code snapshot" }, { status: 400 });
         }
 
         const [__ir5] = await db.insert(questions).values({
             userId: session.user.id,
             taskId,
             content,
+            codeSnapshot: codeSnapshot || null,
             status: "pending",
         })
         const newQuestion = (await db.select().from(questions).where(eq(questions.id, __ir5.insertId)))[0];

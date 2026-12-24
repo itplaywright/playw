@@ -107,6 +107,15 @@ export default function AdminQuestionsPage() {
                                     </p>
                                 </div>
 
+                                {q.codeSnapshot && (
+                                    <details className="mb-6 rounded-xl border border-slate-200 bg-slate-50 p-4 text-slate-900">
+                                        <summary className="cursor-pointer font-bold">Код студента на момент запитання</summary>
+                                        <pre className="mt-3 max-h-96 overflow-auto rounded-lg bg-slate-950 p-4 text-sm text-slate-100">
+                                            <code>{q.codeSnapshot}</code>
+                                        </pre>
+                                    </details>
+                                )}
+
                                 {q.status === "answered" ? (
                                     <div className="pt-4 border-t border-gray-50">
                                         <div className="flex items-start space-x-3 text-sm">

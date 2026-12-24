@@ -318,7 +318,7 @@ export default function TaskView({ task, courseLanguage = "typescript", starterV
             const res = await fetch("/api/questions", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ taskId: task.id, content: questionContent }),
+                body: JSON.stringify({ taskId: task.id, content: questionContent, codeSnapshot: code }),
             })
             if (res.ok) {
                 toast.success(t("questionSent"))

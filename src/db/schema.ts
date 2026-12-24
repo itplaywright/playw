@@ -225,6 +225,7 @@ export const questions = mysqlTable("questions", {
         .references(() => tasks.id, { onDelete: "cascade" }),
     content: text("content").notNull(),
     answer: text("answer"),
+    codeSnapshot: text("code_snapshot"),
     status: mysqlEnum("status", questionStatusEnumValues).default("pending"),
     isReadByUser: boolean("is_read_by_user").default(true),
     isReadByAdmin: boolean("is_read_by_admin").default(false),

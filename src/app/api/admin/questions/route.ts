@@ -13,6 +13,7 @@ export async function GET() {
     const data = await db.select({
         id: questions.id,
         content: questions.content,
+        codeSnapshot: questions.codeSnapshot,
         userId: questions.userId,
         taskId: questions.taskId,
         status: questions.status,

@@ -6,7 +6,7 @@ import { Link } from "@/i18n/routing"
 import {
     Menu, X, LogOut, User, LayoutGrid, Key, Settings,
     ChevronDown, Terminal, BookOpen, FolderKanban, GraduationCap,
-    Shield, CreditCard, Briefcase, Sparkles
+    Shield, CreditCard, Briefcase, Sparkles, MessageCircle, ClipboardCheck
 } from "lucide-react"
 import { logoutAction } from "@/app/actions"
 import { signOut } from "next-auth/react"
@@ -53,6 +53,17 @@ export default function DynamicHeader({ user }: { user?: any }) {
     const [scrolled, setScrolled] = useState(false)
     const pathname = usePathname()
     const totalUnreadCount = unreadQuestions + unreadSubmissions
+    const unreadLinks = [
+        { href: "/cabinet?tab=questions", count: unreadQuestions, label: t("unreadQuestionReplies"), icon: MessageCircle },
+        { href: "/cabinet?tab=submissions", count: unreadSubmissions, label: t("unreadReviewReplies"), icon: ClipboardCheck },
+    ].filter(({ count }) => count > 0)
+    const renderUnreadLinks = (closeMenu: () => void) => unreadLinks.map(({ href, count, label, icon: Icon }) => (
+        <Link key={href} href={href} onClick={closeMenu} className="flex items-center gap-2.5 px-4 py-2.5 text-sm font-semibold text-foreground hover:bg-muted/50">
+            <Icon className="h-4 w-4 shrink-0 text-blue-500" aria-hidden="true" />
+            <span className="flex-1">{label}</span>
+            <span className="rounded-full bg-red-600 px-2 text-xs leading-5 text-white">{count}</span>
+        </Link>
+    ))
     const isTaskPage = pathname?.includes("/tasks/") || pathname?.includes("/projects/")
 
     const cleanPath = pathname?.replace(/^\/(uk|en|ru)/, '') || ''
@@ -409,6 +420,8 @@ export default function DynamicHeader({ user }: { user?: any }) {
                         <div className="relative hidden md:block">
                             <button
                                 onClick={() => setIsProfileOpen(!isProfileOpen)}
+                                aria-expanded={isProfileOpen}
+                                aria-label={t("profileMenu", { count: totalUnreadCount })}
                                 className={`flex items-center gap-2 pl-2 pr-1.5 py-1 rounded-full transition-all ${
                                     isProfileOpen ? 'bg-muted' : 'hover:bg-muted/50'
                                 }`}
@@ -438,6 +451,7 @@ export default function DynamicHeader({ user }: { user?: any }) {
                                             </span>
                                         </div>
                                         <div className="py-1">
+                                            {renderUnreadLinks(() => setIsProfileOpen(false))}
                                             <Link href="/cabinet" onClick={() => setIsProfileOpen(false)} className="flex items-center gap-2.5 px-4 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors">
                                                 <User className="w-4 h-4" />
                                                 {t('myDashboard')}
@@ -532,6 +546,7 @@ export default function DynamicHeader({ user }: { user?: any }) {
                                     <p className="text-xs text-muted-foreground truncate">{currentUser?.email}</p>
                                 </div>
                             </div>
+                            {renderUnreadLinks(() => setMobileMenuOpen(false))}
                             <Link href="/cabinet" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-3 px-4 py-2.5 text-sm text-muted-foreground hover:text-foreground hover:bg-muted/50 rounded-xl">
                                 <User className="w-4 h-4" /> {t('myDashboard')}
                             </Link>

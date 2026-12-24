@@ -219,6 +219,9 @@
     "rights": "Все права защищены."
   },
   "Header": {
+    "profileMenu": "{count, plural, =0 {Меню профиля} other {Меню профиля, непрочитанных ответов: #}}",
+    "unreadQuestionReplies": "Ответы на вопросы",
+    "unreadReviewReplies": "Отзывы на работы",
     "languageLockedAfterStart": "Язык интерфейса зафиксирован после начала обучения.",
     "program": "Программа",
     "howItWorks": "Как это работает",

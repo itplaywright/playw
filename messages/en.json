@@ -219,6 +219,9 @@
     "rights": "All rights reserved."
   },
   "Header": {
+    "profileMenu": "{count, plural, =0 {Profile menu} one {Profile menu, # unread reply} other {Profile menu, # unread replies}}",
+    "unreadQuestionReplies": "Question replies",
+    "unreadReviewReplies": "Review feedback",
     "languageLockedAfterStart": "The interface language is locked after you start learning.",
     "program": "Curriculum",
     "howItWorks": "How it works",

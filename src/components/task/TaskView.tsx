@@ -773,7 +773,11 @@ export default function TaskView({ task, courseLanguage = "typescript", starterV
                             <div 
                                 ref={consoleRef} 
                                 className={`border-t border-border bg-background flex flex-col transition-all duration-300 ${
-                                    activeConsoleTab === "Mentor" ? "h-64 lg:h-80" : "h-40 lg:h-48"
+                                    activeConsoleTab === "Mentor"
+                                        ? "h-64 lg:h-80"
+                                        : activeConsoleTab === "Output"
+                                            ? "h-56 max-h-[70%] lg:h-80 lg:max-h-[55%]"
+                                            : "h-40 lg:h-48"
                                 }`}
                             >
                                 <div className="flex items-center px-4 border-b border-border bg-secondary/50">

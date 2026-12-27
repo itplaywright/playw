@@ -119,7 +119,7 @@
   },
   "Setup": {
     "title": "Zero-Setup Start (Plus Local PR Guide)",
-    "subtitle": "All 54 Demo lessons and coding tasks run right in your browser. Local setup is only needed later when submitting Jira projects via GitHub PR.",
+    "subtitle": "All Demo lessons and coding tasks run right in your browser. Local setup is only needed later when submitting Jira projects via GitHub PR.",
     "step": "Step",
     "step1_title": "Your Stack Runtime (Optional)",
     "step1_desc": "Pick your stack for local PRs: Node.js LTS (TypeScript), Python 3.11+ (pytest), or .NET 10 SDK (C#).",
@@ -131,7 +131,7 @@
     "step3_desc": "Install the official Playwright extension for one-click test runs and Trace Viewer debugging.",
     "step4_title": "Project Initialization",
     "step4_desc": "Initialize your local repository for TypeScript, Python, or C#:",
-    "ready": "No local setup needed for the 54 Demo lessons — run Playwright right in your browser!"
+    "ready": "No local setup needed for Demo lessons — run Playwright right in your browser!"
   },
   "Skills": {
     "title": "Skills you will gain"

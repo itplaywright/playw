@@ -61,11 +61,11 @@ export default function PricingClient({
         switch (productId) {
             case 1: // Demo
                 return [
-                    { text: locale === 'en' ? "Levels 0–1: TypeScript & Core Playwright" : locale === 'ru' ? "Уровни 0–1: TypeScript и база Playwright" : "Рівні 0–1: TypeScript та основи Playwright", included: true },
+                    { text: locale === 'en' ? "Level 0 + first 8 lessons of Level 1" : locale === 'ru' ? "Уровень 0 + первые 8 уроков уровня 1" : "Рівень 0 + перші 8 уроків рівня 1", included: true },
                     { text: locale === 'en' ? "In-browser live test runner" : locale === 'ru' ? "Запуск тестов в браузере" : "Вбудований запуск тестів у браузері", included: true },
                     { text: locale === 'en' ? "Jira project board preview (read-only)" : locale === 'ru' ? "Просмотр Jira-доски проекта (без сдачи)" : "Перегляд Jira-дошки проєкту (без здачі ментору)", included: true },
                     { text: locale === 'en' ? "Demo interview (2 questions) + Matrix & Live Coding preview" : locale === 'ru' ? "Демо-собеседование (2 вопроса) + просмотр матрицы и лайв-кодинга" : "Демо-співбесіда (2 питання) + перегляд матриці та лайв-кодингу", included: true },
-                    { text: locale === 'en' ? "Levels 2–10 (POM, CI/CD, Auth)" : locale === 'ru' ? "Уровни 2–10 (POM, CI/CD, Auth)" : "Рівні 2–10 (POM, CI/CD, Auth)", included: false },
+                    { text: locale === 'en' ? "Rest of Level 1 and Levels 2–10" : locale === 'ru' ? "Остальные уроки уровня 1 и уровни 2–10" : "Решта уроків рівня 1 та рівні 2–10", included: false },
                     { text: locale === 'en' ? "Submitting Jira project tasks for review" : locale === 'ru' ? "Сдача проектов в Jira на ревью" : "Здача проєктів в Jira на рев'ю", included: false },
                     { text: locale === 'en' ? "Full technical interview & live coding" : locale === 'ru' ? "Полное техническое собеседование и лайв-кодинг" : "Повна технічна співбесіда та лайв-кодинг", included: false },
                     { text: locale === 'en' ? "Senior Mentor code review (Demo tasks)" : locale === 'ru' ? "Ревью кода ментором (Demo-задачи)" : "Рев'ю коду ментором (Demo-задачі)", included: true },
@@ -149,7 +149,7 @@ export default function PricingClient({
             items: [
                 {
                     name: locale === 'en' ? "Accessible Levels" : locale === 'ru' ? "Доступные уровни" : "Доступні рівні",
-                    demo: locale === 'en' ? "Levels 0–1" : locale === 'ru' ? "Уровни 0–1" : "Рівні 0–1",
+                    demo: locale === 'en' ? "Level 0 + first 8 lessons of Level 1" : locale === 'ru' ? "Уровень 0 + первые 8 уроков уровня 1" : "Рівень 0 + перші 8 уроків рівня 1",
                     base: locale === 'en' ? "All 10 Levels" : locale === 'ru' ? "Все 10 уровней" : "Усі 10 рівнів",
                     pro: locale === 'en' ? "All 10 Levels" : locale === 'ru' ? "Все 10 уровней" : "Усі 10 рівнів",
                     b2b: locale === 'en' ? "All 10 Levels" : locale === 'ru' ? "Все 10 уровней" : "Усі 10 рівнів",
@@ -160,7 +160,7 @@ export default function PricingClient({
                 },
                 {
                     name: locale === 'en' ? "Number of coding lessons" : locale === 'ru' ? "Количество практических уроков" : "Кількість практичних уроків",
-                    demo: "54", base: "150+", pro: "150+", b2b: "150+"
+                    demo: "23", base: "150+", pro: "150+", b2b: "150+"
                 },
                 {
                     name: locale === 'en' ? "Stacks: TypeScript, Python, C#" : locale === 'ru' ? "Стеки: TypeScript, Python, C#" : "Стеки: TypeScript, Python, C#",

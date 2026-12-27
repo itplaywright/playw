@@ -106,7 +106,7 @@ export default function TaskDialog({
         ? 'native'
         : hasEnglish ? 'jira' : 'details'
     const defaultRequirementsLang = defaultTab === 'native' ? 'native' : 'en'
-    const [activeTab, setActiveTab] = useState<'jira' | 'native' | 'details' | 'code' | 'submit' | 'prompt'>(defaultTab)
+    const [activeTab, setActiveTab] = useState<'jira' | 'native' | 'details' | 'code' | 'submit' | 'prompt' | 'example'>(defaultTab)
     const [lastRequirementsLang, setLastRequirementsLang] = useState<'en' | 'native'>(defaultRequirementsLang)
 
     useEffect(() => {
@@ -173,6 +173,10 @@ export default function TaskDialog({
     const viewTabs = [
         { id: "details", label: tabLabels.details },
         { id: "code", label: tabLabels.code },
+        ...(showReviewExample ? [{
+            id: "example" as const,
+            label: { uk: "Готовий тест", ru: "Готовый тест", en: "Worked example" }[requirementsLocale],
+        }] : []),
         ...(prompt ? [{ id: "prompt" as const, label: tabLabels.prompt }] : []),
         { id: "submit", label: tabLabels.submit },
     ] as const
@@ -480,9 +484,6 @@ export default function TaskDialog({
                                         )}
                                     </div>
 
-                                    {showReviewExample && reviewLanguage && reviewLanguage !== "yaml" && (
-                                        <PremierReviewExample language={reviewLanguage} locale={requirementsLocale} />
-                                    )}
 
                                     {/* Acceptance Criteria */}
                                     {currentCriteria?.length > 0 && (
@@ -523,6 +524,9 @@ export default function TaskDialog({
                             )}
 
                             {/* TAB 2: STARTER CODE */}
+                            {activeTab === "example" && showReviewExample && reviewLanguage && reviewLanguage !== "yaml" && (
+                                <PremierReviewExample language={reviewLanguage} locale={requirementsLocale} />
+                            )}
                             {activeTab === 'code' && (
                                 <div className="space-y-3">
                                     <div className="flex items-center justify-between">

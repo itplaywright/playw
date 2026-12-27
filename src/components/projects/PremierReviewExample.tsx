@@ -1,5 +1,6 @@
 import { ArrowRight, MessageSquare } from "lucide-react"
 import { Link } from "@/i18n/routing"
+import { walkthrough } from "./premierWalkthrough"
 
 export const premierReviewTaskIds = [88, 104, 119]
 
@@ -60,11 +61,63 @@ export default function PremierReviewExample({
 }) {
     const copy = translations[locale]
     const example = examples[language]
+    const test = walkthrough[language]
+    const steps = {
+        uk: [
+            "1. Що перевіряємо",
+            "У каталозі Upcoming Events збережіть назви й адреси двох різних забігів до першого кліку. Після переходу звірте адресу, заголовок і кнопку Event Information. Поверніться назад і повторіть перевірку для другої картки.",
+            "2. Як виправити тест після рев’ю",
+            "3. Готовий файл",
+            "4. Запуск у терміналі",
+            "Створіть порожню папку. Виконайте команди по черзі, а перед останньою збережіть файл тесту в поточній папці.",
+            "5. Приклад README.md",
+            "Приклад із вигаданими даними. Замініть їх фактичними результатами з консолі. Якщо назва або шлях не збігаються, додайте кроки відтворення й скриншот або Trace. Такий дефект блокує реліз.",
+            "Картка | Очікувано | Фактично | Результат",
+            "Пройдено",
+        ],
+        ru: [
+            "1. Что проверяем",
+            "В каталоге Upcoming Events сохраните названия и адреса двух разных забегов до первого клика. После перехода сравните адрес, заголовок и кнопку Event Information. Вернитесь назад и повторите проверку для второй карточки.",
+            "2. Как исправить тест после ревью",
+            "3. Готовый файл",
+            "4. Запуск в терминале",
+            "Создайте пустую папку. Выполните команды по порядку, а перед последней сохраните файл теста в текущей папке.",
+            "5. Пример README.md",
+            "Пример с вымышленными данными. Замените их результатами из консоли. Если название или путь не совпадают, приложите шаги воспроизведения и скриншот или Trace. Такой дефект блокирует релиз.",
+            "Карточка | Ожидается | Фактически | Результат",
+            "Пройдено",
+        ],
+        en: [
+            "1. What to verify",
+            "Capture two distinct event names and paths from Upcoming Events before clicking. Check the URL, heading and Event Information button. Go back and repeat for the second card.",
+            "2. Fixing the test after review",
+            "3. Complete test file",
+            "4. Run in a terminal",
+            "Start in an empty folder. Run the commands in order and save the test file in the current directory before the last command.",
+            "5. Sample README.md",
+            "Replace these fictional examples with your console results. For a mismatch, include reproduction steps and a screenshot or trace. A wrong event blocks release.",
+            "Card | Expected | Actual | Result",
+            "Passed",
+        ],
+    }[locale]
+    const readme = [
+        test.command.split("\n").at(-1),
+        "",
+        steps[8],
+        "--- | --- | --- | ---",
+        ...["City 5K", "Night Trail"].map((name, index) => {
+            const result = `/event/${index ? "night_trail" : "city_5k"} · ${name} · Event Information ✓`
+            return `${name} | ${result} | ${result} | ${steps[9]}`
+        }),
+    ].join("\n")
 
     return (
-        <details className="rounded-2xl border border-sky-400/30 bg-sky-500/5 p-4">
+        <section className="space-y-4 text-sm text-slate-200">
+            <h3 className="font-bold text-sky-200">{steps[0]}</h3>
+            <p>{steps[1]}</p>
+            <details open className="rounded-2xl border border-sky-400/30 bg-sky-500/5 p-4">
             <summary className="cursor-pointer rounded text-sm font-bold text-sky-200 focus-visible:outline focus-visible:outline-sky-400">
-                {copy.title}
+                {steps[2]}
             </summary>
             <div className="mt-4 space-y-4 text-sm text-slate-200">
                 <p>{copy.question}</p>
@@ -80,13 +133,22 @@ export default function PremierReviewExample({
                     <p className="mb-2 font-semibold">{copy.after}</p>
                     <pre className="overflow-x-auto rounded-lg bg-slate-950 p-3 text-xs"><code>{example.after}</code></pre>
                 </div>
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
+            </div>
+            </details>
+            <h3 className="font-bold text-sky-200">{steps[3]} · {test.file}</h3>
+            <pre className="max-h-96 overflow-auto rounded-lg bg-slate-950 p-4 text-xs leading-5"><code>{test.code}</code></pre>
+            <h3 className="font-bold text-sky-200">{steps[4]}</h3>
+            <p>{steps[5]}</p>
+            <pre className="overflow-x-auto rounded-lg bg-slate-950 p-4 text-xs leading-5"><code>{test.command}</code></pre>
+            <h3 className="font-bold text-sky-200">{steps[6]}</h3>
+            <p>{steps[7]}</p>
+            <pre className="overflow-x-auto rounded-lg bg-slate-950 p-4 text-xs leading-5"><code>{readme}</code></pre>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
                     <p>{copy.next}</p>
                     <Link href="/pricing" className="inline-flex items-center gap-2 rounded-lg bg-sky-300 px-3 py-2 font-bold text-slate-950 hover:bg-sky-200">
                         {copy.plans}<ArrowRight size={15} aria-hidden="true" />
                     </Link>
-                </div>
             </div>
-        </details>
+        </section>
     )
 }

@@ -4,7 +4,7 @@ import { taskSubmissions, tasks, tracks, users } from "@/db/schema"
 import { NextResponse } from "next/server"
 import { eq } from "drizzle-orm"
 import { getCourseLanguage } from "@/lib/course-language"
-import { getUserPermissions } from "@/lib/permissions"
+import { canAccessLesson, getUserPermissions } from "@/lib/permissions"
 import { getCSharpStarterVariants, getPythonStarterVariants, isUnchangedTaskStarter } from "@/lib/task-draft"
 import { getHoverLesson, HOVER_LESSON_ID } from "@/lib/hover-lesson"
 
@@ -36,6 +36,7 @@ export async function POST(req: Request) {
                 id: tasks.id,
                 title: tasks.title,
                 numbering: tasks.numbering,
+                order: tasks.order,
                 trackId: tasks.trackId,
                 isActive: tasks.isActive,
                 initialCode: tasks.initialCode,
@@ -63,7 +64,7 @@ export async function POST(req: Request) {
             return NextResponse.json({ error: "Task not found" }, { status: 404 })
         }
 
-        if (task.track?.order !== undefined && task.track?.order !== null && !permissions.canAccessTrack(task.track.order)) {
+        if (!await canAccessLesson(permissions, task.track?.order ?? null, task.order, task.id)) {
             return NextResponse.json({
                 error: "Access Denied: This task belongs to a level locked in your current plan.",
                 upgradeRequired: true

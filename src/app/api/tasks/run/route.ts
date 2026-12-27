@@ -10,7 +10,7 @@ import { db } from "@/db"
 import { results, tasks, tracks, users } from "@/db/schema"
 import { eq } from "drizzle-orm"
 import vm from "node:vm"
-import { getUserPermissions } from "@/lib/permissions"
+import { canAccessLesson, getUserPermissions } from "@/lib/permissions"
 import { hasLocale } from "next-intl"
 import { getTranslations } from "next-intl/server"
 import { routing } from "@/i18n/routing"
@@ -54,6 +54,7 @@ export async function POST(req: Request) {
                 .select({
                     id: tasks.id,
                     numbering: tasks.numbering,
+                    order: tasks.order,
                     title: tasks.title,
                     titleRu: tasks.titleRu,
                     titleEn: tasks.titleEn,
@@ -99,7 +100,7 @@ export async function POST(req: Request) {
 
             if (taskRecord.id === HOVER_LESSON_ID) Object.assign(taskRecord, getHoverLesson(locale))
 
-            if (taskRecord?.track?.order !== undefined && taskRecord?.track?.order !== null && !permissions.canAccessTrack(taskRecord.track.order)) {
+            if (!await canAccessLesson(permissions, foundTask.track?.order ?? null, foundTask.order, foundTask.id)) {
                 return NextResponse.json({
                     error: t("accessDenied"),
                     upgradeRequired: true

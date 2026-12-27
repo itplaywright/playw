@@ -43,7 +43,7 @@ interface TaskViewProps {
     showDemoUpgrade?: boolean
     passedDemoFinal?: boolean
     quizAlreadyPassed?: boolean
-    nextTask?: { id: number; title: string } | null
+    nextTask?: { id: number; title: string; locked?: boolean } | null
     nextTaskLabel?: string
     submission?: {
         id: number
@@ -73,7 +73,8 @@ export default function TaskView({ task, courseLanguage = "typescript", starterV
         : origin === "cabinet" ? "/cabinet?tab=submissions"
         : origin === "cabinet-overview" ? "/cabinet?tab=overview"
         : task.trackId ? `/dashboard?trackId=${task.trackId}` : "/dashboard"
-    const nextTaskHref = nextTask
+    const dashboardText = useTranslations("Dashboard")
+    const nextTaskHref = nextTask?.locked ? "/pricing" : nextTask
         ? `/tasks/${nextTask.id}${origin ? `?from=${origin}` : ""}`
         : ""
     const [code, setCode] = useState(submission?.code || task.initialCode)
@@ -436,7 +437,7 @@ export default function TaskView({ task, courseLanguage = "typescript", starterV
                                     href={nextTaskHref}
                                     className="hidden lg:flex items-center gap-1.5 text-muted-foreground hover:text-blue-500 dark:hover:text-blue-400 transition-all flex-shrink-0 text-[10px] font-bold uppercase tracking-wider group"
                                 >
-                                    <span className="truncate max-w-[120px] 2xl:max-w-[220px]">{nextTask.title}</span>
+                                    <span className="truncate max-w-[120px] 2xl:max-w-[220px]">{nextTask.locked ? `PRO · ${nextTask.title}` : nextTask.title}</span>
                                     <svg className="h-3 w-3 transform group-hover:translate-x-0.5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                                     </svg>
@@ -565,7 +566,7 @@ export default function TaskView({ task, courseLanguage = "typescript", starterV
                             href={nextTaskHref}
                             className="px-3.5 sm:px-4 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/25 transition-all flex items-center gap-1.5 flex-shrink-0 whitespace-nowrap"
                         >
-                            {locale === "en" ? "Next Task" : locale === "ru" ? "Следующее задание" : "Наступне завдання"}
+                            {nextTask.locked ? dashboardText("levelOneProContinuation") : t("nextTask")}
                             <ArrowRight className="w-3.5 h-3.5" />
                         </Link>
                     )}
@@ -761,8 +762,8 @@ export default function TaskView({ task, courseLanguage = "typescript", starterV
                             {showDemoUpgrade && (testPassedLocally || passedDemoFinal) && (
                                 <aside role="status" className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-emerald-500/20 bg-emerald-500/10 px-4 py-3">
                                     <div className="max-w-lg">
-                                        <p className="text-sm font-bold">{t("demoFinalComplete")}</p>
-                                        <p className="text-xs text-muted-foreground">{t("demoFinalNext")}</p>
+                                        <p className="text-sm font-bold">{isDemoFinal ? t("demoFinalComplete") : t("testPassedReminder")}</p>
+                                        <p className="text-xs text-muted-foreground">{isDemoFinal ? t("demoFinalNext") : nextTask?.title}</p>
                                     </div>
                                     <Link href="/pricing" className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-800">
                                         {t("demoFinalPro")} <ArrowRight aria-hidden="true" className="size-3.5" />
@@ -943,7 +944,7 @@ export default function TaskView({ task, courseLanguage = "typescript", starterV
                                                 </div>
                                                 {nextTask && (
                                                     <Link href={nextTaskHref} className="block w-full bg-blue-600 text-white shadow-xl shadow-blue-600/30 px-8 py-4 rounded-2xl font-black hover:bg-blue-500 transition-all transform hover:scale-[1.02] active:scale-[0.98] uppercase tracking-wider">
-                                                        {nextTaskLabel || t("nextTask")}
+                                                        {nextTask.locked ? dashboardText("levelOneProContinuation") : nextTaskLabel || t("nextTask")}
                                                     </Link>
                                                 )}
                                             </div>

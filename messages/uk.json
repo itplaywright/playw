@@ -491,6 +491,7 @@
     "lessonOrder": "Урок #{order}"
   },
   "Dashboard": {
+    "levelOneProContinuation": "Продовжити рівень 1 у PRO",
     "streakDays": "ДНІВ СТРІКУ",
     "skills": "СКІЛІВ",
     "linesOfCode": "РЯДКІВ КОДУ",

@@ -6,7 +6,7 @@ import { results, taskQuestions, tasks, tracks, users } from "@/db/schema"
 import { auth } from "@/lib/auth"
 import { checkHasAccess } from "@/lib/access"
 import { getCourseLanguage } from "@/lib/course-language"
-import { getUserPermissions } from "@/lib/permissions"
+import { canAccessLesson, getUserPermissions } from "@/lib/permissions"
 import { hasLocale } from "next-intl"
 import { routing } from "@/i18n/routing"
 import { revalidatePath } from "next/cache"
@@ -18,7 +18,7 @@ export async function saveQuizCompletion(taskId: number, locale: string, answers
     if (!userId) return false
     const [lesson] = await db.select({
         type: tasks.type, options: tasks.options, answer: tasks.correctAnswer, active: tasks.isActive,
-        course: tracks.courseLanguage, trackActive: tracks.isActive, level: tracks.order,
+        course: tracks.courseLanguage, trackActive: tracks.isActive, level: tracks.order, order: tasks.order,
     }).from(tasks).leftJoin(tracks, eq(tasks.trackId, tracks.id)).where(eq(tasks.id, taskId)).limit(1)
     if (lesson?.type !== "quiz") return false
     const user = await db.query.users.findFirst({
@@ -29,7 +29,7 @@ export async function saveQuizCompletion(taskId: number, locale: string, answers
     const permissions = await getUserPermissions(userId, user.role)
     if (!permissions.isAdmin && (!lesson.active || lesson.trackActive === false ||
         (lesson.course ?? "typescript") !== getCourseLanguage(user.programmingLanguage))) return false
-    if (lesson.level !== null && !permissions.canAccessTrack(lesson.level)) return false
+    if (!await canAccessLesson(permissions, lesson.level, lesson.order, taskId)) return false
 
     const questions = await db.select().from(taskQuestions).where(eq(taskQuestions.taskId, taskId))
     const expected = questions.length ? questions.map(q => ({
@@ -63,7 +63,7 @@ export async function markLearningStarted(taskId: number, locale: string): Promi
     if (!user || user.role === "admin") return false
     if (user.learningStartedAt) return true
 
-    const [task] = await db.select({ level: tracks.order, courseLanguage: tracks.courseLanguage })
+    const [task] = await db.select({ level: tracks.order, order: tasks.order, courseLanguage: tracks.courseLanguage })
         .from(tasks)
         .innerJoin(tracks, eq(tracks.id, tasks.trackId))
         .where(and(eq(tasks.id, taskId), eq(tasks.isActive, true), eq(tracks.isActive, true)))
@@ -75,7 +75,7 @@ export async function markLearningStarted(taskId: number, locale: string): Promi
         checkHasAccess(userId, user.role ?? "user", user.createdAt),
         getUserPermissions(userId, user.role),
     ])
-    if (!hasAccess || !permissions.canAccessTrack(task.level)) return false
+    if (!hasAccess || !await canAccessLesson(permissions, task.level, task.order, taskId)) return false
 
     await db.update(users)
         .set({ learningStartedAt: new Date(), interfaceLocale: locale })

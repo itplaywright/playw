@@ -1,12 +1,13 @@
 import { auth } from "@/lib/auth"
 import { db } from "@/db"
-import { tasks, tracks, users } from "@/db/schema"
-import { and, asc, eq } from "drizzle-orm"
+import { results, taskSubmissions, tasks, tracks, users } from "@/db/schema"
+import { and, asc, eq, inArray } from "drizzle-orm"
 import { Link, redirect, routing } from "@/i18n/routing"
 import { ArrowRight, BookOpen } from "lucide-react"
 import CSharpLearning from "@/components/learning/CSharpLearning"
 import { theoryTopics } from "@/components/learning/theory-topics"
 import { getCourseLanguage } from "@/lib/course-language"
+import { isPaidLevelOneLesson } from "@/lib/demo-lessons"
 import { getUserPermissions } from "@/lib/permissions"
 import { getLocale, getTranslations } from "next-intl/server"
 import { hasLocale } from "next-intl"
@@ -32,10 +33,10 @@ function groupLessonTitles(lessons: { id: number; title: string }[], groupVarian
     return [...groups.values()]
 }
 
-function LessonLink({ id, label }: { id: number; label: string }) {
+function LessonLink({ id, label, locked }: { id: number; label: string; locked: boolean }) {
     return (
-        <Link href={`/tasks/${id}?from=theory`} className="flex min-h-11 items-center justify-between gap-3 py-2 text-sm hover:underline">
-            {label} <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+        <Link href={locked ? "/pricing" : `/tasks/${id}?from=theory`} className="flex min-h-11 items-center justify-between gap-3 py-2 text-sm hover:underline">
+            {label} {locked && <span className="ml-auto text-xs font-bold text-amber-600 dark:text-amber-400">PRO</span>} <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
         </Link>
     )
 }
@@ -59,11 +60,26 @@ export default async function TheoryPage() {
     const course = getCourseLanguage(user?.programmingLanguage)
     const rows = await db.select({
         track: { id: tracks.id, order: tracks.order, title: tracks.title, ru: tracks.titleRu, en: tracks.titleEn },
-        task: { id: tasks.id, title: tasks.title, ru: tasks.titleRu, en: tasks.titleEn },
+        task: { id: tasks.id, order: tasks.order, title: tasks.title, ru: tasks.titleRu, en: tasks.titleEn },
     }).from(tracks)
         .innerJoin(tasks, and(eq(tasks.trackId, tracks.id), eq(tasks.isActive, true)))
         .where(and(eq(tracks.courseLanguage, course), eq(tracks.isActive, true)))
         .orderBy(asc(tracks.order), asc(tracks.id), asc(tasks.order), asc(tasks.id))
+
+    const paidIds = permissions.isDemo ? rows.filter(({ track, task }) =>
+        isPaidLevelOneLesson(track.order, task.order)
+    ).map(({ task }) => task.id) : []
+    const startedIds = new Set<number | null>()
+    if (paidIds.length) {
+        const [attempts, submissions] = await Promise.all([
+            db.selectDistinct({ id: results.taskId }).from(results)
+                .where(and(eq(results.userId, permissions.userId), inArray(results.taskId, paidIds))),
+            db.selectDistinct({ id: taskSubmissions.taskId }).from(taskSubmissions)
+                .where(and(eq(taskSubmissions.userId, permissions.userId), inArray(taskSubmissions.taskId, paidIds))),
+        ])
+        for (const { id } of [...attempts, ...submissions]) startedIds.add(id)
+    }
+    const lockedIds = new Set(paidIds.filter(id => !startedIds.has(id)))
 
     const levels = new Map<number, { track: typeof rows[number]["track"]; lessons: typeof rows[number]["task"][] }>()
     for (const { track, task } of rows) {
@@ -111,13 +127,13 @@ export default async function TheoryPage() {
                             {groupLessonTitles(lessons.map((lesson) => ({ id: lesson.id, title: title(lesson) })), course === "csharp").map((group) => (
                                 <li key={group.lessons[0].id}>
                                     {group.lessons.length === 1 ? (
-                                        <LessonLink id={group.lessons[0].id} label={group.lessons[0].title} />
+                                        <LessonLink id={group.lessons[0].id} label={group.lessons[0].title} locked={lockedIds.has(group.lessons[0].id)} />
                                     ) : (
                                         <details>
                                             <summary className="min-h-11 cursor-pointer py-3 text-sm font-medium">{group.name}</summary>
                                             <ul className="ml-4 border-l border-border pl-3">
                                                 {group.lessons.map((lesson) => (
-                                                    <li key={lesson.id}><LessonLink id={lesson.id} label={lesson.variant} /></li>
+                                                    <li key={lesson.id}><LessonLink id={lesson.id} label={lesson.variant} locked={lockedIds.has(lesson.id)} /></li>
                                                 ))}
                                             </ul>
                                         </details>

@@ -9,6 +9,7 @@ import { db } from "@/db"
 import { results, tasks, taskSubmissions, tracks, users } from "@/db/schema"
 import { and, asc, desc, eq } from "drizzle-orm"
 import { getNextCourseLesson } from "@/lib/next-course-lesson"
+import { isPaidLevelOneLesson } from "@/lib/demo-lessons"
 import { getUserPermissions } from "@/lib/permissions"
 import { getLocale } from "next-intl/server"
 
@@ -40,7 +41,7 @@ export default async function UserCabinetPage() {
         getUserPermissions(userId, (session.user as { role?: string }).role),
         db.select({
             id: tasks.id, title: tasks.title, titleRu: tasks.titleRu, titleEn: tasks.titleEn,
-            type: tasks.type, level: tracks.order,
+            type: tasks.type, level: tracks.order, order: tasks.order,
         }).from(tasks).innerJoin(tracks, eq(tasks.trackId, tracks.id))
             .where(and(eq(tracks.courseLanguage, course), eq(tracks.isActive, true), eq(tasks.isActive, true)))
             .orderBy(asc(tracks.order), asc(tracks.id), asc(tasks.order), asc(tasks.id)),
@@ -53,7 +54,9 @@ export default async function UserCabinetPage() {
     const reviews = new Map(submissions.slice().reverse().map(({ taskId, status }) => [taskId, status]))
     const attempted = new Set(attempts.map(({ taskId }) => taskId))
     const passed = new Set(attempts.filter(({ status }) => status === "passed").map(({ taskId }) => taskId))
-    const available = lessons.filter(lesson => permissions.canAccessTrack(lesson.level))
+    const available = lessons.filter(lesson => permissions.canAccessTrack(lesson.level) && (
+        !permissions.isDemo || !isPaidLevelOneLesson(lesson.level, lesson.order) || attempted.has(lesson.id) || reviews.has(lesson.id)
+    ))
     const next = getNextCourseLesson(available, lesson => {
         const review = reviews.get(lesson.id)
         if (review === "reviewed" || (lesson.type === "quiz" && passed.has(lesson.id))) return "completed"

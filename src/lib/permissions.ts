@@ -1,6 +1,24 @@
 import { db } from "@/db"
-import { users, roles, userProducts, products } from "@/db/schema"
+import { users, roles, userProducts, products, results, taskSubmissions } from "@/db/schema"
 import { eq, and } from "drizzle-orm"
+import { isPaidLevelOneLesson } from "./demo-lessons"
+
+export async function canAccessLesson(permissions: UserPermissions, level: number | null, order: number | null, taskId: number) {
+    if (!permissions.canAccessTrack(level)) return false
+    if (!permissions.isDemo || !isPaidLevelOneLesson(level, order)) return true
+
+    const [attempt, submission] = await Promise.all([
+        db.query.results.findFirst({
+            where: and(eq(results.userId, permissions.userId), eq(results.taskId, taskId)),
+            columns: { id: true },
+        }),
+        db.query.taskSubmissions.findFirst({
+            where: and(eq(taskSubmissions.userId, permissions.userId), eq(taskSubmissions.taskId, taskId)),
+            columns: { id: true },
+        }),
+    ])
+    return Boolean(attempt || submission)
+}
 
 export interface UserPermissions {
     userId: string

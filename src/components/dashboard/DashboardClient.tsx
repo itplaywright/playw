@@ -50,6 +50,7 @@ interface Props {
     tracks: Track[]
     tasks: Task[]
     statusMap: Record<number, TaskStatus>
+    paidLevelOneTaskIds: number[]
     isAdmin: boolean
     userName?: string | null
     userImage?: string | null
@@ -94,7 +95,7 @@ const DIFFICULTY_COLORS: Record<string, string> = {
 
 
 export default function DashboardClient({
- courseLanguage = "typescript", tracks, tasks, statusMap, isAdmin, userName, userImage, firstName, hasContacts, projects, role, userId, botUsername, realStreak, realLinesOfCode, pendingReviewCount, rejectedCount, hasPracticeAccess, hasInterviewAccess, isSubscriptionExpired, subscriptionExpiresAt }: Props) {
+ courseLanguage = "typescript", tracks, tasks, statusMap, paidLevelOneTaskIds, isAdmin, userName, userImage, firstName, hasContacts, projects, role, userId, botUsername, realStreak, realLinesOfCode, pendingReviewCount, rejectedCount, hasPracticeAccess, hasInterviewAccess, isSubscriptionExpired, subscriptionExpiresAt }: Props) {
 
   const locale = useLocale();
   const t = useTranslations("Dashboard");
@@ -138,8 +139,10 @@ export default function DashboardClient({
         return getLevelNum(title ?? "", order) > maxOrder
     }
 
+    const paidLevelOneTasks = new Set(paidLevelOneTaskIds)
+    const firstPaidLesson = tasks.find(task => paidLevelOneTasks.has(task.id))
     const unfinishedTracks = new Set(tasks
-        .filter(task => statusMap[task.id] !== "completed")
+        .filter(task => !paidLevelOneTasks.has(task.id) && statusMap[task.id] !== "completed")
         .map(task => task.trackId))
     const accessibleTracks = tracks.filter(track => !isProTrack(track.order, getTrackTitle(track)))
     const currentTrack = accessibleTracks.find(track => unfinishedTracks.has(track.id))
@@ -234,7 +237,7 @@ export default function DashboardClient({
     const findNextTask = () => {
         const unlockedTasks = tasks.filter(t => {
             const track = tracks.find(tr => tr.id === t.trackId)
-            return track && (!isProTrack(track.order, getTrackTitle(track)) || isAdmin)
+            return track && !paidLevelOneTasks.has(t.id) && (!isProTrack(track.order, getTrackTitle(track)) || isAdmin)
         })
 
         unlockedTasks.sort((a, b) => {
@@ -601,6 +604,15 @@ export default function DashboardClient({
                                             <ArrowRight className="w-4 h-4" />
                                         </Link>
                                     </div>
+                                ) : firstPaidLesson ? (
+                                    <Link href="/pricing" className="flex items-center gap-3 rounded-xl border border-amber-500/40 bg-card px-5 py-3 hover:border-amber-500">
+                                        <Lock className="size-4 shrink-0 text-amber-500" aria-hidden="true" />
+                                        <span>
+                                            <span className="block text-xs font-bold">{t("levelOneProContinuation")}</span>
+                                            <span className="block text-sm">{getTaskTitle(firstPaidLesson)}</span>
+                                        </span>
+                                        <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
+                                    </Link>
                                 ) : (
                                     <div className="bg-card/80 border border-emerald-500/30 rounded-xl p-3 px-5 flex items-center gap-3 z-10 w-full md:w-auto">
                                         <CheckCircle2 className="w-6 h-6 text-emerald-500 dark:text-emerald-400" />
@@ -781,7 +793,7 @@ export default function DashboardClient({
                                         const isPending = statusLabel === "pending"
                                         const isRejected = statusLabel === "rejected"
                                         const isInProgress = statusLabel === "in_progress"
-                                        const isLocked = isProTrack(selectedTrack.order, getTrackTitle(selectedTrack)) && !isAdmin
+                                        const isLocked = paidLevelOneTasks.has(task.id) || isProTrack(selectedTrack.order, getTrackTitle(selectedTrack))
                                         const badges = getTaskBadges(task, selectedTrack)
                                         const sameNumber = task.numbering ? tasksByNumber.get(task.numbering) : undefined
                                         const taskIndexFormatted = sameNumber && sameNumber.length > 1
@@ -858,7 +870,7 @@ export default function DashboardClient({
                                                                 {getTaskTitle(task)}
                                                             </h4>
                                                             {isLocked && !isDone && (
-                                                                <Lock className="w-3.5 h-3.5 text-amber-500/80 star-gold-premium drop-shadow-[0_0_8px_rgba(245,158,11,0.5)] flex-shrink-0" />
+                                                                <span className="flex shrink-0 items-center gap-1 text-xs font-bold text-amber-600 dark:text-amber-400"><Lock className="size-3.5" aria-hidden="true" /> PRO</span>
                                                             )}
                                                         </div>
                                                     </div>

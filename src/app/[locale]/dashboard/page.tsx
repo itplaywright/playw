@@ -6,6 +6,7 @@ import { and, asc, desc, eq, inArray, isNull, or } from "drizzle-orm"
 import DashboardClient from "@/components/dashboard/DashboardClient"
 import { checkHasAccess } from "@/lib/access"
 import { getCourseLanguage } from "@/lib/course-language"
+import { isPaidLevelOneLesson } from "@/lib/demo-lessons"
 import { getUserPermissions } from "@/lib/permissions"
 
 import { getLocale } from "next-intl/server"
@@ -190,6 +191,10 @@ export default async function Dashboard() {
             tracks={visibleTracks as any}
             tasks={visibleTasks as any}
             statusMap={statusMap}
+            paidLevelOneTaskIds={permissions.isDemo ? visibleTasks.filter(task =>
+                isPaidLevelOneLesson(visibleTracks.find(track => track.id === task.trackId)?.order ?? null, task.order)
+                && !attempted.has(task.id) && !latestSubmissions.has(task.id)
+            ).map(task => task.id) : []}
             isAdmin={isAdmin}
             userName={session.user.name}
             userImage={session.user.image}

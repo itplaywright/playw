@@ -491,6 +491,7 @@
     "lessonOrder": "Lesson #{order}"
   },
   "Dashboard": {
+    "levelOneProContinuation": "Continue level 1 with PRO",
     "streakDays": "DAY STREAK",
     "skills": "SKILLS",
     "linesOfCode": "LINES OF CODE",

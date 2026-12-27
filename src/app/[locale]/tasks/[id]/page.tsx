@@ -10,7 +10,7 @@ import AdBlock from "@/components/ads/AdBlock"
 import { checkHasAccess } from "@/lib/access"
 import { getCSharpStarterVariants, getPythonStarterVariants } from "@/lib/task-draft"
 import { getCourseLanguage } from "@/lib/course-language"
-import { getUserPermissions } from "@/lib/permissions"
+import { canAccessLesson, getUserPermissions } from "@/lib/permissions"
 import { getLocale } from "next-intl/server"
 import { FirstTaskOpened } from "@/components/layout/LearningLanguageProvider"
 import { enrichTypescriptTheory } from "@/lib/typescript-theory-notes"
@@ -143,7 +143,7 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
         if (task.trackId) {
             if (!currentTrack?.isActive) notFound()
 
-            if (!permissions.canAccessTrack(currentTrack.order)) {
+            if (!await canAccessLesson(permissions, currentTrack.order, task.order, taskId)) {
                 redirect("/pricing") // Redirect if track is above user's max level
             }
         }
@@ -185,11 +185,12 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
                 eq(t.isActive, true)
             ),
             orderBy: (t, { asc }) => [asc(t.order)],
-            columns: { id: true, title: true, titleEn: true, titleRu: true }
+            columns: { id: true, order: true, title: true, titleEn: true, titleRu: true }
         })
         if (nextTask) {
             nextTaskData = {
                 id: nextTask.id,
+                locked: !await canAccessLesson(permissions, currentTrack?.order ?? null, nextTask.order, nextTask.id),
                 title: locale === 'en' ? (nextTask.titleEn || nextTask.title) : locale === 'ru' ? (nextTask.titleRu || nextTask.title) : nextTask.title
             }
         }
@@ -206,7 +207,7 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
 
     const { expectedResult: _expectedResult, ...visibleTask } = task
     const isDemoFinal = currentTrack?.order === 1 && task.numbering === DEMO_FINAL_NUMBER
-    const showDemoUpgrade = isDemoFinal && permissions.isDemo
+    const showDemoUpgrade = permissions.isDemo && (isDemoFinal || nextTaskData?.locked === true)
     const passedDemoFinal = showDemoUpgrade && Boolean(await db.query.results.findFirst({
         columns: { id: true },
         where: and(eq(results.userId, session.user.id!), eq(results.taskId, taskId), eq(results.status, "passed")),

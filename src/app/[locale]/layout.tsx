@@ -1,3 +1,4 @@
+import OptionalAnalytics from "@/components/OptionalAnalytics"
 import SiteAnalytics from "@/components/SiteAnalytics"
 export const dynamic = "force-dynamic";
 
@@ -83,7 +84,7 @@ export default async function RootLayout(props: {
               <Toaster />
               {userId && <Suspense><GlobalMentorNotification key={userId} userId={userId} /></Suspense>}
               {session?.user && <UserHeartbeat />}
-              <SupportChatWidget user={session?.user} />
+              <div data-clarity-mask="true"><SupportChatWidget user={session?.user} /></div>
               {(session?.user as any)?.isImpersonating && (
                 <ImpersonationBanner studentLabel={session?.user?.name || session?.user?.email || "Student"} />
               )}
@@ -91,6 +92,7 @@ export default async function RootLayout(props: {
           </ThemeProvider>
         </NextIntlClientProvider>
         <SiteAnalytics />
+        <OptionalAnalytics guest={!session?.user} />
       </body>
     </html>
   );

@@ -112,7 +112,7 @@ export default function PricingClient({
         if (product.price === 0) return { val: t("free"), period: t("freeForever") }
         const uahAmount = product.price / 100
         const isEnUsd = locale === "en" && product.currency === "UAH"
-        const priceStr = isEnUsd ? `$${Math.round(uahAmount / 40).toLocaleString()}` : `${uahAmount.toLocaleString()} ${product.currency === "UAH" ? "₴" : product.currency === "USD" ? "$" : product.currency}`
+        const priceStr = isEnUsd ? `$${Math.round(uahAmount / 40).toLocaleString(locale)}` : `${uahAmount.toLocaleString(locale)} ${product.currency === "UAH" ? "₴" : product.currency === "USD" ? "$" : product.currency}`
 
         if (product.id === 2) {
             return { val: priceStr, period: t("oneTime") }

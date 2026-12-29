@@ -1,5 +1,7 @@
 "use client"
 
+import { authDestination, authLink } from "@/lib/auth-destination"
+
 import { useState } from "react"
 import { signIn } from "next-auth/react"
 import { useRouter, useSearchParams } from "next/navigation"
@@ -14,7 +16,8 @@ export default function LoginPage() {
     const locale = useLocale()
     const router = useRouter()
     const searchParams = useSearchParams()
-    const callbackUrl = searchParams.get("callbackUrl") || "/dashboard"
+    const destination = authDestination(searchParams.get("callbackUrl"), locale)
+    const callbackUrl = destination || "/" + locale + "/dashboard"
     const authError = searchParams.get("error")
 
     const [email, setEmail] = useState("")
@@ -147,7 +150,7 @@ export default function LoginPage() {
                             )}
                         </button>
                     </form>
-                    <GoogleSignInButton redirectTo={searchParams.get("callbackUrl") ?? undefined} disabled={isLoading} />
+                    <GoogleSignInButton redirectTo={destination} disabled={isLoading} />
                     {authError && (
                         <p role="alert" className="mt-3 text-center text-sm text-destructive">
                             {t(authError === "OAuthAccountNotLinked" ? "oauthAccountExists" : "errorOccurred")}
@@ -157,7 +160,7 @@ export default function LoginPage() {
                     <div className="mt-8 pt-8 border-t border-border text-center">
                         <p className="text-muted-foreground text-sm">
                             {t('noAccount')}{" "}
-                            <Link href="/register" className="text-blue-600 hover:text-blue-500 font-medium transition-colors dark:text-blue-400">
+                            <Link href={authLink("/register", destination)} className="text-blue-600 hover:text-blue-500 font-medium transition-colors dark:text-blue-400">
                                 {t('createNow')}
                             </Link>
                         </p>

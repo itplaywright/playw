@@ -1,3 +1,4 @@
+import { authLink, checkoutPath, productNumber } from "@/lib/auth-destination"
 import { CheckoutAnalytics } from "@/components/OptionalAnalytics"
 import { auth } from "@/lib/auth"
 import { db } from "@/db"
@@ -13,33 +14,25 @@ export default async function CheckoutPage({
 }: {
     searchParams: Promise<{ productId?: string }>
 }) {
+    const locale = await getLocale()
+    const id = productNumber((await searchParams).productId)
+    if (!id) redirect("/" + locale + "/pricing")
     const session = await auth()
-    if (!session) {
-        redirect("/login?callbackUrl=/pricing")
+    if (!session?.user?.id) {
+        redirect("/" + locale + authLink("/login", checkoutPath(locale, id)))
     }
 
-    const { productId } = await searchParams
-    if (!productId) {
-        redirect("/pricing")
-    }
-
-    const product = await db.query.products.findFirst({
-        where: eq(products.id, parseInt(productId))
-    })
-
-    if (!product) {
-        redirect("/pricing")
-    }
+    const product = await db.query.products.findFirst({ where: eq(products.id, id) })
+    if (!product?.isActive) redirect("/" + locale + "/pricing")
 
     const t = await getTranslations("Checkout")
-    const locale = await getLocale()
 
     const uahAmount = product.price / 100
     const displayPrice = product.price === 0 ? t("free") :
-        (locale === "en" && product.currency === "UAH") ? `$${Math.round(uahAmount / 40).toLocaleString()}` :
-        product.currency === "UAH" ? `${uahAmount.toLocaleString()} ₴` :
-        product.currency === "USD" ? `$${uahAmount.toLocaleString()}` :
-        `${uahAmount.toLocaleString()} ${product.currency}`
+        (locale === "en" && product.currency === "UAH") ? `$${Math.round(uahAmount / 40).toLocaleString(locale)}` :
+        product.currency === "UAH" ? `${uahAmount.toLocaleString(locale)} ₴` :
+        product.currency === "USD" ? `$${uahAmount.toLocaleString(locale)}` :
+        `${uahAmount.toLocaleString(locale)} ${product.currency}`
 
     return (
         <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col">

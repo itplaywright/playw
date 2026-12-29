@@ -1,3 +1,4 @@
+import { validWebhookSecret, canApprove } from "@/lib/telegram-auth"
 import { trackConversion } from "@/lib/track-conversion"
 import { db } from "@/db"
 import { users, products, payments, supportConversations, supportMessages } from "@/db/schema"
@@ -13,6 +14,9 @@ async function sendTelegram(botToken: string, method: string, body: Record<strin
 }
 
 export async function POST(req: Request) {
+    const secret = process.env.TELEGRAM_WEBHOOK_SECRET
+    if (!secret) return new NextResponse(null, { status: 503 })
+    if (!validWebhookSecret(req, secret)) return new NextResponse(null, { status: 403 })
     try {
         const payload = await req.json()
         const botToken = process.env.TELEGRAM_BOT_TOKEN
@@ -24,7 +28,10 @@ export async function POST(req: Request) {
             const data: string = cq.data || ""
             const cqChatId: string = cq.message?.chat?.id?.toString() || ""
 
-            if (data.startsWith("approve_buy_") && adminChatId && cqChatId === adminChatId && botToken) {
+            if (data.startsWith("approve_buy_") && botToken) {
+                if (!canApprove(cqChatId, String(cq.from?.id ?? ""), adminChatId, process.env.TELEGRAM_ADMIN_USER_ID)) {
+                    return NextResponse.json({ ok: true })
+                }
                 const parts = data.replace("approve_buy_", "").split("_")
                 const productId = parseInt(parts[0])
                 const userId = parts.slice(1).join("_")

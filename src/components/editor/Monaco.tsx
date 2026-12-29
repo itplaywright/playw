@@ -47,6 +47,10 @@ export default function CodeEditor({ value, defaultValue, onChange, readOnly, la
             options={{
                 minimap: { enabled: false },
                 fontSize: 14,
+                wordWrap: "bounded",
+                wordWrapColumn: 120,
+                lineNumbersMinChars: 3,
+                scrollbar: { alwaysConsumeMouseWheel: false },
                 scrollBeyondLastLine: false,
                 automaticLayout: true,
                 readOnly: readOnly,

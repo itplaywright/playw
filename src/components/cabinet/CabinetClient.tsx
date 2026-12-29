@@ -258,11 +258,11 @@ export default function CabinetClient({ user, notificationSlot, courseLanguage =
     })()
 
     return (
-        <div className="flex min-h-screen bg-background overflow-x-hidden">
+        <div className="flex min-h-screen flex-col lg:flex-row bg-background">
             {/* Sidebar */}
-            <aside className="w-64 flex-shrink-0 bg-card border-r border-border flex flex-col sticky top-16 h-[calc(100vh-4rem)]">
+            <aside className="w-full lg:w-64 shrink-0 bg-card border-b lg:border-r border-border flex flex-col lg:sticky lg:top-16 lg:h-[calc(100dvh-4rem)] lg:overflow-y-auto">
                 {/* Logo/User area */}
-                <div className="px-6 py-8 border-b border-border">
+                <div className="hidden lg:block px-6 py-8 border-b border-border">
                     <div className="flex items-center gap-3 mb-1">
                         <div className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center shadow-lg shadow-blue-600/20">
                             <User className="w-5 h-5 text-white" />
@@ -275,12 +275,12 @@ export default function CabinetClient({ user, notificationSlot, courseLanguage =
                 </div>
 
                 {/* Navigation */}
-                <nav className="flex-1 px-3 py-6 space-y-1">
+                <nav className="flex overflow-x-auto gap-1 p-2 lg:block lg:flex-1 lg:overflow-visible lg:px-3 lg:py-6 lg:space-y-1">
                     {navItems.map(({ id, label, icon: Icon }) => (
                         <button
                             key={id}
                             onClick={() => handleTabChange(id)}
-                            className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all ${section === id
+                            className={`shrink-0 lg:w-full flex items-center gap-2 lg:gap-3 px-3 lg:px-4 py-3 rounded-xl text-sm font-bold transition-all ${section === id
                                 ? "bg-blue-600 text-white shadow-lg shadow-blue-600/30"
                                 : "text-muted-foreground hover:bg-secondary hover:text-foreground"
                                 }`}
@@ -302,7 +302,7 @@ export default function CabinetClient({ user, notificationSlot, courseLanguage =
                 </nav>
 
                 {/* Bottom link */}
-                <div className="px-3 pb-6">
+                <div className="px-3 pb-2 lg:pb-6">
                     <Link
                         href="/dashboard"
                         className="flex items-center gap-3 px-4 py-3 rounded-xl text-muted-foreground hover:bg-secondary hover:text-foreground text-sm font-bold transition-all group"
@@ -315,9 +315,9 @@ export default function CabinetClient({ user, notificationSlot, courseLanguage =
             </aside>
 
             {/* Main content */}
-            <main className="flex-1">
+            <main className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                 {notificationSlot && (
-                    <div className="px-8 pt-8 max-w-5xl">
+                    <div className="px-4 pt-4 sm:px-8 sm:pt-8 max-w-5xl">
                         {notificationSlot}
                     </div>
                 )}
@@ -350,7 +350,7 @@ export default function CabinetClient({ user, notificationSlot, courseLanguage =
                                 </div>
 
                                 {/* KPI Cards */}
-                                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+                                <div className="grid grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
                                     <StatCard
                                         icon={<CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />}
                                         bg="bg-emerald-500/10"

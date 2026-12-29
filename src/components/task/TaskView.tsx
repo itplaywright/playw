@@ -410,7 +410,7 @@ export default function TaskView({ task, courseLanguage = "typescript", starterV
     }
 
     return (
-        <div className="flex flex-col h-screen bg-background overflow-hidden font-sans">
+        <div className="flex min-h-dvh flex-col lg:h-dvh bg-background lg:overflow-hidden font-sans">
             {/* Header */}
             <header className="flex-shrink-0 min-h-14 py-2 border-b border-border bg-card/90 backdrop-blur-md flex flex-wrap items-center justify-between px-3 sm:px-6 gap-2 sm:gap-3 z-50 shadow-sm">
                 {/* Left Section: Logo + Back + Task Title */}
@@ -579,9 +579,9 @@ export default function TaskView({ task, courseLanguage = "typescript", starterV
             </header>
 
             {/* Main Content */}
-            <div className="flex flex-col lg:flex-row flex-1 overflow-hidden">
+            <div className="flex flex-col lg:flex-row flex-1 lg:min-h-0 lg:overflow-hidden">
                 {/* Left/Top: Description */}
-                <div className="w-full lg:w-1/2 h-[40%] lg:h-full overflow-y-auto border-b lg:border-b-0 lg:border-r border-border p-0 prose prose-slate dark:prose-invert prose-code:before:content-none prose-code:after:content-none prose-sm lg:prose-base max-w-none bg-card custom-scrollbar relative">
+                <div className="w-full lg:w-1/2 max-h-[40dvh] lg:max-h-none lg:h-full overflow-y-auto border-b lg:border-b-0 lg:border-r border-border p-0 prose prose-slate dark:prose-invert prose-code:before:content-none prose-code:after:content-none prose-sm lg:prose-base max-w-none bg-card custom-scrollbar relative">
                     {/* Sticky Header for Theory */}
                     <div className="sticky top-0 z-20 bg-card/95 backdrop-blur-md px-4 lg:px-8 py-4 border-b border-border flex items-center justify-between">
                         <div className="flex items-center gap-3">
@@ -740,7 +740,7 @@ export default function TaskView({ task, courseLanguage = "typescript", starterV
                 </div>
 
                 {/* Right/Bottom: Editor or Quiz Feedback */}
-                <div className="w-full lg:w-1/2 h-[60%] lg:h-full flex flex-col bg-background">
+                <div className="w-full lg:w-1/2 min-w-0 lg:h-full flex flex-col bg-background">
                     {task.type === "code" ? (
                         <>
                             {/* Editor Tab Bar */}
@@ -757,7 +757,7 @@ export default function TaskView({ task, courseLanguage = "typescript", starterV
                                     <span className="font-mono text-blue-500 dark:text-blue-400 font-bold">{courseLanguage === "csharp" ? "C# · .NET 10" : courseLanguage === "python" ? "Python" : "TypeScript"}</span>
                                 </div>
                             </div>
-                            <div className="flex-1 min-h-0">
+                            <div className="h-[44dvh] min-h-64 lg:h-auto lg:flex-1 lg:min-h-0">
                                 <CodeEditor
                                     language={courseLanguage}
                                     value={code}
@@ -782,16 +782,16 @@ export default function TaskView({ task, courseLanguage = "typescript", starterV
                                     activeConsoleTab === "Mentor"
                                         ? "h-64 lg:h-80"
                                         : activeConsoleTab === "Output"
-                                            ? "h-56 max-h-[70%] lg:h-80 lg:max-h-[55%]"
+                                            ? "h-56 lg:h-80 lg:max-h-[55%]"
                                             : "h-40 lg:h-48"
                                 }`}
                             >
-                                <div className="flex items-center px-4 border-b border-border bg-secondary/50">
+                                <div className="flex shrink-0 items-center overflow-x-auto px-1 sm:px-4 border-b border-border bg-secondary/50">
                                     {[{ id: "Output", label: t("outputTab") }, { id: "Terminal", label: t("terminalTab") }, { id: "Mentor", label: t("mentorTab") }].map(({ id: tab, label }) => (
                                         <button
                                             key={tab}
                                             onClick={() => setActiveConsoleTab(tab as any)}
-                                            className={`px-4 py-2 text-[10px] font-bold uppercase tracking-widest transition-all border-b-2 relative ${activeConsoleTab === tab
+                                            className={`shrink-0 px-2 sm:px-4 py-3 text-[10px] font-bold uppercase tracking-widest transition-all border-b-2 relative ${activeConsoleTab === tab
                                                 ? "text-blue-600 dark:text-blue-500 border-blue-600 dark:border-blue-500"
                                                 : "text-muted-foreground border-transparent hover:text-foreground"
                                                 }`}

@@ -1,18 +1,23 @@
 "use client"
 
+import { authDestination, authLink } from "@/lib/auth-destination"
+
 import { useState } from "react"
-import { useRouter } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 import { recordRegistration } from "@/components/OptionalAnalytics"
 import { signIn } from "next-auth/react"
 import { Link } from "@/i18n/routing"
 import { motion } from "framer-motion"
 import { UserPlus, Mail, Lock, ArrowRight, Loader2 } from "lucide-react"
-import { useTranslations } from "next-intl"
+import { useLocale, useTranslations } from "next-intl"
 import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton"
 
 export default function RegisterPage() {
     const t = useTranslations('Auth')
     const router = useRouter()
+    const locale = useLocale()
+    const destination = authDestination(useSearchParams().get("callbackUrl"), locale)
+    const login = authLink("/login", destination)
     const [firstName, setFirstName] = useState("")
     const [email, setEmail] = useState("")
     const [password, setPassword] = useState("")
@@ -44,9 +49,9 @@ export default function RegisterPage() {
             })
 
             if (signInRes?.error) {
-                router.push("/login")
+                router.push("/" + locale + login)
             } else {
-                router.push("/setup")
+                window.location.assign(destination || "/" + locale + "/setup")
             }
 
         } catch (err: any) {
@@ -157,12 +162,12 @@ export default function RegisterPage() {
                             )}
                         </button>
                     </form>
-                    <GoogleSignInButton disabled={isLoading} />
+                    <GoogleSignInButton redirectTo={destination} disabled={isLoading} />
 
                     <div className="mt-8 pt-8 border-t border-border text-center">
                         <p className="text-muted-foreground text-sm">
                             {t('hasAccount')}{" "}
-                            <Link href="/login" className="text-purple-600 hover:text-purple-500 font-medium transition-colors dark:text-purple-400">
+                            <Link href={login} className="text-purple-600 hover:text-purple-500 font-medium transition-colors dark:text-purple-400">
                                 {t('loginNow')}
                             </Link>
                         </p>

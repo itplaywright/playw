@@ -92,7 +92,7 @@ export default async function RootLayout(props: {
           </ThemeProvider>
         </NextIntlClientProvider>
         <SiteAnalytics />
-        <OptionalAnalytics guest={!session?.user} />
+        <OptionalAnalytics guest={!session?.user} excluded={learner?.role === "admin" || Boolean(session?.user && "isImpersonating" in session.user && session.user.isImpersonating)} />
       </body>
     </html>
   );

@@ -1,3 +1,4 @@
+import { CheckoutAnalytics } from "@/components/OptionalAnalytics"
 import { auth } from "@/lib/auth"
 import { db } from "@/db"
 import { products } from "@/db/schema"
@@ -42,6 +43,7 @@ export default async function CheckoutPage({
 
     return (
         <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col">
+            <CheckoutAnalytics id={product.id} value={uahAmount} currency={product.currency} />
             {/* Header */}
             <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 py-4">
                 <div className="max-w-4xl mx-auto px-6 flex items-center justify-between">

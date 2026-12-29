@@ -16,6 +16,7 @@ export function LearningLanguageProvider({ initiallyLocked, children }: { initia
         setStarted(true)
         void markLearningStarted(taskId, locale).then(saved => {
             if (!saved) setStarted(false)
+            else window.dispatchEvent(new Event("learning-progress"))
         }).catch(error => {
             setStarted(false)
             console.error("Could not record first course task:", error)

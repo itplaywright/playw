@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
+import { recordRegistration } from "@/components/OptionalAnalytics"
 import { signIn } from "next-auth/react"
 import { Link } from "@/i18n/routing"
 import { motion } from "framer-motion"
@@ -35,6 +36,7 @@ export default function RegisterPage() {
                 throw new Error(data.error || "Error")
             }
 
+            recordRegistration()
             const signInRes = await signIn("credentials", {
                 email,
                 password,

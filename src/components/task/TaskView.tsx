@@ -281,6 +281,7 @@ export default function TaskView({ task, courseLanguage = "typescript", starterV
                         toast.error(t("quizSaveFailed"))
                         return
                     }
+                    window.dispatchEvent(new Event("learning-progress"))
                 } catch {
                     toast.error(t("quizSaveFailed"))
                     return

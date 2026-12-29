@@ -34,6 +34,31 @@ export default function CodeEditor({ value, defaultValue, onChange, readOnly, la
             }`,
             "file:///node_modules/@playwright/test/index.d.ts"
         );
+
+        // Editor types only. Never inject server environment values into the browser.
+        monaco.languages.typescript.typescriptDefaults.addExtraLib(
+            `declare const process: {
+                readonly env: Record<string, string | undefined>;
+            };
+
+            declare module 'dotenv' {
+                interface DotenvConfigOptions {
+                    path?: string | string[];
+                    encoding?: string;
+                    override?: boolean;
+                    debug?: boolean;
+                    quiet?: boolean;
+                }
+                interface DotenvConfigOutput {
+                    parsed?: Record<string, string>;
+                    error?: Error;
+                }
+                export function config(options?: DotenvConfigOptions): DotenvConfigOutput;
+                const dotenv: { config: typeof config };
+                export default dotenv;
+            }`,
+            "file:///student-environment.d.ts"
+        );
     }
 
     return (

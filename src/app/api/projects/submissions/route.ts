@@ -1,3 +1,4 @@
+import { siteOrigin } from "@/lib/site-url"
 import { auth } from "@/lib/auth"
 import { db } from "@/db"
 import { projectSubmissions, projectTasks, projectBoards, users } from "@/db/schema"
@@ -102,7 +103,7 @@ export async function POST(req: Request) {
                 `🏢 *Проєкт:* ${board?.title || 'Проєкт'}\n` +
                 `📋 *Завдання:* ${task.title}\n` +
                 (githubUrl ? `🔗 *GitHub / PR:* ${githubUrl}\n` : '') +
-                `👉 [Відкрити адмінку](https://itplatform-three.vercel.app/admin/submissions)`
+                `👉 [Відкрити адмінку](${siteOrigin}/admin/submissions)`
 
             try {
                 await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {

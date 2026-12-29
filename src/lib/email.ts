@@ -1,3 +1,4 @@
+import { siteOrigin } from "@/lib/site-url"
 import nodemailer from "nodemailer"
 
 // Create reusable transporter object using the default SMTP transport
@@ -114,7 +115,7 @@ export async function sendMentorFeedbackEmail({ toEmail, userName, taskTitle, fe
                 </p>
                 
                 <div style="text-align: center; margin-top: 32px;">
-                    <a href="${process.env.NEXT_PUBLIC_APP_URL || "https://itplatform-three.vercel.app"}/dashboard" style="background-color: #4f46e5; color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block;">
+                    <a href="${siteOrigin}/dashboard" style="background-color: #4f46e5; color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block;">
                         ${copy.ctaBtn}
                     </a>
                 </div>

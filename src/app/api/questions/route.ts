@@ -1,3 +1,4 @@
+import { siteOrigin } from "@/lib/site-url"
 import { db } from "@/db";
 import { questions } from "@/db/schema";
 import { auth } from "@/lib/auth";
@@ -65,7 +66,7 @@ export async function POST(req: Request) {
                             reply_markup: {
                                 inline_keyboard: [[{
                                     text: "Відкрити питання в адмінці",
-                                    url: "https://itplatform-three.vercel.app/uk/admin/questions",
+                                    url: siteOrigin + "/uk/admin/questions",
                                 }]],
                             },
                         }),

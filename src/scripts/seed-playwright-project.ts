@@ -17,7 +17,7 @@ async function main() {
     // 2. Insert the new project board
     const [result] = await db.insert(projectBoards).values({
         title: "Playwright Платформа - TypeScript, Python, C#",
-        description: "Комплексний практичний проєкт автоматизації тестування EdTech платформи Playwright (itplatform-three.vercel.app). Завдання з E2E та API тестування трьома мовами (TypeScript, Python, C#): автентифікація, кабінет, сертифікація, мокування та візуальні регресії.",
+        description: "Комплексний практичний проєкт автоматизації тестування EdTech платформи Playwright. Завдання з E2E та API тестування трьома мовами (TypeScript, Python, C#): автентифікація, кабінет, сертифікація, мокування та візуальні регресії.",
     });
 
     // Fetch inserted board

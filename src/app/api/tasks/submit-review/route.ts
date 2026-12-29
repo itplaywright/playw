@@ -1,3 +1,4 @@
+import { siteOrigin } from "@/lib/site-url"
 import { auth } from "@/lib/auth"
 import { db } from "@/db"
 import { taskSubmissions, tasks, tracks, users } from "@/db/schema"
@@ -104,7 +105,7 @@ export async function POST(req: Request) {
             const message = `🚀 *Нове рішення на перевірку!*\n\n` +
                 `👤 Студент: ${session.user.name || session.user.email}\n` +
                 `📚 Завдання: ${task.title}\n` +
-                `🔗 [Відкрити адмінку](https://itplatform-three.vercel.app/admin/submissions)`
+                `🔗 [Відкрити адмінку](${siteOrigin}/admin/submissions)`
 
             try {
                 await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {

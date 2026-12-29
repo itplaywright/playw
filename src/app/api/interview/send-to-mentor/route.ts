@@ -1,3 +1,4 @@
+import { siteOrigin } from "@/lib/site-url"
 import { NextResponse } from "next/server"
 import { auth } from "@/lib/auth"
 import { db } from "@/db"
@@ -137,7 +138,7 @@ export async function POST(req: Request) {
                 }
             }
 
-            message += `\n🔗 [Відкрити чергу перевірки](https://itplatform-three.vercel.app/admin/submissions)`
+            message += `\n🔗 [Відкрити чергу перевірки](${siteOrigin}/admin/submissions)`
 
             try {
                 await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {

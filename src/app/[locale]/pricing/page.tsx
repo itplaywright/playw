@@ -1,3 +1,4 @@
+import { alternates } from "@/lib/seo"
 import { auth } from "@/lib/auth"
 import { db } from "@/db"
 import { products, users } from "@/db/schema"
@@ -11,6 +12,7 @@ export async function generateMetadata(props: { params: Promise<{ locale: string
     const params = await props.params
     const t = await getTranslations({ locale: params.locale, namespace: "Pricing" })
     return {
+        alternates: alternates(params.locale, "/pricing"),
         title: `${t("choosePlan")} | Playwright Platform`,
         description: t("choosePlanSubtitle"),
     }

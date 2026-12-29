@@ -1,4 +1,5 @@
 "use client"
+import { siteOrigin } from "@/lib/site-url"
 
 import { useState } from "react"
 import { Link } from "@/i18n/routing"
@@ -83,7 +84,7 @@ export default function ProjectBoardContent({
         if (board?.id === 1 || title.includes("finmore")) {
             return "https://finmore.netlify.app"
         }
-        return "https://itplatform-three.vercel.app"
+        return siteOrigin
     }
     const targetUrl = getTargetUrl()
     const csharpGuide = locale === "ru" ? {

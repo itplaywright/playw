@@ -1,6 +1,15 @@
+import { alternates } from "@/lib/seo"
 import Link from "next/link"
 import { getLocale } from "next-intl/server"
 import { ArrowLeft, FileText } from "lucide-react"
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+    const { locale } = await params
+    return {
+        alternates: alternates(locale, "/legal/terms"),
+        title: locale === "en" ? "Terms of Service" : locale === "ru" ? "Условия использования" : "Умови використання",
+    }
+}
 
 export default async function TermsPage() {
     const locale = await getLocale()

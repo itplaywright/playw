@@ -1,3 +1,4 @@
+import { alternates } from "@/lib/seo"
 import { auth } from "@/lib/auth"
 import { redirect } from "next/navigation"
 import { db } from "@/db"
@@ -20,6 +21,13 @@ import PricingPreview from "@/components/landing/PricingPreview"
 import FAQ from "@/components/landing/FAQ"
 import CallToAction from "@/components/landing/CallToAction"
 import Setup from "@/components/landing/Setup"
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+    const { locale } = await params
+    return {
+        alternates: alternates(locale, ""),
+    }
+}
 
 export default async function Home(props: { params: Promise<{ locale: string }> }) {
   const params = await props.params;

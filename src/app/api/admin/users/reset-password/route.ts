@@ -1,3 +1,4 @@
+import { siteOrigin } from "@/lib/site-url"
 import { NextResponse } from "next/server"
 import { auth } from "@/lib/auth"
 import { db } from "@/db"
@@ -58,9 +59,7 @@ export async function POST(req: Request) {
                 expires,
             })
 
-            const host = req.headers.get("host") || "itplatform-three.vercel.app"
-            const protocol = req.headers.get("x-forwarded-proto") || (host.includes("localhost") ? "http" : "https")
-            const baseUrl = process.env.NEXT_PUBLIC_APP_URL || `${protocol}://${host}`
+            const baseUrl = siteOrigin
             const resetLink = `${baseUrl}/${locale}/reset-password?token=${token}&email=${encodeURIComponent(targetUser.email)}`
 
             const emailSent = await sendPasswordResetEmail({

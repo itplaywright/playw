@@ -1,3 +1,4 @@
+import { siteOrigin } from "@/lib/site-url"
 type Copy = [uk: string, ru: string, en: string]
 
 export const crossStackCiTitle = "[CI/CD] GitHub Actions: Пайплайн крос-мовної автоматизації"
@@ -32,7 +33,7 @@ export const csharpProjectExercises: ProjectExercise[] = [
             "Story. A C# learner should open an editor populated with the correct language.\n\nPreconditions. Use an authorized test profile with C# selected and a dedicated storage state. Keep that state out of Git.\n\nScenario. Open the dashboard and follow Ticket quantity bounds. Locate the visible Solution.cs tab and editor.\n\nAcceptance. The editor displays IsValidQuantity and TODO, and the editor header identifies C# and .NET 10.\n\nDeliverable. An NUnit test that opens the task through the learner dashboard.",
         ],
         method: "OpensTheCSharpStarter",
-        setup: 'await Page.GotoAsync("https://itplatform-three.vercel.app/ru/dashboard");',
+        setup: `await Page.GotoAsync("${siteOrigin}/ru/dashboard");`,
         next: "Configure the test profile's storage state and navigate to the task by title from the dashboard.",
     },
     {
@@ -111,7 +112,7 @@ export const csharpProjectExercises: ProjectExercise[] = [
             "Story. A recruiter opens a public sample to see which stack it certifies.\n\nScenario. As a guest, open /en/verify/sample-csharp. Verify the sample-csharp URL, an Associate heading, and the C# for QA skill.\n\nNegative case. The skills must not contain an exact TypeScript for QA label. In a separate test, open /en/verify/sample-python and verify it has no C# for QA label.\n\nDeliverable. Two NUnit tests with visible-text assertions and run output.",
         ],
         method: "ShowsCSharpCertificateSkills",
-        setup: 'await Page.GotoAsync("https://itplatform-three.vercel.app/en/verify/sample-csharp");',
+        setup: `await Page.GotoAsync("${siteOrigin}/en/verify/sample-csharp");`,
         next: "Assert Associate, the C# for QA skill, and the absence of a TypeScript for QA skill.",
     },
     {
@@ -124,7 +125,7 @@ export const csharpProjectExercises: ProjectExercise[] = [
             "Story. Localization changes the sample recipient name while preserving the chosen stack.\n\nData. ru → Александр Коваленко (Образец). uk → Олександр Коваленко (Зразок). Both paths end in /verify/sample-csharp.\n\nScenario. Pass the locale and expected recipient name through TestCase. Assert the route locale, visible recipient heading, and exact C# for QA skill.\n\nAcceptance. Both independent cases pass and switching the locale preserves the stack.\n\nDeliverable. An NUnit file with both TestCase entries and run output.",
         ],
         method: "ShowsLocalizedCSharpSample",
-        setup: 'await Page.GotoAsync("https://itplatform-three.vercel.app/ru/verify/sample-csharp");',
+        setup: `await Page.GotoAsync("${siteOrigin}/ru/verify/sample-csharp");`,
         next: "Assert expectedName and the C# skill for the locale passed to this test.",
     },
     {
@@ -226,7 +227,7 @@ const parameterized: Record<string, { cases: string[], parameters: string, setup
     "platform-language": {
         cases: ['"ru", "Александр Коваленко (Образец)"', '"uk", "Олександр Коваленко (Зразок)"'],
         parameters: "string locale, string expectedName",
-        setup: ['await Page.GotoAsync($"https://itplatform-three.vercel.app/{locale}/verify/sample-csharp");'],
+        setup: [`await Page.GotoAsync($"${siteOrigin}/{locale}/verify/sample-csharp");`],
     },
     "premier-policy": {
         cases: ['"Privacy Policy", "/legal/privacy"', '"Terms of Use", "/legal/terms-of-service"'],

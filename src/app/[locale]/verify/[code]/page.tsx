@@ -1,3 +1,4 @@
+import { siteOrigin } from "@/lib/site-url"
 import type { CourseLanguage } from "@/db/schema"
 import { db } from "@/db"
 import { certificates, users } from "@/db/schema"
@@ -124,7 +125,7 @@ export default async function VerifyCertificatePage({ params }: Props) {
 
     // LinkedIn Add to Profile URL
     const issueDate = new Date(cert.issuedAt)
-    const linkedInUrl = `https://www.linkedin.com/profile/add?startTask=CERTIFICATION_NAME&name=${encodeURIComponent(tierDef.title)}&organizationName=${encodeURIComponent("IT Playwright Academy")}&issueYear=${issueDate.getFullYear()}&issueMonth=${issueDate.getMonth() + 1}&certUrl=${encodeURIComponent(`https://itplatform-three.vercel.app/${locale}/verify/${cert.certificateNumber}`)}&certId=${encodeURIComponent(cert.certificateNumber)}`
+    const linkedInUrl = `https://www.linkedin.com/profile/add?startTask=CERTIFICATION_NAME&name=${encodeURIComponent(tierDef.title)}&organizationName=${encodeURIComponent("IT Playwright Academy")}&issueYear=${issueDate.getFullYear()}&issueMonth=${issueDate.getMonth() + 1}&certUrl=${encodeURIComponent(`${siteOrigin}/${locale}/verify/${cert.certificateNumber}`)}&certId=${encodeURIComponent(cert.certificateNumber)}`
 
     return (
         <div className="min-h-screen bg-[#020617] text-foreground p-4 sm:p-8 flex flex-col items-center justify-center font-sans relative selection:bg-blue-500/30">

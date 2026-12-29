@@ -1,3 +1,4 @@
+import { siteOrigin } from "@/lib/site-url"
 type ReviewRecipient = {
     interfaceLocale: string | null
     userName: string | null
@@ -42,7 +43,7 @@ export function formatTelegramReview(recipient: ReviewRecipient, kind: ReviewKin
         `${copy.reviewed} (${subject}).`,
         `${copy.status}: ${approved ? "✅ " + copy.approved : "⚠️ " + copy.changes}`,
         `📝 ${copy.feedback}:\n${feedback}`,
-        `${copy.open}\nhttps://itplatform-three.vercel.app/${locale}/cabinet?tab=submissions`,
+        `${copy.open}\n${siteOrigin}/${locale}/cabinet?tab=submissions`,
     ].join("\n\n")
 }
 

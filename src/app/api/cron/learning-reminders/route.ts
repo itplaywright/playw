@@ -1,3 +1,4 @@
+import { siteOrigin } from "@/lib/site-url"
 import { db } from "@/db"
 import { results, taskSubmissions, users } from "@/db/schema"
 import { getCourseLanguage } from "@/lib/course-language"
@@ -53,7 +54,7 @@ export async function GET(request: Request) {
     const threeDaysAgo = new Date(now.getTime() - 3 * day)
     const sevenDaysAgo = new Date(now.getTime() - 7 * day)
     const fourteenDaysAgo = new Date(now.getTime() - 14 * day)
-    const origin = process.env.AUTH_URL || "https://itplatform-three.vercel.app"
+    const origin = siteOrigin
     const activity = sql`greatest(
         coalesce(${users.lastSeenAt}, '1970-01-01'),
         coalesce(${users.createdAt}, '1970-01-01'),

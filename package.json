@@ -11,6 +11,7 @@
     "db:studio": "drizzle-kit studio",
     "db:import-tasks": "tsx scripts/import-tasks.ts",
     "db:install-python": "tsx scripts/install-python-course.ts",
+    "runner:verify-typescript": "tsx scripts/verify-typescript-runner.ts",
     "runner:prepare-python": "tsx scripts/create-python-runner.ts"
   },
   "dependencies": {

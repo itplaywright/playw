@@ -2,43 +2,34 @@ import { siteOrigin } from "@/lib/site-url"
 import { NextResponse } from "next/server"
 import { db } from "@/db"
 import { users, verificationTokens } from "@/db/schema"
-import { eq } from "drizzle-orm"
+import { and, eq } from "drizzle-orm"
 import crypto from "crypto"
 import { sendPasswordResetEmail } from "@/lib/email"
+import { normalizedEmail, resetLocale } from "@/lib/auth-input"
 
 export async function POST(req: Request) {
     try {
-        const body = await req.json()
-        const { email, locale = "uk" } = body
-
-        if (!email || typeof email !== "string") {
-            return NextResponse.json({ error: "Email is required" }, { status: 400 })
+        const body = await req.json().catch(() => null)
+        const email = normalizedEmail(body?.email)
+        const locale = resetLocale(body?.locale)
+        if (!email) return NextResponse.json({ error: "Valid email is required" }, { status: 400 })
+        if (!process.env.SMTP_USER || !process.env.SMTP_PASSWORD) {
+            return NextResponse.json({ error: "Password reset is temporarily unavailable" }, { status: 503 })
         }
 
-        const normalizedEmail = email.trim().toLowerCase()
-
-        const user = await db.query.users.findFirst({
-            where: eq(users.email, normalizedEmail),
-        })
-
-        // Even if user does not exist, return success to prevent email enumeration
-        if (!user) {
-            return NextResponse.json({
-                success: true,
-                message: "Якщо цей email зареєстрований, ви отримаєте інструкції для відновлення пароля."
-            })
-        }
+        const user = await db.query.users.findFirst({ where: eq(users.email, email) })
+        if (!user || user.isBlocked) return NextResponse.json({ success: true })
 
         // Generate secure 32-byte hex token
         const token = crypto.randomBytes(32).toString("hex")
         const expires = new Date(Date.now() + 60 * 60 * 1000) // 1 hour
 
         // Clear existing tokens for this email
-        await db.delete(verificationTokens).where(eq(verificationTokens.identifier, normalizedEmail))
+        await db.delete(verificationTokens).where(eq(verificationTokens.identifier, email))
 
         // Save new token
         await db.insert(verificationTokens).values({
-            identifier: normalizedEmail,
+            identifier: email,
             token,
             expires,
         })
@@ -46,23 +37,21 @@ export async function POST(req: Request) {
         // Determine base URL
         const baseUrl = siteOrigin
 
-        const resetLink = `${baseUrl}/${locale}/reset-password?token=${token}&email=${encodeURIComponent(normalizedEmail)}`
+        const resetLink = `${baseUrl}/${locale}/reset-password?token=${token}&email=${encodeURIComponent(email)}`
 
         const emailSent = await sendPasswordResetEmail({
-            toEmail: normalizedEmail,
-            userName: user.firstName || user.name || normalizedEmail.split("@")[0],
+            toEmail: email,
+            userName: user.firstName || user.name || email.split("@")[0],
             resetLink,
         })
 
-        return NextResponse.json({
-            success: true,
-            emailSent,
-            message: "Посилання для відновлення пароля надіслано на вашу електронну пошту.",
-            // In case SMTP is not configured in local environment:
-            ...((!process.env.SMTP_USER || process.env.NODE_ENV !== "production") ? { devResetLink: resetLink } : {})
-        })
-    } catch (error: any) {
+        if (!emailSent) {
+            await db.delete(verificationTokens).where(and(eq(verificationTokens.identifier, email), eq(verificationTokens.token, token)))
+        }
+        // Never return a reset token or reveal whether the address exists.
+        return NextResponse.json({ success: true })
+    } catch (error) {
         console.error("Forgot password error:", error)
-        return NextResponse.json({ error: error.message || "Internal server error" }, { status: 500 })
+        return NextResponse.json({ error: "Internal server error" }, { status: 500 })
     }
 }

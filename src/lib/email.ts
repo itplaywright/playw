@@ -153,7 +153,6 @@ interface SendPasswordResetEmailProps {
 export async function sendPasswordResetEmail({ toEmail, userName, resetLink }: SendPasswordResetEmailProps) {
     if (!process.env.SMTP_USER || !process.env.SMTP_PASSWORD) {
         console.warn("Email wasn't sent because SMTP credentials are not configured in .env.local")
-        console.log("Password reset link:", resetLink)
         return false
     }
 

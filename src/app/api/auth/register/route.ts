@@ -5,13 +5,17 @@ import { db } from "@/db"
 import { users } from "@/db/schema"
 import { eq } from "drizzle-orm"
 import bcrypt from "bcryptjs"
+import { normalizedEmail, validNewPassword } from "@/lib/auth-input"
 
 export async function POST(req: Request) {
     try {
-        const { email, password, firstName } = await req.json()
+        const body = await req.json().catch(() => null)
+        const email = normalizedEmail(body?.email)
+        const password = body?.password
+        const firstName = body?.firstName
 
-        if (!email || !password) {
-            return NextResponse.json({ error: "Missing required fields" }, { status: 400 })
+        if (!email || !validNewPassword(password) || (firstName != null && (typeof firstName !== "string" || firstName.trim().length > 255))) {
+            return NextResponse.json({ error: "Valid email and password (6–72 bytes) required" }, { status: 400 })
         }
 
         const existingUser = await db.query.users.findFirst({
@@ -34,6 +38,9 @@ export async function POST(req: Request) {
         await trackConversion("sign_up", { method: "email" })
         return NextResponse.json({ success: true })
     } catch (error) {
+        if (typeof error === "object" && error !== null && ("code" in error && error.code === "ER_DUP_ENTRY" || "cause" in error && (error.cause as { code?: string } | undefined)?.code === "ER_DUP_ENTRY")) {
+            return NextResponse.json({ error: "User already exists" }, { status: 400 })
+        }
         console.error("Registration error:", error)
         return NextResponse.json({ error: "Internal Server Error" }, { status: 500 })
     }

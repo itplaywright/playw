@@ -8,6 +8,7 @@ import { db } from "@/db"
 import { accounts, sessions, users, verificationTokens, roles } from "@/db/schema"
 import { and, eq, or } from "drizzle-orm"
 import bcrypt from "bcryptjs"
+import { normalizedEmail } from "@/lib/auth-input"
 import { cookies } from "next/headers"
 
 export const googleSignInEnabled = Boolean(process.env.AUTH_GOOGLE_ID && process.env.AUTH_GOOGLE_SECRET)
@@ -32,12 +33,13 @@ export const { handlers, auth: rawAuth, signIn, signOut } = NextAuth({
                 password: {},
             },
             authorize: async (credentials) => {
-                if (!credentials.email || !credentials.password) {
+                const email = normalizedEmail(credentials.email)
+                if (!email || typeof credentials.password !== "string" || !credentials.password) {
                     return null
                 }
 
                 const user = await db.query.users.findFirst({
-                    where: eq(users.email, credentials.email as string),
+                    where: eq(users.email, email),
                 })
 
                 if (!user?.passwordHash || user.isBlocked) {

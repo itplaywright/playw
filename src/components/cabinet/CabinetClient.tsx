@@ -94,6 +94,7 @@ export default function CabinetClient({ user, notificationSlot, courseLanguage =
     const [stats, setStats] = useState<Stats | null>(null)
     const [isLoading, setIsLoading] = useState(true)
     const [profile, setProfile] = useState<UserProfile | null>(null)
+    const [failedAvatar, setFailedAvatar] = useState<string | null>(null)
     const [profileForm, setProfileForm] = useState({
         firstName: "",
         lastName: "",
@@ -457,9 +458,12 @@ export default function CabinetClient({ user, notificationSlot, courseLanguage =
 
                                 {/* Avatar card */}
                                 <div className="bg-card rounded-2xl border border-border shadow-sm p-6 mb-6 flex items-center gap-5">
-                                    {profile?.image ? (
+                                    {profile?.image && profile.image !== failedAvatar ? (
                                         <Image
                                             src={profile.image}
+                                            unoptimized
+                                            referrerPolicy="no-referrer"
+                                            onError={() => setFailedAvatar(profile.image)}
                                             alt="Avatar"
                                             width={72}
                                             height={72}

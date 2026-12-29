@@ -1,7 +1,8 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { usePathname } from "next/navigation"
+import { authDestination, authLink } from "@/lib/auth-destination"
+import { usePathname, useSearchParams } from "next/navigation"
 import { Link } from "@/i18n/routing"
 import {
     Menu, X, LogOut, User, LayoutGrid, Key, Settings,
@@ -52,6 +53,10 @@ export default function DynamicHeader({ user }: { user?: any }) {
     const [unreadSubmissions, setUnreadSubmissions] = useState(0)
     const [scrolled, setScrolled] = useState(false)
     const pathname = usePathname()
+    const search = useSearchParams()
+    const destination = /\/(login|register)$/.test(pathname)
+        ? authDestination(search.get("callbackUrl"), locale)
+        : undefined
     const totalUnreadCount = unreadQuestions + unreadSubmissions
     const unreadLinks = [
         { href: "/cabinet?tab=questions", count: unreadQuestions, label: t("unreadQuestionReplies"), icon: MessageCircle },
@@ -282,13 +287,13 @@ export default function DynamicHeader({ user }: { user?: any }) {
                                 <ThemeToggle />
                                 <div className="h-5 w-px bg-border mx-1" />
                                 <Link
-                                    href="/login"
+                                    href={authLink("/login", destination)}
                                     className="px-4 py-2 text-sm font-semibold text-muted-foreground hover:text-foreground rounded-lg hover:bg-muted/50 transition-all whitespace-nowrap"
                                 >
                                     {t('login')}
                                 </Link>
                                 <Link
-                                    href="/register"
+                                    href={authLink("/register", destination)}
                                     className="px-5 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-500 rounded-lg transition-all shadow-md shadow-blue-600/25 hover:shadow-blue-500/40 active:scale-[0.98] whitespace-nowrap"
                                 >
                                     {t('register')}
@@ -326,10 +331,10 @@ export default function DynamicHeader({ user }: { user?: any }) {
                                 )
                             })}
                             <div className="border-t border-border/50 pt-3 mt-3 flex flex-col gap-2">
-                                <Link href="/login" onClick={() => setMobileMenuOpen(false)} className="block px-4 py-3 text-sm font-semibold text-foreground rounded-xl hover:bg-muted/50">
+                                <Link href={authLink("/login", destination)} onClick={() => setMobileMenuOpen(false)} className="block px-4 py-3 text-sm font-semibold text-foreground rounded-xl hover:bg-muted/50">
                                     {t('login')}
                                 </Link>
-                                <Link href="/register" onClick={() => setMobileMenuOpen(false)} className="block px-4 py-3 text-sm font-semibold text-center text-white bg-blue-600 rounded-xl">
+                                <Link href={authLink("/register", destination)} onClick={() => setMobileMenuOpen(false)} className="block px-4 py-3 text-sm font-semibold text-center text-white bg-blue-600 rounded-xl">
                                     {t('register')}
                                 </Link>
                             </div>

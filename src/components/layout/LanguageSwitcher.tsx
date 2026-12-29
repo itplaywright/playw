@@ -1,5 +1,6 @@
 "use client";
 
+import { authDestination, authLink, checkoutPath, productNumber } from "@/lib/auth-destination";
 import { useLocale, useTranslations } from "next-intl";
 import { usePathname, useRouter } from "@/i18n/routing";
 import { useState, useEffect } from "react";
@@ -47,7 +48,16 @@ export function LanguageSwitcher({ activeLocales = ['uk', 'en', 'ru'] }: { activ
 
   const switchLanguage = (newLocale: string) => {
     setIsOpen(false);
-    router.replace(pathname, { locale: newLocale });
+    const query = new URLSearchParams(window.location.search);
+    const product = productNumber(query.get("productId"));
+    if (pathname === "/checkout" && product) {
+      window.location.assign(checkoutPath(newLocale, product));
+      return;
+    }
+    const href = pathname === "/login" || pathname === "/register"
+      ? authLink(pathname, authDestination(query.get("callbackUrl"), newLocale))
+      : pathname;
+    router.replace(href, { locale: newLocale });
   };
 
   return (

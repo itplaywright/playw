@@ -1,3 +1,4 @@
+import SiteAnalytics from "@/components/SiteAnalytics"
 export const dynamic = "force-dynamic";
 
 import type { Metadata } from "next";
@@ -89,6 +90,7 @@ export default async function RootLayout(props: {
             </LearningLanguageProvider>
           </ThemeProvider>
         </NextIntlClientProvider>
+        <SiteAnalytics />
       </body>
     </html>
   );

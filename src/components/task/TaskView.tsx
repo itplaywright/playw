@@ -1,5 +1,7 @@
 "use client"
 
+import { track } from "@vercel/analytics"
+
 import type { CourseLanguage } from "@/db/schema"
 import { useState, useRef, useEffect } from "react"
 import { toast } from "sonner"
@@ -217,6 +219,7 @@ export default function TaskView({ task, courseLanguage = "typescript", starterV
         setOutput(t("testStarting"))
 
         try {
+            track("task_run", { task: task.id, locale })
             const run = () => fetch("/api/tasks/run", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
@@ -238,6 +241,7 @@ export default function TaskView({ task, courseLanguage = "typescript", starterV
             setRunDetails(typeof data.details === "string" ? data.details : "")
 
             if (data.status === "passed") {
+                if (res.ok) track("task_passed", { task: task.id, locale })
                 setTestPassedLocally(true)
                 setOutput(prev => prev + "\n\n" + t("testPassedReminder"))
             }

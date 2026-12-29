@@ -1,4 +1,4 @@
-import { alternates } from "@/lib/seo"
+import { publicMetadata } from "@/lib/seo"
 import { auth } from "@/lib/auth"
 import { db } from "@/db"
 import { products, users } from "@/db/schema"
@@ -11,11 +11,7 @@ export const dynamic = "force-dynamic"
 export async function generateMetadata(props: { params: Promise<{ locale: string }> }) {
     const params = await props.params
     const t = await getTranslations({ locale: params.locale, namespace: "Pricing" })
-    return {
-        alternates: alternates(params.locale, "/pricing"),
-        title: `${t("choosePlan")} | Playwright Platform`,
-        description: t("choosePlanSubtitle"),
-    }
+    return publicMetadata(params.locale, "/pricing", t("choosePlan") + " | Playwright Platform", t("choosePlanSubtitle"))
 }
 
 export default async function PricingPage() {

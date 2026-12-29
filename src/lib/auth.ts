@@ -1,3 +1,4 @@
+import { trackConversion } from "@/lib/track-conversion"
 import NextAuth from "next-auth"
 import Credentials from "next-auth/providers/credentials"
 import GitHub from "next-auth/providers/github"
@@ -106,6 +107,7 @@ export const { handlers, auth: rawAuth, signIn, signOut } = NextAuth({
     },
     events: {
         async createUser({ user }) {
+            await trackConversion("sign_up", { method: "oauth" })
             try {
                 // Find first role that is either marked as default or named 'Demo'
                 const defaultRole = await db.query.roles.findFirst({

@@ -1,3 +1,4 @@
+import { trackConversion } from "@/lib/track-conversion"
 
 import { NextResponse } from "next/server"
 import { db } from "@/db"
@@ -30,6 +31,7 @@ export async function POST(req: Request) {
             role: "user",
         })
 
+        await trackConversion("sign_up", { method: "email" })
         return NextResponse.json({ success: true })
     } catch (error) {
         console.error("Registration error:", error)

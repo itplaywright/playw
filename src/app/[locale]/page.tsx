@@ -1,4 +1,5 @@
-import { alternates } from "@/lib/seo"
+import { getTranslations } from "next-intl/server"
+import { publicMetadata, websiteSchema } from "@/lib/seo"
 import { auth } from "@/lib/auth"
 import { redirect } from "next/navigation"
 import { db } from "@/db"
@@ -24,9 +25,8 @@ import Setup from "@/components/landing/Setup"
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
     const { locale } = await params
-    return {
-        alternates: alternates(locale, ""),
-    }
+    const t = await getTranslations({ locale, namespace: "Metadata" })
+    return publicMetadata(locale, "", t("title"), t("description"))
 }
 
 export default async function Home(props: { params: Promise<{ locale: string }> }) {
@@ -36,6 +36,8 @@ export default async function Home(props: { params: Promise<{ locale: string }> 
   if (session?.user) {
     redirect("/dashboard")
   }
+
+  const metadata = await getTranslations({ locale: params.locale, namespace: "Metadata" })
 
   // Load landing page settings
   const allSettings = await db.select().from(settings)
@@ -55,6 +57,7 @@ export default async function Home(props: { params: Promise<{ locale: string }> 
 
   return (
     <main className="min-h-screen bg-[#020617] text-white selection:bg-blue-500/30 overflow-x-hidden">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: websiteSchema(params.locale, metadata("description")) }} />
       <Hero />
       <BrutalValueSection />
       <SeniorCodeShowcase />

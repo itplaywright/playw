@@ -1,14 +1,12 @@
-import { alternates } from "@/lib/seo"
+import { publicMetadata } from "@/lib/seo"
 import Link from "next/link"
 import { getLocale } from "next-intl/server"
 import { ArrowLeft, ShieldCheck } from "lucide-react"
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
     const { locale } = await params
-    return {
-        alternates: alternates(locale, "/legal/policies"),
-        title: locale === "en" ? "Payment, Refund & Acceptable Use Policies" : locale === "ru" ? "Политика оплаты, возвратов и использования" : "Політика оплати, повернень та використання",
-    }
+    const title = locale === "en" ? "Payment, Refund & Acceptable Use Policies" : locale === "ru" ? "Политика оплаты, возвратов и использования" : "Політика оплати, повернень та використання"
+    return publicMetadata(locale, "/legal/policies", title, title + " | IT Playwright")
 }
 
 export default async function PoliciesPage() {

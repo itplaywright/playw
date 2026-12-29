@@ -1,3 +1,4 @@
+import { trackConversion } from "@/lib/track-conversion"
 import { db } from "@/db"
 import { users, products, payments, supportConversations, supportMessages } from "@/db/schema"
 import { NextResponse } from "next/server"
@@ -61,6 +62,7 @@ export async function POST(req: Request) {
                         paidAt,
                         expiresAt,
                     })
+                    await trackConversion("purchase", { product: product.id, value: product.price / 100, currency: product.currency })
 
                     await sendTelegram(botToken, "answerCallbackQuery", {
                         callback_query_id: cq.id,

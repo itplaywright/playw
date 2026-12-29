@@ -1,4 +1,4 @@
-import { validWebhookSecret, canApprove } from "@/lib/telegram-auth"
+import { validWebhookSecret, canApprove, telegramApprovalKey, isDuplicateKey } from "@/lib/telegram-auth"
 import { trackConversion } from "@/lib/track-conversion"
 import { db } from "@/db"
 import { users, products, payments, supportConversations, supportMessages } from "@/db/schema"
@@ -33,7 +33,9 @@ export async function POST(req: Request) {
                     return NextResponse.json({ ok: true })
                 }
                 const parts = data.replace("approve_buy_", "").split("_")
-                const productId = parseInt(parts[0])
+                const approvalKey = telegramApprovalKey(cqChatId, cq.message?.message_id)
+                if (!approvalKey) return NextResponse.json({ ok: true })
+                const productId = /^\d+$/.test(parts[0]) ? Number(parts[0]) : NaN
                 const userId = parts.slice(1).join("_")
 
                 const product = !isNaN(productId)
@@ -43,32 +45,41 @@ export async function POST(req: Request) {
                     ? await db.query.users.findFirst({ where: eq(users.id, userId) })
                     : null
 
-                if (product && user) {
+                if (product?.isActive && product.grantedRoleId && user && !user.isBlocked) {
                     const paidAt = new Date()
                     const expiresAt = product.type === "subscription"
                         ? new Date(paidAt.getTime() + (product.durationMonths || 1) * 30 * 24 * 60 * 60 * 1000)
                         : null
 
-                    if (product.grantedRoleId) {
-                        await db.update(users)
-                            .set({
+                    try {
+                        await db.transaction(async (tx) => {
+                            // The unique Telegram message key prevents simultaneous clicks and retries
+                            // from creating another payment. Grant and payment commit together.
+                            await tx.insert(payments).values({
+                                userId: user.id,
+                                productId: product.id,
+                                roleId: product.grantedRoleId,
+                                amount: product.price,
+                                currency: product.currency,
+                                status: "paid",
+                                paymentMethod: "telegram",
+                                telegramApprovalKey: approvalKey,
+                                paidAt,
+                                expiresAt,
+                            })
+                            await tx.update(users).set({
                                 dynamicRoleId: product.grantedRoleId,
                                 subscriptionExpiresAt: expiresAt,
-                            })
-                            .where(eq(users.id, user.id))
+                            }).where(eq(users.id, user.id))
+                        })
+                    } catch (error) {
+                        if (!isDuplicateKey(error)) throw error
+                        await sendTelegram(botToken, "answerCallbackQuery", {
+                            callback_query_id: cq.id,
+                            text: "Цю оплату вже підтверджено",
+                        })
+                        return NextResponse.json({ ok: true })
                     }
-
-                    await db.insert(payments).values({
-                        userId: user.id,
-                        productId: product.id,
-                        roleId: product.grantedRoleId,
-                        amount: product.price,
-                        currency: product.currency,
-                        status: "paid",
-                        paymentMethod: "telegram",
-                        paidAt,
-                        expiresAt,
-                    })
                     await trackConversion("purchase", { product: product.id, value: product.price / 100, currency: product.currency })
 
                     await sendTelegram(botToken, "answerCallbackQuery", {
@@ -156,7 +167,7 @@ export async function POST(req: Request) {
             if (text.startsWith("/start buy_")) {
                 const raw = text.replace("/start buy_", "").trim()
                 const parts = raw.split("_")
-                const productId = parseInt(parts[0])
+                const productId = /^\d+$/.test(parts[0]) ? Number(parts[0]) : NaN
                 const userId = parts.slice(1).join("_")
 
                 const product = !isNaN(productId)
@@ -166,14 +177,14 @@ export async function POST(req: Request) {
                     ? await db.query.users.findFirst({ where: eq(users.id, userId) })
                     : null
 
-                if (user) {
+                if (product?.isActive && user && !user.isBlocked) {
                     await db.update(users)
                         .set({ telegramChatId: chatId })
                         .where(eq(users.id, user.id))
                 }
 
                 if (botToken) {
-                    if (product) {
+                    if (product?.isActive && user && !user.isBlocked) {
                         const priceText = product.price === 0
                             ? "Безкоштовно"
                             : `${(product.price / 100).toLocaleString()} ${product.currency}`

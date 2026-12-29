@@ -269,6 +269,7 @@ export const payments = mysqlTable("payments", {
     currency: varchar("currency", { length: 10 }).default("UAH").notNull(),
     status: varchar("status", { length: 20 }).default("paid").notNull(), // paid | pending | cancelled
     paymentMethod: varchar("payment_method", { length: 30 }).default("telegram").notNull(), // telegram | manual | card
+    telegramApprovalKey: varchar("telegram_approval_key", { length: 100 }).unique("payments_telegram_approval_key_unique"),
     paidAt: timestamp("paid_at").defaultNow(),
     expiresAt: timestamp("expires_at"),
     createdAt: timestamp("created_at").defaultNow(),

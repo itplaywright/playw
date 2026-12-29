@@ -1,7 +1,7 @@
 import { publicMetadata } from "@/lib/seo"
-import { auth } from "@/lib/auth"
+import { getPageSession, getLearner } from "@/lib/page-session"
 import { db } from "@/db"
-import { products, users } from "@/db/schema"
+import { products } from "@/db/schema"
 import { eq } from "drizzle-orm"
 import PricingClient from "@/components/pricing/PricingClient"
 import { getTranslations } from "next-intl/server"
@@ -15,17 +15,11 @@ export async function generateMetadata(props: { params: Promise<{ locale: string
 }
 
 export default async function PricingPage() {
-    const session = await auth()
-
-    // Fetch all active products
-    const activeProducts = await db
-        .select()
-        .from(products)
-        .where(eq(products.isActive, true))
-
-    const userData = session?.user?.email ? await db.query.users.findFirst({
-        where: eq(users.email, session.user.email)
-    }) : null
+    const [session, activeProducts] = await Promise.all([
+        getPageSession(),
+        db.select().from(products).where(eq(products.isActive, true)),
+    ])
+    const userData = session?.user?.id ? await getLearner(session.user.id) : null
 
     const currentRoleId = userData?.dynamicRoleId ?? null
 

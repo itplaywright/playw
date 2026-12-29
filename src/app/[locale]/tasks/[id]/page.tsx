@@ -1,8 +1,8 @@
 
-import { auth } from "@/lib/auth"
+import { getPageSession, getLearner } from "@/lib/page-session"
 import { db } from "@/db"
-import { tasks, tracks, users, taskQuestions, roles, results } from "@/db/schema"
-import { eq, asc, and } from "drizzle-orm"
+import { tasks, tracks, taskQuestions, results } from "@/db/schema"
+import { eq, asc, and, getTableColumns } from "drizzle-orm"
 import { DEMO_FINAL_NUMBER } from "@/lib/demo-final"
 import { notFound, redirect } from "next/navigation"
 import TaskView from "@/components/task/TaskView"
@@ -43,11 +43,11 @@ const introQuiz = {
 }
 
 export default async function TaskPage({ params }: { params: Promise<{ id: string }> }) {
-    const session = await auth()
+    const session = await getPageSession()
     if (!session?.user) redirect("/")
 
     // Check free trial / subscription access
-    const userRecord = await db.query.users.findFirst({ where: eq(users.id, session.user.id!) })
+    const userRecord = await getLearner(session.user.id!)
     const courseLanguage = getCourseLanguage(userRecord?.programmingLanguage)
     const hasAccess = await checkHasAccess(
         session.user.id!,
@@ -60,17 +60,21 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
     const taskId = parseInt(resolvedParams.id)
     if (isNaN(taskId)) notFound()
 
-    const task = (await db.query.tasks.findFirst({
-        where: eq(tasks.id, taskId),
-    })) as any;
+    const [row] = await db.select({
+        task: getTableColumns(tasks),
+        track: {
+            id: tracks.id, order: tracks.order, isActive: tracks.isActive, courseLanguage: tracks.courseLanguage,
+            title: tracks.title, titleEn: tracks.titleEn, titleRu: tracks.titleRu,
+        },
+    }).from(tasks).leftJoin(tracks, eq(tracks.id, tasks.trackId)).where(eq(tasks.id, taskId)).limit(1)
+    if (!row) notFound()
+    const currentTrack = row.track
+    const task = row.task as any
 
-    if (task) {
-        task.taskQuestions = await db.select().from(taskQuestions)
-            .where(eq(taskQuestions.taskId, taskId))
-            .orderBy(asc(taskQuestions.order));
-    }
+    task.taskQuestions = await db.select().from(taskQuestions)
+        .where(eq(taskQuestions.taskId, taskId))
+        .orderBy(asc(taskQuestions.order))
 
-    if (!task) notFound()
 
     const originalStarter = task.initialCode
     const locale = await getLocale()
@@ -102,7 +106,6 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
 
     const permissions = await getUserPermissions(session.user.id!, (session.user as any).role)
 
-    const currentTrack = task.trackId ? await db.query.tracks.findFirst({ where: eq(tracks.id, task.trackId) }) : null
     const taskLanguage = currentTrack?.courseLanguage ?? "typescript"
     if (!permissions.isAdmin && taskLanguage !== courseLanguage) notFound()
     const isHoverLesson = taskLanguage === "typescript" && taskId === HOVER_LESSON_ID
@@ -164,7 +167,7 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
                 eq(t.isActive, true)
             ),
             orderBy: (t, { asc }) => [asc(t.order)],
-            columns: { id: true, order: true }
+            columns: { id: true, order: true, title: true, titleEn: true, titleRu: true }
         })
 
         const currentIndex = allTrackTasks.findIndex(t => t.id === taskId)
@@ -178,15 +181,8 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
             numbering: task.numbering || `${currentIndex + 1}`
         }
 
-        const nextTask = await db.query.tasks.findFirst({
-            where: (t, { and, eq, gt }) => and(
-                eq(t.trackId, task.trackId),
-                gt(t.order, task.order),
-                eq(t.isActive, true)
-            ),
-            orderBy: (t, { asc }) => [asc(t.order)],
-            columns: { id: true, order: true, title: true, titleEn: true, titleRu: true }
-        })
+        const nextTask = task.order == null ? undefined
+            : allTrackTasks.find(candidate => candidate.order != null && candidate.order > task.order)
         if (nextTask) {
             nextTaskData = {
                 id: nextTask.id,
@@ -205,17 +201,21 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
         orderBy: (ts, { desc }) => [desc(ts.createdAt)]
     })
 
-    const { expectedResult: _expectedResult, ...visibleTask } = task
+    const visibleTask = {
+        id: task.id, trackId: task.trackId, title: task.title, description: task.description,
+        initialCode: task.initialCode, type: task.type, options: task.options, correctAnswer: task.correctAnswer,
+        videoUrl: task.videoUrl, order: task.order, numbering: task.numbering,
+        taskQuestions: task.taskQuestions.map(({ id, text, options, correctAnswer, explanation }: typeof taskQuestions.$inferSelect & { explanation?: string }) =>
+            ({ id, text, options, correctAnswer, explanation })),
+    }
     const isDemoFinal = currentTrack?.order === 1 && task.numbering === DEMO_FINAL_NUMBER
     const showDemoUpgrade = permissions.isDemo && (isDemoFinal || nextTaskData?.locked === true)
-    const passedDemoFinal = showDemoUpgrade && Boolean(await db.query.results.findFirst({
+    const hasPassed = (showDemoUpgrade || task.type === "quiz") && Boolean(await db.query.results.findFirst({
         columns: { id: true },
         where: and(eq(results.userId, session.user.id!), eq(results.taskId, taskId), eq(results.status, "passed")),
     }))
-    const quizAlreadyPassed = task.type === "quiz" && Boolean(await db.query.results.findFirst({
-        where: and(eq(results.userId, session.user.id!), eq(results.taskId, taskId), eq(results.status, "passed")),
-        columns: { id: true },
-    }))
+    const passedDemoFinal = showDemoUpgrade && hasPassed
+    const quizAlreadyPassed = task.type === "quiz" && hasPassed
 
     return (
         <div>

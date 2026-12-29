@@ -5,15 +5,18 @@ import { Moon, Sun, Monitor } from "lucide-react"
 import { useTheme } from "next-themes"
 import { motion, AnimatePresence } from "framer-motion"
 
-export function ThemeToggle() {
+export function ThemeToggle({ themes }: { themes?: string }) {
   const { theme, setTheme } = useTheme()
   const [mounted, setMounted] = React.useState(false)
-  const [availableThemes, setAvailableThemes] = React.useState<string[]>(["light", "dark", "system"])
+  const [fallbackThemes, setAvailableThemes] = React.useState<string[]>(["light", "dark", "system"])
+
+  const availableThemes = React.useMemo(() => themes ? themes.split(",") : fallbackThemes, [themes, fallbackThemes])
 
   React.useEffect(() => {
     setMounted(true)
-    fetchAvailableThemes()
-  }, [])
+    // The standalone admin toggle has no parent header to supply settings.
+    if (themes === undefined) fetchAvailableThemes()
+  }, [themes])
 
   const fetchAvailableThemes = async () => {
     try {

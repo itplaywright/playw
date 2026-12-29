@@ -19,7 +19,7 @@ interface Task {
     id: number
     title: string
     numbering: string | null
-    description: string
+    badges: { label: string; color: string }[]
     type: "code" | "quiz"
     difficulty: string | null
     order: number | null
@@ -37,12 +37,6 @@ interface Track {
     isActive: boolean | null
 }
 
-interface Project {
-    id: number
-    title: string
-    description: string | null
-}
-
 type TaskStatus = "completed" | "pending" | "rejected" | "in_progress" | "not_started"
 
 interface Props {
@@ -56,7 +50,6 @@ interface Props {
     userImage?: string | null
     firstName?: string | null
     hasContacts?: boolean
-    projects: Project[]
     userId?: string
     botUsername?: string
     role?: {
@@ -80,12 +73,6 @@ const DIFFICULTY_LABELS: Record<string, string> = {
     hard: "Складно",
 }
 
-const COURSE_LANGUAGE_LABELS: Record<CourseLanguage, string> = {
-    typescript: "TypeScript",
-    python: "Python",
-    csharp: "C#",
-}
-
 const DIFFICULTY_COLORS: Record<string, string> = {
     easy: "bg-emerald-500",
     medium: "bg-amber-500",
@@ -95,7 +82,7 @@ const DIFFICULTY_COLORS: Record<string, string> = {
 
 
 export default function DashboardClient({
- courseLanguage = "typescript", tracks, tasks, statusMap, paidLevelOneTaskIds, isAdmin, userName, userImage, firstName, hasContacts, projects, role, userId, botUsername, realStreak, realLinesOfCode, pendingReviewCount, rejectedCount, hasPracticeAccess, hasInterviewAccess, isSubscriptionExpired, subscriptionExpiresAt }: Props) {
+ courseLanguage = "typescript", tracks, tasks, statusMap, paidLevelOneTaskIds, isAdmin, userName, userImage, firstName, hasContacts, role, userId, botUsername, realStreak, realLinesOfCode, pendingReviewCount, rejectedCount, hasPracticeAccess, hasInterviewAccess, isSubscriptionExpired, subscriptionExpiresAt }: Props) {
 
   const locale = useLocale();
   const t = useTranslations("Dashboard");
@@ -103,7 +90,6 @@ export default function DashboardClient({
   const getTaskTitle = (t: any) => (locale === 'en' && t?.titleEn) || (locale === 'ru' && t?.titleRu) || t?.title || '';
 
   const getTrackDesc = (t: any) => (locale === 'en' && t?.descriptionEn) || (locale === 'ru' && t?.descriptionRu) || t?.description || '';
-  const getTaskDesc = (t: any) => (locale === 'en' && t?.descriptionEn) || (locale === 'ru' && t?.descriptionRu) || t?.description || '';
 
 
     const searchParams = useSearchParams()
@@ -192,45 +178,6 @@ export default function DashboardClient({
         if (n1 > 1 && n1 < 5) return 'ДНІ СТРІКУ'
         if (n1 === 1) return 'ДЕНЬ СТРІКУ'
         return 'ДНІВ СТРІКУ'
-    }
-
-    const getTaskBadges = (task: Task, track: Track | undefined) => {
-        const title = (task.title || '').toLowerCase()
-        const desc = (task.description || '').toLowerCase()
-        const text = `${title} ${desc}`
-        const badges: { label: string; color: string }[] = []
-
-        if (task.type === 'quiz') {
-            badges.push({ label: 'Quiz', color: 'bg-purple-500/10 border-purple-500/20 text-purple-400' })
-            return badges
-        }
-
-        badges.push({
-            label: COURSE_LANGUAGE_LABELS[track?.courseLanguage ?? courseLanguage],
-            color: 'bg-blue-500/10 border-blue-500/20 text-blue-400',
-        })
-
-        if (text.includes('locator') || text.includes('selector') || text.includes('getby') || text.includes('селектор') || text.includes('локатор')) {
-            badges.push({ label: 'Locators', color: 'bg-purple-500/10 border-purple-500/20 text-purple-400' })
-        }
-
-        if (text.includes('expect') || text.includes('tohave') || text.includes('tobe') || text.includes('assert') || text.includes('перевірк')) {
-            badges.push({ label: 'Assertions', color: 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400' })
-        }
-
-        if (text.includes('click') || text.includes('fill') || text.includes('press') || text.includes('дії') || text.includes('action')) {
-            badges.push({ label: 'Actions', color: 'bg-cyan-500/10 border-cyan-500/20 text-cyan-400' })
-        }
-
-        if (/\b(?:api|endpoint|apirequestcontext|apirequest|http status|http request)\b|ендпо[иії]нт|эндпоинт|\/api\//i.test(text)) {
-            badges.push({ label: 'API', color: 'bg-amber-500/10 border-amber-500/20 text-amber-400' })
-        }
-
-        if (text.includes('hook') || text.includes('beforeeach') || text.includes('aftereach') || text.includes('fixture')) {
-            badges.push({ label: 'Hooks', color: 'bg-indigo-500/10 border-indigo-500/20 text-indigo-400' })
-        }
-
-        return badges.slice(0, 2)
     }
 
     // Find next suggested task
@@ -794,7 +741,7 @@ export default function DashboardClient({
                                         const isRejected = statusLabel === "rejected"
                                         const isInProgress = statusLabel === "in_progress"
                                         const isLocked = paidLevelOneTasks.has(task.id) || isProTrack(selectedTrack.order, getTrackTitle(selectedTrack))
-                                        const badges = getTaskBadges(task, selectedTrack)
+                                        const badges = task.badges
                                         const sameNumber = task.numbering ? tasksByNumber.get(task.numbering) : undefined
                                         const taskIndexFormatted = sameNumber && sameNumber.length > 1
                                             ? `${task.numbering} (${sameNumber.indexOf(task.id) + 1})`

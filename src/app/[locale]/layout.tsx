@@ -9,7 +9,7 @@ import DynamicHeader from "@/components/layout/DynamicHeader";
 import Footer from "@/components/layout/Footer";
 import SiteFooter from "@/components/layout/SiteFooter";
 import { Toaster } from "sonner";
-import { auth } from "@/lib/auth";
+import { getPageSession, getLearner } from "@/lib/page-session";
 import GlobalMentorNotification from "@/components/notifications/GlobalMentorNotification";
 import { UserHeartbeat } from "@/components/UserHeartbeat";
 import SupportChatWidget from "@/components/chat/SupportChatWidget";
@@ -18,9 +18,6 @@ import ImpersonationBanner from "@/components/layout/ImpersonationBanner";
 import { ThemeProvider } from "@/components/theme-provider";
 import { getMessages, getTranslations } from "next-intl/server";
 import { NextIntlClientProvider } from "next-intl";
-import { db } from "@/db";
-import { users } from "@/db/schema";
-import { eq } from "drizzle-orm";
 import { LearningLanguageProvider } from "@/components/layout/LearningLanguageProvider";
 import { Suspense } from "react";
 
@@ -47,14 +44,9 @@ export default async function RootLayout(props: {
   children: React.ReactNode;
   params: Promise<{ locale: string }>;
 }) {
-  const params = await props.params;
-  const session = await auth();
-  const messages = await getMessages();
+  const [params, session, messages] = await Promise.all([props.params, getPageSession(), getMessages()]);
   const userId = session?.user?.id;
-  const learner = userId ? await db.query.users.findFirst({
-    where: eq(users.id, userId),
-    columns: { role: true, learningStartedAt: true, interfaceLocale: true },
-  }) : null;
+  const learner = userId ? await getLearner(userId) : null;
   const languageLocked = learner?.role !== "admin" && Boolean(learner?.learningStartedAt);
 
   return (

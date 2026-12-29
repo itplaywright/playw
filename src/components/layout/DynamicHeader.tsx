@@ -30,9 +30,17 @@ interface HeaderSettings {
     header_platform_name?: string
     header_theme?: string
     header_visible?: string
+    available_themes?: string
 }
 
 export default function DynamicHeader({ user }: { user?: any }) {
+    const pathname = usePathname()
+    const cleanPath = pathname.replace(/^\/(uk|en|ru)/, '')
+    if (pathname.includes("/tasks/") || pathname.includes("/projects/") || cleanPath.startsWith("/admin")) return null
+    return <VisibleHeader user={user} pathname={pathname} />
+}
+
+function VisibleHeader({ user, pathname }: { user?: any; pathname: string }) {
     const t = useTranslations('Header')
     const locale = useLocale()
 
@@ -52,7 +60,6 @@ export default function DynamicHeader({ user }: { user?: any }) {
     const [unreadQuestions, setUnreadQuestions] = useState(0)
     const [unreadSubmissions, setUnreadSubmissions] = useState(0)
     const [scrolled, setScrolled] = useState(false)
-    const pathname = usePathname()
     const search = useSearchParams()
     const destination = /\/(login|register)$/.test(pathname)
         ? authDestination(search.get("callbackUrl"), locale)
@@ -69,7 +76,7 @@ export default function DynamicHeader({ user }: { user?: any }) {
             <span className="rounded-full bg-red-600 px-2 text-xs leading-5 text-white">{count}</span>
         </Link>
     ))
-    const isTaskPage = pathname?.includes("/tasks/") || pathname?.includes("/projects/")
+
 
     const cleanPath = pathname?.replace(/^\/(uk|en|ru)/, '') || ''
     const isAppRoute = cleanPath.startsWith("/dashboard") ||
@@ -180,9 +187,7 @@ export default function DynamicHeader({ user }: { user?: any }) {
         }
     }
 
-    const isAdmin = cleanPath.startsWith("/admin")
-
-    if (settings.header_visible === "false" || isTaskPage || isAdmin) {
+    if (settings.header_visible === "false") {
         return null
     }
 
@@ -284,7 +289,7 @@ export default function DynamicHeader({ user }: { user?: any }) {
                         <div className="flex items-center gap-2">
                             <div className="hidden lg:flex items-center gap-2">
                                 <LanguageSwitcher activeLocales={activeLocales} />
-                                <ThemeToggle />
+                                <ThemeToggle themes={settings.available_themes ?? "light,dark,system"} />
                                 <div className="h-5 w-px bg-border mx-1" />
                                 <Link
                                     href={authLink("/login", destination)}
@@ -301,7 +306,7 @@ export default function DynamicHeader({ user }: { user?: any }) {
                             </div>
                             <div className="lg:hidden flex items-center gap-2">
                                 <LanguageSwitcher activeLocales={activeLocales} />
-                                <ThemeToggle />
+                                <ThemeToggle themes={settings.available_themes ?? "light,dark,system"} />
                                 <button
                                     onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
                                     className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-all"
@@ -418,7 +423,7 @@ export default function DynamicHeader({ user }: { user?: any }) {
                     <div className="flex items-center gap-2">
                         <div className="hidden md:flex items-center gap-1.5">
                             <LanguageSwitcher activeLocales={activeLocales} />
-                            <ThemeToggle />
+                            <ThemeToggle themes={settings.available_themes ?? "light,dark,system"} />
                         </div>
 
                         {/* Profile dropdown */}
@@ -487,7 +492,7 @@ export default function DynamicHeader({ user }: { user?: any }) {
                         {/* Mobile hamburger */}
                         <div className="md:hidden flex items-center gap-1.5">
                             <LanguageSwitcher activeLocales={activeLocales} />
-                            <ThemeToggle />
+                            <ThemeToggle themes={settings.available_themes ?? "light,dark,system"} />
                             <button
                                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
                                 className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-all"

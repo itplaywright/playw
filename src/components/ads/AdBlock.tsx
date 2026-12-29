@@ -20,27 +20,31 @@ interface AdBlockProps {
     position?: "before" | "after"
 }
 
+// Both slots request the same placement. Share only the in-flight request.
+const pending = new Map<string, Promise<AdBlock[]>>()
+
+function fetchBlocks(placement: AdBlockProps["placement"]) {
+    const existing = pending.get(placement)
+    if (existing) return existing
+    const request = fetch(`/api/public/marketing?placement=${placement}`)
+        .then(response => response.ok ? response.json() as Promise<AdBlock[]> : [])
+        .finally(() => pending.delete(placement))
+    pending.set(placement, request)
+    return request
+}
+
 export default function AdBlock({ placement, position = "before" }: AdBlockProps) {
     const [blocks, setBlocks] = useState<AdBlock[]>([])
     const [isLoading, setIsLoading] = useState(true)
 
     useEffect(() => {
-        loadBlocks()
+        let active = true
+        fetchBlocks(placement)
+            .then(data => { if (active) setBlocks(data) })
+            .catch(error => console.error("Error loading ad blocks:", error))
+            .finally(() => { if (active) setIsLoading(false) })
+        return () => { active = false }
     }, [placement])
-
-    const loadBlocks = async () => {
-        try {
-            const res = await fetch(`/api/public/marketing?placement=${placement}`)
-            if (res.ok) {
-                const data = await res.json()
-                setBlocks(data)
-            }
-        } catch (error) {
-            console.error("Error loading ad blocks:", error)
-        } finally {
-            setIsLoading(false)
-        }
-    }
 
     if (isLoading || blocks.length === 0) {
         return null

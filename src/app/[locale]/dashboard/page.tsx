@@ -1,8 +1,8 @@
-import { auth } from "@/lib/auth"
+import { getPageSession, getLearner } from "@/lib/page-session"
 import { db } from "@/db"
-import { tasks, tracks, results, projectBoards, users, roles, taskSubmissions } from "@/db/schema"
+import { type CourseLanguage, tasks, tracks, results, taskSubmissions } from "@/db/schema"
 import { redirect } from "next/navigation"
-import { and, asc, desc, eq, inArray, isNull, or } from "drizzle-orm"
+import { and, asc, desc, eq, sql, inArray, isNull, or } from "drizzle-orm"
 import DashboardClient from "@/components/dashboard/DashboardClient"
 import { checkHasAccess } from "@/lib/access"
 import { getCourseLanguage } from "@/lib/course-language"
@@ -11,8 +11,53 @@ import { getUserPermissions } from "@/lib/permissions"
 
 import { getLocale } from "next-intl/server"
 
+const COURSE_LANGUAGE_LABELS: Record<CourseLanguage, string> = {
+    typescript: "TypeScript",
+    python: "Python",
+    csharp: "C#",
+}
+
+function getTaskBadges(task: { title: string; description: string; type: string }, courseLanguage: CourseLanguage) {
+    const title = (task.title || '').toLowerCase()
+    const desc = (task.description || '').toLowerCase()
+    const text = `${title} ${desc}`
+    const badges: { label: string; color: string }[] = []
+
+    if (task.type === 'quiz') {
+        badges.push({ label: 'Quiz', color: 'bg-purple-500/10 border-purple-500/20 text-purple-400' })
+        return badges
+    }
+
+    badges.push({
+        label: COURSE_LANGUAGE_LABELS[courseLanguage],
+        color: 'bg-blue-500/10 border-blue-500/20 text-blue-400',
+    })
+
+    if (text.includes('locator') || text.includes('selector') || text.includes('getby') || text.includes('селектор') || text.includes('локатор')) {
+        badges.push({ label: 'Locators', color: 'bg-purple-500/10 border-purple-500/20 text-purple-400' })
+    }
+
+    if (text.includes('expect') || text.includes('tohave') || text.includes('tobe') || text.includes('assert') || text.includes('перевірк')) {
+        badges.push({ label: 'Assertions', color: 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400' })
+    }
+
+    if (text.includes('click') || text.includes('fill') || text.includes('press') || text.includes('дії') || text.includes('action')) {
+        badges.push({ label: 'Actions', color: 'bg-cyan-500/10 border-cyan-500/20 text-cyan-400' })
+    }
+
+    if (/\b(?:api|endpoint|apirequestcontext|apirequest|http status|http request)\b|ендпо[иії]нт|эндпоинт|\/api\//i.test(text)) {
+        badges.push({ label: 'API', color: 'bg-amber-500/10 border-amber-500/20 text-amber-400' })
+    }
+
+    if (text.includes('hook') || text.includes('beforeeach') || text.includes('aftereach') || text.includes('fixture')) {
+        badges.push({ label: 'Hooks', color: 'bg-indigo-500/10 border-indigo-500/20 text-indigo-400' })
+    }
+
+    return badges.slice(0, 2)
+}
+
 export default async function Dashboard() {
-    const session = await auth()
+    const session = await getPageSession()
 
     if (!session?.user) {
         redirect("/")
@@ -22,49 +67,32 @@ export default async function Dashboard() {
         redirect("/setup")
     }
 
-    const locale = await getLocale()
-
-    const userWithRole = await db.select({
-        id: users.id,
-        programmingLanguage: users.programmingLanguage,
-        createdAt: users.createdAt,
-        firstName: users.firstName,
-        telegram: users.telegram,
-        telegramChatId: users.telegramChatId,
-        whatsapp: users.whatsapp,
-        dynamicRole: {
-            id: roles.id,
-            name: roles.name,
-            maxTrackOrder: roles.maxTrackOrder,
-            hasPracticeAccess: roles.hasPracticeAccess,
-        }
-    })
-        .from(users)
-        .leftJoin(roles, eq(users.dynamicRoleId, roles.id))
-        .where(eq(users.id, session.user.id!))
-        .then(res => res[0])
+    const [locale, learner] = await Promise.all([getLocale(), getLearner(session.user.id!)])
 
     // Check free trial / subscription access
     const hasAccess = await checkHasAccess(
         session.user.id!,
         (session.user as any).role,
-        userWithRole?.createdAt ?? null
+        learner?.createdAt ?? null
     )
     if (!hasAccess) redirect("/pricing")
 
     const userId = session.user.id!
-    const courseLanguage = getCourseLanguage(userWithRole?.programmingLanguage)
+    const courseLanguage = getCourseLanguage(learner?.programmingLanguage)
     const courseTracks = db.select({ id: tracks.id }).from(tracks).where(eq(tracks.courseLanguage, courseLanguage))
     const trackedTask = inArray(tasks.trackId, courseTracks)
     const courseFilter = courseLanguage === "typescript" ? or(trackedTask, isNull(tasks.trackId)) : trackedTask
     const courseTasks = db.select({ id: tasks.id }).from(tasks).where(courseFilter)
     const courseResult = inArray(results.taskId, courseTasks)
-    const [permissions, allTracks, allTasks, userResults, userSubmissions, boards] = await Promise.all([
+    const [permissions, allTracks, allTasks, userResults, userSubmissions] = await Promise.all([
         getUserPermissions(userId, (session.user as any).role),
         db.select().from(tracks).where(eq(tracks.courseLanguage, courseLanguage)).orderBy(asc(tracks.order)),
         db.select({
-            id: tasks.id, trackId: tasks.trackId, title: tasks.title, titleRu: tasks.titleRu, titleEn: tasks.titleEn,
-            description: tasks.description, descriptionRu: tasks.descriptionRu, descriptionEn: tasks.descriptionEn,
+            id: tasks.id, trackId: tasks.trackId,
+            title: locale === "en" ? sql<string>`coalesce(nullif(${tasks.titleEn}, ''), ${tasks.title})`
+                : locale === "ru" ? sql<string>`coalesce(nullif(${tasks.titleRu}, ''), ${tasks.title})` : tasks.title,
+            description: locale === "en" ? sql<string>`coalesce(nullif(${tasks.descriptionEn}, ''), ${tasks.description})`
+                : locale === "ru" ? sql<string>`coalesce(nullif(${tasks.descriptionRu}, ''), ${tasks.description})` : tasks.description,
             type: tasks.type, difficulty: tasks.difficulty, numbering: tasks.numbering, order: tasks.order, isActive: tasks.isActive,
         }).from(tasks).where(courseFilter).orderBy(asc(tasks.order), asc(tasks.id)),
         db.select({ taskId: results.taskId, status: results.status, createdAt: results.createdAt }).from(results)
@@ -74,7 +102,6 @@ export default async function Dashboard() {
             createdAt: taskSubmissions.createdAt, code: taskSubmissions.code,
         }).from(taskSubmissions).where(and(eq(taskSubmissions.userId, userId), inArray(taskSubmissions.taskId, courseTasks)))
             .orderBy(desc(taskSubmissions.createdAt), desc(taskSubmissions.id)),
-        db.select().from(projectBoards),
     ])
 
     const isAdmin = (session.user as any).role === "admin"
@@ -85,10 +112,9 @@ export default async function Dashboard() {
         description: locale === 'en' ? (t.descriptionEn || t.description) : locale === 'ru' ? (t.descriptionRu || t.description) : t.description,
     }))
 
-    const localizedTasks = allTasks.map(t => ({
-        ...t,
-        title: locale === 'en' ? (t.titleEn || t.title) : locale === 'ru' ? (t.titleRu || t.title) : t.title,
-        description: locale === 'en' ? (t.descriptionEn || t.description) : locale === 'ru' ? (t.descriptionRu || t.description) : t.description,
+    const localizedTasks = allTasks.map(({ description, ...task }) => ({
+        ...task,
+        badges: getTaskBadges({ ...task, description }, courseLanguage),
     }))
 
     const visibleTracks = isAdmin ? localizedTracks : localizedTracks.filter(t => t.isActive)
@@ -181,7 +207,7 @@ export default async function Dashboard() {
     const rejectedCount = Object.values(statusMap).filter(s => s === "rejected").length
 
     // We prompt them if they haven't connected the bot
-    const hasContacts = Boolean(userWithRole?.telegramChatId)
+    const hasContacts = Boolean(learner?.telegramChatId)
 
     return (
         <DashboardClient
@@ -189,7 +215,7 @@ export default async function Dashboard() {
             userId={session.user.id!}
             botUsername={process.env.TELEGRAM_BOT_USERNAME || 'PlaywrightMentorBot'}
             tracks={visibleTracks as any}
-            tasks={visibleTasks as any}
+            tasks={visibleTasks}
             statusMap={statusMap}
             paidLevelOneTaskIds={permissions.isDemo ? visibleTasks.filter(task =>
                 isPaidLevelOneLesson(visibleTracks.find(track => track.id === task.trackId)?.order ?? null, task.order)
@@ -198,9 +224,8 @@ export default async function Dashboard() {
             isAdmin={isAdmin}
             userName={session.user.name}
             userImage={session.user.image}
-            firstName={userWithRole?.firstName}
+            firstName={learner?.firstName}
             hasContacts={hasContacts}
-            projects={boards as any}
             role={{
                 id: permissions.roleId ?? 1,
                 name: permissions.roleName,

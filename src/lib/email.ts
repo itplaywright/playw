@@ -12,6 +12,17 @@ const transporter = nodemailer.createTransport({
     },
 })
 
+export const learningReminderEmailConfigured = Boolean(process.env.SMTP_USER && process.env.SMTP_PASSWORD)
+
+export async function sendLearningReminderEmail(to: string, subject: string, text: string) {
+    await transporter.sendMail({
+        from: process.env.SMTP_FROM || process.env.SMTP_USER,
+        to,
+        subject,
+        text,
+    })
+}
+
 interface SendFeedbackEmailProps {
     toEmail: string
     userName: string

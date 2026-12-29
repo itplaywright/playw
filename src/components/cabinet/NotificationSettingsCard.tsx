@@ -8,12 +8,15 @@ import { toast } from "sonner"
 interface NotificationSettingsCardProps {
     initialEmail: boolean
     initialTelegram: boolean
+    initialLearningReminders: boolean
     hasTelegram: boolean
     userId: string
 }
 
 const copy = {
     uk: {
+        reminders: "Нагадування про навчання",
+        remindersDesc: "Після перерви або завершення демо. У підключений Telegram або на email за вашими налаштуваннями.",
         title: "Сповіщення",
         subtitle: "Оберіть, куди отримувати відповіді ментора та важливі оновлення",
         emailLabel: "Email-сповіщення",
@@ -26,6 +29,8 @@ const copy = {
         error: "Не вдалося зберегти налаштування",
     },
     ru: {
+        reminders: "Напоминания об обучении",
+        remindersDesc: "После перерыва или завершения демо. В подключённый Telegram или на email по вашим настройкам.",
         title: "Уведомления",
         subtitle: "Выберите, куда получать ответы ментора и важные обновления",
         emailLabel: "Email-уведомления",
@@ -38,6 +43,8 @@ const copy = {
         error: "Не удалось сохранить настройки",
     },
     en: {
+        reminders: "Learning reminders",
+        remindersDesc: "After a break or demo completion. Delivered via your connected Telegram or email according to your settings.",
         title: "Notifications",
         subtitle: "Choose how you want to receive mentor feedback and updates",
         emailLabel: "Email notifications",
@@ -54,6 +61,7 @@ const copy = {
 export default function NotificationSettingsCard({
     initialEmail,
     initialTelegram,
+    initialLearningReminders,
     hasTelegram,
     userId,
 }: NotificationSettingsCardProps) {
@@ -61,12 +69,13 @@ export default function NotificationSettingsCard({
     const t = copy[locale as keyof typeof copy] || copy.uk
     const [notifyEmail, setNotifyEmail] = useState(initialEmail)
     const [notifyTelegram, setNotifyTelegram] = useState(initialTelegram)
+    const [notifyLearningReminders, setNotifyLearningReminders] = useState(initialLearningReminders)
     const telegramEnabled = hasTelegram && notifyTelegram
     const [saving, setSaving] = useState(false)
 
-    const toggle = async (field: "notifyEmail" | "notifyTelegram", nextVal: boolean) => {
-        if (field === "notifyEmail") setNotifyEmail(nextVal)
-        else setNotifyTelegram(nextVal)
+    const toggle = async (field: "notifyEmail" | "notifyTelegram" | "notifyLearningReminders", nextVal: boolean) => {
+        const setters = { notifyEmail: setNotifyEmail, notifyTelegram: setNotifyTelegram, notifyLearningReminders: setNotifyLearningReminders }
+        setters[field](nextVal)
 
         setSaving(true)
         try {
@@ -78,8 +87,7 @@ export default function NotificationSettingsCard({
             if (!res.ok) throw new Error()
             toast.success(t.saved)
         } catch {
-            if (field === "notifyEmail") setNotifyEmail(!nextVal)
-            else setNotifyTelegram(!nextVal)
+            setters[field](!nextVal)
             toast.error(t.error)
         } finally {
             setSaving(false)
@@ -96,6 +104,15 @@ export default function NotificationSettingsCard({
                     <p className="text-sm text-muted-foreground mt-1">{t.subtitle}</p>
                 </div>
 
+                <label className="flex items-center justify-between gap-4 rounded-2xl border border-border bg-secondary/30 p-4">
+                    <span>
+                        <span className="block text-sm font-bold">{t.reminders}</span>
+                        <span className="block text-xs text-muted-foreground">{t.remindersDesc}</span>
+                    </span>
+                    <input type="checkbox" role="switch" className="size-5 shrink-0 accent-blue-600"
+                        checked={notifyLearningReminders} disabled={saving}
+                        onChange={event => void toggle("notifyLearningReminders", event.target.checked)} />
+                </label>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="flex items-center justify-between gap-4 p-4 rounded-2xl border border-border bg-secondary/30">
                         <div className="flex items-start gap-3">

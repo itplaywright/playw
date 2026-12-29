@@ -2,6 +2,7 @@ import { db } from "@/db"
 import { results, taskSubmissions, users } from "@/db/schema"
 import { getCourseLanguage } from "@/lib/course-language"
 import { getCourseProgress } from "@/lib/course-progress"
+import { dailyJoke, kyivHour } from "@/lib/daily-reminder"
 import { learningReminderEmailConfigured, sendLearningReminderEmail } from "@/lib/email"
 import { getUserPermissions } from "@/lib/permissions"
 import { and, asc, eq, gt, isNull, lt, lte, or, sql } from "drizzle-orm"
@@ -44,6 +45,11 @@ export async function GET(request: Request) {
 
     const token = process.env.TELEGRAM_BOT_TOKEN
     const now = new Date()
+    const hour = kyivHour(now)
+    if (hour < 10 || hour >= 18) return NextResponse.json({ sent: 0, failed: 0 })
+    const today = new Date(now)
+    today.setUTCHours(0, 0, 0, 0)
+    const oneDayAgo = new Date(now.getTime() - day)
     const threeDaysAgo = new Date(now.getTime() - 3 * day)
     const sevenDaysAgo = new Date(now.getTime() - 7 * day)
     const fourteenDaysAgo = new Date(now.getTime() - 14 * day)
@@ -62,7 +68,11 @@ export async function GET(request: Request) {
     )
     const eligible = and(
         eq(users.role, "user"), eq(users.isBlocked, false), eq(users.onboardingCompleted, true),
-        gt(activity, fourteenDaysAgo), lte(activity, threeDaysAgo), reminderDue,
+        or(isNull(users.learningReminderSentAt), lt(users.learningReminderSentAt, today)),
+        or(
+            sql`${users.dailyReminderSince} is not null and ${activity} <= ${oneDayAgo}`,
+            and(isNull(users.dailyReminderSince), gt(activity, fourteenDaysAgo), lte(activity, threeDaysAgo), reminderDue),
+        ),
         or(
             token ? sql`${users.notifyLearningReminders} and ${users.telegramChatId} <> '' and coalesce(${users.notifyTelegram}, true)` : undefined,
             learningReminderEmailConfigured ? sql`${users.emailLearningReminders} and ${users.email} <> '' and coalesce(${users.notifyEmail}, true)` : undefined,
@@ -76,6 +86,7 @@ export async function GET(request: Request) {
     while (Date.now() - now.getTime() < 40_000) {
         const candidates = await db.select({
             id: users.id, locale: users.interfaceLocale, language: users.programmingLanguage,
+            daily: users.dailyReminderSince,
             email: users.email, telegram: users.telegramChatId,
             notifyEmail: users.notifyEmail, notifyTelegram: users.notifyTelegram,
             telegramReminders: users.notifyLearningReminders, emailReminders: users.emailLearningReminders,
@@ -91,7 +102,7 @@ export async function GET(request: Request) {
                 const permissions = await getUserPermissions(user.id, "user")
                 const progress = await getCourseProgress(user.id, getCourseLanguage(user.language), permissions)
                 if (progress.pending) continue
-                const demo = !user.demoSentAt && progress.paidNext
+                const demo = !user.demoSentAt && !user.daily ? progress.paidNext : undefined
                 const lesson = demo || progress.next
                 if (!lesson) continue
                 const locale = user.locale === "ru" || user.locale === "en" ? user.locale : "uk"
@@ -99,9 +110,11 @@ export async function GET(request: Request) {
                 const title = (locale === "ru" ? lesson.titleRu : locale === "en" ? lesson.titleEn : null) || lesson.title
                 const link = new URL(demo ? `/${locale}/pricing` : `/${locale}/tasks/${lesson.id}`, origin)
                 const settingsLink = new URL(`/${locale}/cabinet?tab=overview`, origin)
+                const intro = user.daily ? await dailyJoke(locale, title)
+                    : demo ? messages.demo(title) : messages.resume(title)
                 const message = [
-                    demo ? messages.demo(title) : messages.resume(title),
-                    !demo && Number(user.later) ? messages.later : "",
+                    intro,
+                    !user.daily && !demo && Number(user.later) ? messages.later : "",
                     link.href,
                     `${messages.settings}: ${settingsLink.href}`,
                 ].filter(Boolean).join("\n\n")
@@ -110,7 +123,9 @@ export async function GET(request: Request) {
                 const [claim] = await db.update(users).set({
                     learningReminderSentAt: new Date(),
                     ...(demo ? { demoCompletionReminderSentAt: new Date() } : {}),
-                }).where(and(eq(users.id, user.id), eligible, demo ? isNull(users.demoCompletionReminderSentAt) : undefined))
+                }).where(and(eq(users.id, user.id), eligible,
+                    user.daily ? eq(users.dailyReminderSince, user.daily) : isNull(users.dailyReminderSince),
+                    demo ? isNull(users.demoCompletionReminderSentAt) : undefined))
                 if (!claim.affectedRows) continue
 
                 if (user.telegramReminders && token && user.telegram && user.notifyTelegram !== false) {

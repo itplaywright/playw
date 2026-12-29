@@ -28,7 +28,7 @@ const MODELS = [
     "gemini-flash-latest"
 ]
 
-export async function callGemini(systemPrompt: string, userPrompt: string): Promise<string> {
+export async function callGemini(systemPrompt: string, userPrompt: string, signal?: AbortSignal): Promise<string> {
     const apiKeys = [
         process.env.GEMINI_API_KEY,
         process.env.GEMINI_API_KEY_2,
@@ -43,9 +43,11 @@ export async function callGemini(systemPrompt: string, userPrompt: string): Prom
 
     for (const apiKey of apiKeys) {
         for (const model of MODELS) {
+            signal?.throwIfAborted()
             try {
                 const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
                     method: 'POST',
+                    signal,
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
                         contents: [{ parts: [{ text: fullPrompt }] }]

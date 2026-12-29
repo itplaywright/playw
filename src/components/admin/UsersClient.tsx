@@ -68,6 +68,7 @@ export interface UserData {
     learningPath: "theory" | "practice" | null
     programmingLanguage: string | null
     interfaceLocale: string | null
+    dailyReminderSince?: Date | string | null
     role: "user" | "admin" | null
     dynamicRoleId: number | null
     isBlocked: boolean | null
@@ -357,6 +358,44 @@ export default function UsersClient({ initialUsers, roles, totalTasks, initialPr
     const [sortBy, setSortBy] = useState<"newest" | "oldest" | "tasks" | "email" | "name">("newest")
     const [viewMode, setViewMode] = useState<"table" | "cards">("table")
     const [selectedUser, setSelectedUser] = useState<UserData | null>(null)
+    const [savingReminder, setSavingReminder] = useState(false)
+    const reminderCopy = {
+        uk: {
+            title: "Щоденне AI-нагадування з гумором",
+            hint: "Після 24 годин без активності, один раз удень за Києвом. Пауза на час рев’ю. Канал обирає студент.",
+            error: "Не вдалося зберегти налаштування нагадувань",
+        },
+        ru: {
+            title: "Ежедневное AI-напоминание с юмором",
+            hint: "После 24 часов без активности, раз в день по киевскому времени. Пауза на время ревью. Канал выбирает студент.",
+            error: "Не удалось сохранить настройки напоминаний",
+        },
+        en: {
+            title: "Daily AI reminder with humour",
+            hint: "After 24 hours of inactivity, once a day during Kyiv daytime. Paused during review. Uses the student’s notification preferences.",
+            error: "Could not save reminder settings",
+        },
+    }[locale === "ru" || locale === "en" ? locale : "uk"]
+
+    const toggleDailyReminder = async (id: string, enabled: boolean) => {
+        setSavingReminder(true)
+        try {
+            const response = await fetch("/api/admin/users/daily-reminder", {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ id, enabled }),
+            })
+            if (!response.ok) throw new Error()
+            const { dailyReminderSince } = await response.json()
+            const update = (user: UserData) => user.id === id ? { ...user, dailyReminderSince } : user
+            setUsers(previous => previous.map(update))
+            setSelectedUser(previous => previous && update(previous))
+        } catch {
+            toast.error(reminderCopy.error)
+        } finally {
+            setSavingReminder(false)
+        }
+    }
     const [isUpdating, setIsUpdating] = useState<Record<string, boolean>>({})
     const [copiedId, setCopiedId] = useState<string | null>(null)
 
@@ -1417,6 +1456,18 @@ export default function UsersClient({ initialUsers, roles, totalTasks, initialPr
                                 </button>
                             </div>
 
+                            {selectedUser.role === "user" && (
+                                <label className="flex items-center justify-between gap-4 rounded-2xl border border-violet-500/30 bg-violet-500/5 p-4">
+                                    <span>
+                                        <span className="block text-sm font-bold">{reminderCopy.title}</span>
+                                        <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">{reminderCopy.hint}</span>
+                                    </span>
+                                    <input type="checkbox" role="switch" className="size-5 shrink-0 accent-violet-600"
+                                        disabled={savingReminder || Boolean(selectedUser.isBlocked && !selectedUser.dailyReminderSince)}
+                                        checked={Boolean(selectedUser.dailyReminderSince)}
+                                        onChange={event => void toggleDailyReminder(selectedUser.id, event.target.checked)} />
+                                </label>
+                            )}
                             {/* Learning Progress */}
                             <div className="space-y-3 p-4 rounded-2xl bg-secondary/30 border border-border">
                                 <div className="flex items-center justify-between">

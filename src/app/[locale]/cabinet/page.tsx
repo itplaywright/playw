@@ -31,6 +31,7 @@ export default async function UserCabinetPage() {
             notifyTelegram: true,
             notifyLearningReminders: true,
             emailLearningReminders: true,
+            dailyReminderSince: true,
             telegramChatId: true,
         },
     })
@@ -63,6 +64,7 @@ export default async function UserCabinetPage() {
                         initialTelegram={prefs?.notifyTelegram ?? true}
                         initialLearningReminders={prefs?.notifyLearningReminders ?? false}
                         initialEmailReminders={prefs?.emailLearningReminders ?? true}
+                        daily={Boolean(prefs?.dailyReminderSince)}
                         hasTelegram={Boolean(prefs?.telegramChatId)}
                         userId={session.user.id}
                     />

@@ -51,6 +51,7 @@ export const users = mysqlTable("user", {
     notifyLearningReminders: boolean("notify_learning_reminders").notNull().default(false),
     emailLearningReminders: boolean("email_learning_reminders").notNull().default(true),
     learningReminderSentAt: timestamp("learning_reminder_sent_at"),
+    dailyReminderSince: timestamp("daily_reminder_since"),
     demoCompletionReminderSentAt: timestamp("demo_completion_reminder_sent_at"),
     firstName: varchar("first_name", { length: 255 }),
     lastName: varchar("last_name", { length: 255 }),

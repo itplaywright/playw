@@ -21,6 +21,7 @@ export default async function AdminUsersPage() {
         learningPath: users.learningPath,
         programmingLanguage: users.programmingLanguage,
         interfaceLocale: users.interfaceLocale,
+        dailyReminderSince: users.dailyReminderSince,
         role: users.role,
         dynamicRoleId: users.dynamicRoleId,
         isBlocked: users.isBlocked,

@@ -10,12 +10,14 @@ interface NotificationSettingsCardProps {
     initialTelegram: boolean
     initialLearningReminders: boolean
     initialEmailReminders: boolean
+    daily: boolean
     hasTelegram: boolean
     userId: string
 }
 
 const copy = {
     uk: {
+        daily: "Щодня після 24 годин без активності. Якщо обрано обидва канали, нагадування прийде лише в Telegram.",
         reminders: "Нагадування про навчання",
         remindersDesc: "Після 3 і 7 днів перерви. Якщо обрано обидва канали, нагадування прийде лише в Telegram.",
         title: "Сповіщення",
@@ -30,6 +32,7 @@ const copy = {
         error: "Не вдалося зберегти налаштування",
     },
     ru: {
+        daily: "Ежедневно после 24 часов без активности. Если выбраны оба канала, напоминание придёт только в Telegram.",
         reminders: "Напоминания об обучении",
         remindersDesc: "После 3 и 7 дней перерыва. Если выбраны оба канала, напоминание придёт только в Telegram.",
         title: "Уведомления",
@@ -44,6 +47,7 @@ const copy = {
         error: "Не удалось сохранить настройки",
     },
     en: {
+        daily: "Daily after 24 hours of inactivity. If both channels are selected, reminders go to Telegram only.",
         reminders: "Learning reminders",
         remindersDesc: "After 3 and 7 days away. If both channels are selected, reminders go to Telegram only.",
         title: "Notifications",
@@ -64,6 +68,7 @@ export default function NotificationSettingsCard({
     initialTelegram,
     initialLearningReminders,
     initialEmailReminders,
+    daily,
     hasTelegram,
     userId,
 }: NotificationSettingsCardProps) {
@@ -109,7 +114,7 @@ export default function NotificationSettingsCard({
 
                 <fieldset className="rounded-2xl border border-border bg-secondary/30 p-4">
                     <legend className="px-1 text-sm font-bold">{t.reminders}</legend>
-                    <p className="text-xs text-muted-foreground">{t.remindersDesc}</p>
+                    <p className="text-xs text-muted-foreground">{daily ? t.daily : t.remindersDesc}</p>
                     <div className="mt-3 flex flex-wrap gap-5 text-sm">
                         <label className="flex items-center gap-2 has-disabled:opacity-50">
                             <input type="checkbox" className="size-5 accent-blue-600"

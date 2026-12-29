@@ -1,7 +1,6 @@
 "use client"
 
 import { useState } from "react"
-import { motion } from "framer-motion"
 import Link from "next/link"
 import { ArrowRight, CheckCircle2, Flame, ShieldCheck, Terminal, Sparkles, GitPullRequest, FileCode2 } from "lucide-react"
 import { useLocale } from "next-intl"
@@ -72,10 +71,7 @@ export default function Hero() {
             <div className="container mx-auto px-4 max-w-7xl">
                 <div className="flex flex-col lg:flex-row items-center gap-10 lg:gap-10">
                     {/* Left Copy */}
-                    <motion.div
-                        initial={{ opacity: 0, y: 20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.55 }}
+                    <div
                         className="flex-1 text-center lg:text-left min-w-0"
                     >
                         <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-amber-500/40 bg-amber-500/10 px-4 py-1.5 text-xs sm:text-sm font-black tracking-wide text-amber-300 shadow-lg shadow-amber-500/10">
@@ -131,13 +127,10 @@ export default function Hero() {
                                 {copy.trust3}
                             </span>
                         </div>
-                    </motion.div>
+                    </div>
 
                     {/* Right Senior Engineering IDE */}
-                    <motion.div
-                        initial={{ opacity: 0, y: 16 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.6, delay: 0.1 }}
+                    <div
                         className="flex-1 w-full min-w-0 max-w-2xl lg:max-w-none"
                     >
                         <div className="rounded-3xl border border-white/15 bg-[#0B1120]/95 backdrop-blur-2xl shadow-2xl shadow-blue-950/60 overflow-hidden">
@@ -263,7 +256,7 @@ export default function Hero() {
                                 </div>
                             </div>
                         </div>
-                    </motion.div>
+                    </div>
                 </div>
             </div>
         </section>

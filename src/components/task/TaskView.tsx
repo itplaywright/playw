@@ -10,6 +10,7 @@ import remarkGfm from "remark-gfm"
 import PseudoVideoPlayer from "./PseudoVideoPlayer"
 import { resolveTaskDraft } from "@/lib/task-draft"
 import CodeEditor from "@/components/editor/Monaco"
+import { MONACO_ASSET_ROOT } from "@/lib/monaco-assets"
 import { Link } from "@/i18n/routing"
 import { useTranslations, useLocale } from "next-intl"
 import { CheckCircle2, Clock, Terminal, BookOpen, ShieldCheck, MessageSquare, X, Info, Code2, AlertTriangle, ArrowRight, RotateCcw, Copy, ChevronDown } from "lucide-react"
@@ -757,12 +758,15 @@ export default function TaskView({ task, courseLanguage = "typescript", starterV
                                     <span className="font-mono text-blue-500 dark:text-blue-400 font-bold">{courseLanguage === "csharp" ? "C# · .NET 10" : courseLanguage === "python" ? "Python" : "TypeScript"}</span>
                                 </div>
                             </div>
-                            <div className="h-[44dvh] min-h-64 lg:h-auto lg:flex-1 lg:min-h-0">
-                                <CodeEditor
-                                    language={courseLanguage}
-                                    value={code}
-                                    onChange={(val) => setCode(val || "")}
-                                />
+                            <div className="relative h-[44dvh] min-h-64 overflow-hidden lg:h-auto lg:flex-1 lg:min-h-0">
+                                <link rel="preload" as="script" href={MONACO_ASSET_ROOT + "/vs/loader.js"} />
+                                <div className="absolute inset-0">
+                                    <CodeEditor
+                                        language={courseLanguage}
+                                        value={code}
+                                        onChange={(val) => setCode(val || "")}
+                                    />
+                                </div>
                             </div>
                             {showDemoUpgrade && (testPassedLocally || passedDemoFinal) && (
                                 <aside role="status" className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-emerald-500/20 bg-emerald-500/10 px-4 py-3">

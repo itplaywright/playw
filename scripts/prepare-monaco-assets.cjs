@@ -1,0 +1,13 @@
+const fs = require("node:fs")
+const path = require("node:path")
+const root = path.resolve(__dirname, "..")
+const packageRoot = path.dirname(require.resolve("monaco-editor/package.json"))
+const version = require("monaco-editor/package.json").version
+if (version !== "0.55.1") throw new Error("Update the Monaco asset URL and cache header before changing Monaco version")
+const dest = path.join(root, "public", "vendor", "monaco", version)
+const source = path.join(packageRoot, "min", "vs")
+if (!fs.existsSync(path.join(source, "loader.js"))) throw new Error("Monaco AMD loader missing")
+fs.mkdirSync(dest, { recursive: true })
+fs.cpSync(source, path.join(dest, "vs"), { recursive: true, force: true })
+for (const notice of ["LICENSE", "ThirdPartyNotices.txt"]) fs.copyFileSync(path.join(packageRoot, notice), path.join(dest, notice))
+console.log("Prepared pinned Monaco 0.55.1 static assets")

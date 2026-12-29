@@ -1,10 +1,11 @@
 import { getTranslations } from "next-intl/server"
+import { Suspense } from "react"
 import { publicMetadata, websiteSchema } from "@/lib/seo"
-import { auth } from "@/lib/auth"
+import { getPageSession } from "@/lib/page-session"
 import { redirect } from "next/navigation"
 import { db } from "@/db"
 import { settings, customBlocks } from "@/db/schema"
-import { eq, and, asc } from "drizzle-orm"
+import { eq, and, asc, inArray } from "drizzle-orm"
 import ReactMarkdown from "react-markdown"
 
 import Hero from "@/components/landing/Hero"
@@ -31,7 +32,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 
 export default async function Home(props: { params: Promise<{ locale: string }> }) {
   const params = await props.params;
-  const session = await auth()
+  const session = await getPageSession()
 
   if (session?.user) {
     redirect("/dashboard")
@@ -39,8 +40,25 @@ export default async function Home(props: { params: Promise<{ locale: string }> 
 
   const metadata = await getTranslations({ locale: params.locale, namespace: "Metadata" })
 
+  return (
+    <main className="min-h-screen bg-[#020617] text-white selection:bg-blue-500/30 overflow-x-hidden">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: websiteSchema(params.locale, metadata("description")) }} />
+      <Hero />
+      <BrutalValueSection />
+      <SeniorCodeShowcase />
+      <Suspense fallback={<div aria-hidden="true" className="min-h-[24rem]" />}>
+        <LandingSections locale={params.locale} />
+      </Suspense>
+    </main>
+  )
+}
+
+async function LandingSections({ locale }: { locale: string }) {
   // Load landing page settings
-  const allSettings = await db.select().from(settings)
+  const allSettings = await db.select({ key: settings.key, value: settings.value }).from(settings).where(inArray(settings.key, [
+    "landing_languages", "landing_audience", "landing_how_it_works", "landing_setup", "landing_skills",
+    "landing_curriculum", "landing_dashboard", "landing_why_playwright", "landing_cta", "landing_faq"
+  ]))
   const config = allSettings.reduce((acc, item) => {
     acc[item.key] = item.value
     return acc
@@ -52,15 +70,11 @@ export default async function Home(props: { params: Promise<{ locale: string }> 
   // Fetch custom blocks
   const customBlocksData = await db.select()
       .from(customBlocks)
-      .where(and(eq(customBlocks.isVisible, true), eq(customBlocks.locale, params.locale)))
+      .where(and(eq(customBlocks.isVisible, true), eq(customBlocks.locale, locale)))
       .orderBy(asc(customBlocks.order))
 
   return (
-    <main className="min-h-screen bg-[#020617] text-white selection:bg-blue-500/30 overflow-x-hidden">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: websiteSchema(params.locale, metadata("description")) }} />
-      <Hero />
-      <BrutalValueSection />
-      <SeniorCodeShowcase />
+    <>
       {isVisible("landing_languages") && <LanguagesBlocks />}
       {isVisible("landing_audience") && <TargetAudience />}
       {isVisible("landing_how_it_works") && <HowItWorks />}
@@ -85,6 +99,6 @@ export default async function Home(props: { params: Promise<{ locale: string }> 
 
       {isVisible("landing_cta") && <CallToAction />}
       {isVisible("landing_faq") && <FAQ />}
-    </main>
+    </>
   )
 }

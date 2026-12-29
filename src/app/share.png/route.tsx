@@ -6,7 +6,7 @@ export function GET() {
     return new ImageResponse(
         <div style={{ display: "flex", width: "100%", height: "100%", flexDirection: "column", padding: 76,
             background: "linear-gradient(120deg, #020617 15%, #172554 100%)", color: "white" }}>
-            <div style={{ fontSize: 32, color: "#67e8f9", letterSpacing: 4 }}>IT PLAYWRIGHT</div>
+            <div style={{ fontSize: 32, color: "#67e8f9", letterSpacing: 4 }}>QACODE.ONLINE</div>
             <div style={{ fontSize: 100, marginTop: 60 }}>Playwright</div>
             <div style={{ fontSize: 76, color: "#a5b4fc" }}>Test Automation</div>
             <div style={{ display: "flex", marginTop: 66 }}>

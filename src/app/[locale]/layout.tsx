@@ -3,6 +3,7 @@ import SiteAnalytics from "@/components/SiteAnalytics"
 export const dynamic = "force-dynamic";
 
 import type { Metadata } from "next";
+import { siteOrigin } from "@/lib/site-url";
 import { Geist, Geist_Mono } from "next/font/google";
 import "../globals.css";
 import DynamicHeader from "@/components/layout/DynamicHeader";
@@ -34,9 +35,15 @@ const geistMono = Geist_Mono({
 export async function generateMetadata(props: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const params = await props.params;
   const t = await getTranslations({ locale: params.locale, namespace: 'Metadata' });
+  const title = t('title');
+  const description = t('description');
+  const image = { url: `${siteOrigin}/share.png`, width: 1200, height: 630, alt: 'QACode — Playwright Test Automation' };
   return {
-    title: t('title'),
-    description: t('description'),
+    metadataBase: new URL(siteOrigin),
+    title,
+    description,
+    openGraph: { type: 'website', siteName: 'QACode', title, description, images: [image] },
+    twitter: { card: 'summary_large_image', title, description, images: [image] },
   };
 }
 

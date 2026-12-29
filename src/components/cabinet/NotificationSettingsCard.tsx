@@ -9,6 +9,7 @@ interface NotificationSettingsCardProps {
     initialEmail: boolean
     initialTelegram: boolean
     initialLearningReminders: boolean
+    initialEmailReminders: boolean
     hasTelegram: boolean
     userId: string
 }
@@ -16,7 +17,7 @@ interface NotificationSettingsCardProps {
 const copy = {
     uk: {
         reminders: "Нагадування про навчання",
-        remindersDesc: "Після перерви або завершення демо. У підключений Telegram або на email за вашими налаштуваннями.",
+        remindersDesc: "Після 3 і 7 днів перерви. Якщо обрано обидва канали, нагадування прийде лише в Telegram.",
         title: "Сповіщення",
         subtitle: "Оберіть, куди отримувати відповіді ментора та важливі оновлення",
         emailLabel: "Email-сповіщення",
@@ -30,7 +31,7 @@ const copy = {
     },
     ru: {
         reminders: "Напоминания об обучении",
-        remindersDesc: "После перерыва или завершения демо. В подключённый Telegram или на email по вашим настройкам.",
+        remindersDesc: "После 3 и 7 дней перерыва. Если выбраны оба канала, напоминание придёт только в Telegram.",
         title: "Уведомления",
         subtitle: "Выберите, куда получать ответы ментора и важные обновления",
         emailLabel: "Email-уведомления",
@@ -44,7 +45,7 @@ const copy = {
     },
     en: {
         reminders: "Learning reminders",
-        remindersDesc: "After a break or demo completion. Delivered via your connected Telegram or email according to your settings.",
+        remindersDesc: "After 3 and 7 days away. If both channels are selected, reminders go to Telegram only.",
         title: "Notifications",
         subtitle: "Choose how you want to receive mentor feedback and updates",
         emailLabel: "Email notifications",
@@ -62,6 +63,7 @@ export default function NotificationSettingsCard({
     initialEmail,
     initialTelegram,
     initialLearningReminders,
+    initialEmailReminders,
     hasTelegram,
     userId,
 }: NotificationSettingsCardProps) {
@@ -70,11 +72,12 @@ export default function NotificationSettingsCard({
     const [notifyEmail, setNotifyEmail] = useState(initialEmail)
     const [notifyTelegram, setNotifyTelegram] = useState(initialTelegram)
     const [notifyLearningReminders, setNotifyLearningReminders] = useState(initialLearningReminders)
+    const [emailLearningReminders, setEmailLearningReminders] = useState(initialEmailReminders)
     const telegramEnabled = hasTelegram && notifyTelegram
     const [saving, setSaving] = useState(false)
 
-    const toggle = async (field: "notifyEmail" | "notifyTelegram" | "notifyLearningReminders", nextVal: boolean) => {
-        const setters = { notifyEmail: setNotifyEmail, notifyTelegram: setNotifyTelegram, notifyLearningReminders: setNotifyLearningReminders }
+    const toggle = async (field: "notifyEmail" | "notifyTelegram" | "notifyLearningReminders" | "emailLearningReminders", nextVal: boolean) => {
+        const setters = { notifyEmail: setNotifyEmail, notifyTelegram: setNotifyTelegram, notifyLearningReminders: setNotifyLearningReminders, emailLearningReminders: setEmailLearningReminders }
         setters[field](nextVal)
 
         setSaving(true)
@@ -104,15 +107,24 @@ export default function NotificationSettingsCard({
                     <p className="text-sm text-muted-foreground mt-1">{t.subtitle}</p>
                 </div>
 
-                <label className="flex items-center justify-between gap-4 rounded-2xl border border-border bg-secondary/30 p-4">
-                    <span>
-                        <span className="block text-sm font-bold">{t.reminders}</span>
-                        <span className="block text-xs text-muted-foreground">{t.remindersDesc}</span>
-                    </span>
-                    <input type="checkbox" role="switch" className="size-5 shrink-0 accent-blue-600"
-                        checked={notifyLearningReminders} disabled={saving}
-                        onChange={event => void toggle("notifyLearningReminders", event.target.checked)} />
-                </label>
+                <fieldset className="rounded-2xl border border-border bg-secondary/30 p-4">
+                    <legend className="px-1 text-sm font-bold">{t.reminders}</legend>
+                    <p className="text-xs text-muted-foreground">{t.remindersDesc}</p>
+                    <div className="mt-3 flex flex-wrap gap-5 text-sm">
+                        <label className="flex items-center gap-2 has-disabled:opacity-50">
+                            <input type="checkbox" className="size-5 accent-blue-600"
+                                checked={notifyEmail && emailLearningReminders} disabled={saving || !notifyEmail}
+                                onChange={event => void toggle("emailLearningReminders", event.target.checked)} />
+                            Email
+                        </label>
+                        <label className="flex items-center gap-2 has-disabled:opacity-50">
+                            <input type="checkbox" className="size-5 accent-blue-600"
+                                checked={telegramEnabled && notifyLearningReminders} disabled={saving || !telegramEnabled}
+                                onChange={event => void toggle("notifyLearningReminders", event.target.checked)} />
+                            Telegram
+                        </label>
+                    </div>
+                </fieldset>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="flex items-center justify-between gap-4 p-4 rounded-2xl border border-border bg-secondary/30">
                         <div className="flex items-start gap-3">

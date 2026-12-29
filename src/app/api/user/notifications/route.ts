@@ -16,6 +16,7 @@ export async function GET() {
             notifyEmail: true,
             notifyTelegram: true,
             notifyLearningReminders: true,
+            emailLearningReminders: true,
             telegramChatId: true,
         },
     })
@@ -24,6 +25,7 @@ export async function GET() {
         notifyEmail: user?.notifyEmail ?? true,
         notifyTelegram: user?.notifyTelegram ?? true,
         notifyLearningReminders: user?.notifyLearningReminders ?? false,
+        emailLearningReminders: user?.emailLearningReminders ?? true,
         hasTelegram: Boolean(user?.telegramChatId),
     })
 }
@@ -35,7 +37,8 @@ export async function PATCH(req: Request) {
     }
 
     const body = await req.json()
-    const updates: { notifyEmail?: boolean; notifyTelegram?: boolean; notifyLearningReminders?: boolean } = {}
+    const updates: { notifyEmail?: boolean; notifyTelegram?: boolean; notifyLearningReminders?: boolean; emailLearningReminders?: boolean } = {}
+    if (typeof body.emailLearningReminders === "boolean") updates.emailLearningReminders = body.emailLearningReminders
     if (typeof body.notifyEmail === "boolean") updates.notifyEmail = body.notifyEmail
     if (typeof body.notifyTelegram === "boolean") updates.notifyTelegram = body.notifyTelegram
     if (typeof body.notifyLearningReminders === "boolean") updates.notifyLearningReminders = body.notifyLearningReminders

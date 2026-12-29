@@ -62,11 +62,10 @@ export async function GET(request: Request) {
     )
     const eligible = and(
         eq(users.role, "user"), eq(users.isBlocked, false), eq(users.onboardingCompleted, true),
-        eq(users.notifyLearningReminders, true),
         gt(activity, fourteenDaysAgo), lte(activity, threeDaysAgo), reminderDue,
         or(
-            token ? sql`${users.telegramChatId} <> '' and coalesce(${users.notifyTelegram}, true)` : undefined,
-            learningReminderEmailConfigured ? sql`${users.email} <> '' and coalesce(${users.notifyEmail}, true)` : undefined,
+            token ? sql`${users.notifyLearningReminders} and ${users.telegramChatId} <> '' and coalesce(${users.notifyTelegram}, true)` : undefined,
+            learningReminderEmailConfigured ? sql`${users.emailLearningReminders} and ${users.email} <> '' and coalesce(${users.notifyEmail}, true)` : undefined,
         ),
     )
     if (!token && !learningReminderEmailConfigured) return NextResponse.json({ sent: 0, failed: 0 })
@@ -79,6 +78,7 @@ export async function GET(request: Request) {
             id: users.id, locale: users.interfaceLocale, language: users.programmingLanguage,
             email: users.email, telegram: users.telegramChatId,
             notifyEmail: users.notifyEmail, notifyTelegram: users.notifyTelegram,
+            telegramReminders: users.notifyLearningReminders, emailReminders: users.emailLearningReminders,
             demoSentAt: users.demoCompletionReminderSentAt,
             later: sql<number>`${secondReminder}`,
         }).from(users).where(and(eligible, gt(users.id, cursor))).orderBy(asc(users.id)).limit(20)
@@ -113,7 +113,7 @@ export async function GET(request: Request) {
                 }).where(and(eq(users.id, user.id), eligible, demo ? isNull(users.demoCompletionReminderSentAt) : undefined))
                 if (!claim.affectedRows) continue
 
-                if (token && user.telegram && user.notifyTelegram !== false) {
+                if (user.telegramReminders && token && user.telegram && user.notifyTelegram !== false) {
                     const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
                         method: "POST",
                         headers: { "Content-Type": "application/json" },
@@ -121,7 +121,7 @@ export async function GET(request: Request) {
                         signal: AbortSignal.timeout(5000),
                     })
                     if (!response.ok) throw new Error("Telegram delivery failed")
-                } else if (learningReminderEmailConfigured && user.email && user.notifyEmail !== false) {
+                } else if (user.emailReminders && learningReminderEmailConfigured && user.email && user.notifyEmail !== false) {
                     await sendLearningReminderEmail(user.email, messages.subject, message)
                 }
                 sent++

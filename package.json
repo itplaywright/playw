@@ -64,6 +64,8 @@
     "eslint": "^9",
     "eslint-config-next": "16.1.1",
     "postcss": "^8.5.6",
+    "student-ajv": "npm:ajv@8.17.1",
+    "student-ajv-formats": "npm:ajv-formats@3.0.1",
     "tailwindcss": "^3.4.17",
     "tsx": "^4.21.0",
     "typescript": "^5"

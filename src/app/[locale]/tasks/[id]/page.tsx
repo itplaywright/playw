@@ -9,6 +9,7 @@ import TaskView from "@/components/task/TaskView"
 import AdBlock from "@/components/ads/AdBlock"
 import { checkHasAccess } from "@/lib/access"
 import { getCSharpStarterVariants, getPythonStarterVariants } from "@/lib/task-draft"
+import { getTypeScriptStarterVariants, normalizeTypeScriptStarter } from "@/lib/typescript-starter"
 import { getCourseLanguage } from "@/lib/course-language"
 import { canAccessLesson, getUserPermissions } from "@/lib/permissions"
 import { getLocale } from "next-intl/server"
@@ -203,7 +204,7 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
 
     const visibleTask = {
         id: task.id, trackId: task.trackId, title: task.title, description: task.description,
-        initialCode: task.initialCode, type: task.type, options: task.options, correctAnswer: task.correctAnswer,
+        initialCode: taskLanguage === "typescript" && task.type === "code" ? normalizeTypeScriptStarter(task.initialCode) : task.initialCode, type: task.type, options: task.options, correctAnswer: task.correctAnswer,
         videoUrl: task.videoUrl, order: task.order, numbering: task.numbering,
         taskQuestions: task.taskQuestions.map(({ id, text, options, correctAnswer, explanation }: typeof taskQuestions.$inferSelect & { explanation?: string }) =>
             ({ id, text, options, correctAnswer, explanation })),
@@ -232,7 +233,7 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
                     ? getPythonStarterVariants([originalStarter, task.initialCodeEn, task.initialCodeRu])
                     : taskLanguage === "csharp"
                         ? getCSharpStarterVariants([originalStarter, task.initialCodeEn, task.initialCodeRu], task.numbering)
-                        : isHoverLesson ? [originalStarter, task.initialCodeEn, task.initialCodeRu].filter(Boolean) : undefined}
+                        : getTypeScriptStarterVariants([originalStarter, task.initialCode, task.initialCodeEn, task.initialCodeRu])}
                 isProduction={isProduction} 
                 nextTask={nextTaskData} 
                 nextTaskLabel={intro && nextTaskData?.id === 91 ? intro.action : undefined}

@@ -763,6 +763,7 @@ export default function TaskView({ task, courseLanguage = "typescript", starterV
                                 <div className="absolute inset-0">
                                     <CodeEditor
                                         language={courseLanguage}
+                                        starterCode={task.initialCode}
                                         value={code}
                                         onChange={(val) => setCode(val || "")}
                                     />

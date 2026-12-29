@@ -1,0 +1,22 @@
+const http=require('http'),fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('playwright'),ts=require('typescript')
+const root=path.resolve('public')
+const mount=fs.readFileSync('src/lib/student-editor-types.ts','utf8').replace('import { MONACO_ASSET_ROOT } from "@/lib/monaco-assets"','const MONACO_ASSET_ROOT = "/vendor/monaco/0.55.1"')
+const js=ts.transpileModule(mount,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText
+const html='<!doctype html><html><body><script src="/vendor/monaco/0.55.1/vs/loader.js"></script><script>var exports={};'+js+';require.config({paths:{vs:"/vendor/monaco/0.55.1/vs"}});require(["vs/editor/editor.main"],async function(){try{await exports.configureStudentTypeScript(monaco);window.ready=true}catch(e){window.failed=String(e)}})</script></body></html>'
+const sample=`import {test, expect, type Page, type Locator, type APIRequestContext, type APIResponse, type FullConfig, defineConfig, devices, request} from "@playwright/test";
+import type {Page as OtherPage} from "playwright";
+import path from "path"; import crypto from "crypto"; import fs from "fs/promises"; import os from "os"; import dotenv from "dotenv";
+import Ajv from "ajv"; import addFormats from "ajv-formats";
+dotenv.config(); const ajv = new Ajv({allErrors:true}); addFormats(ajv); ajv.compile({type:"object"});
+test("example", async ({page})=> { const locator: Locator = page.getByRole("button"); await expect(locator).toBeVisible(); await fs.readFile(path.join(os.tmpdir(),"a")); crypto.randomUUID(); console.log(process.env.BASE_URL); });
+function example(p: Page, a: APIRequestContext, r: APIResponse, c: FullConfig, q: OtherPage) {return p.url() + q.url();}
+const bad: string = 123;
+`
+function load(file){const m={exports:{}};new Function('require','exports','module',ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,esModuleInterop:true}}).outputText)(require,m.exports,m);return m.exports}
+const {normalizeTypeScriptStarter,getTypeScriptStarterVariants}=load('src/lib/typescript-starter.ts'),{isUnchangedTaskStarter}=load('src/lib/task-draft.ts')
+const starters=['const value = /* write code here */;', 'const value: /* write type */ = /* write value */;', 'const x = (undefined as any); x./* enter code here */;', 'const value = () => /* TODO */\n;']
+for(const s of starters){const n=normalizeTypeScriptStarter(s);assert.equal(ts.createSourceFile('s.ts',n,ts.ScriptTarget.Latest,true).parseDiagnostics.length,0);assert(isUnchangedTaskStarter(n,getTypeScriptStarterVariants([s]),'typescript'))}
+assert(!isUnchangedTaskStarter('const value = 42;',getTypeScriptStarterVariants([starters[0]]),'typescript'))
+console.log('PASS normalized TODO starters and unchanged guard')
+;(async()=>{const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://127.0.0.1');if(u.pathname==='/'){res.writeHead(200,{'Content-Type':'text/html'});res.end(html);return}const file=path.resolve(root,'.'+decodeURIComponent(u.pathname));if(!file.startsWith(root+path.sep)||!fs.existsSync(file)){res.writeHead(404);res.end();return}res.writeHead(200,{'Content-Type':file.endsWith('.js')?'application/javascript':file.endsWith('.json')?'application/json':file.endsWith('.css')?'text/css':'application/octet-stream'});fs.createReadStream(file).pipe(res)})
+await new Promise(r=>server.listen(0,'127.0.0.1',r));const b=await chromium.launch();try{const p=await b.newPage();await p.goto('http://127.0.0.1:'+server.address().port,{waitUntil:'commit'});await p.waitForFunction(()=>window.ready||window.failed,undefined,{timeout:40000});assert(await p.evaluate(()=>window.ready),await p.evaluate(()=>window.failed));const result=await p.evaluate(async code=>{const m=monaco.editor.createModel(code,'typescript',monaco.Uri.parse('file:///student/active.spec.ts'));const get=await monaco.languages.typescript.getTypeScriptWorker();const w=await get(m.uri);return (await w.getSemanticDiagnostics(m.uri.toString())).map(d=>({code:d.code,line:m.getPositionAt(d.start).lineNumber,message:typeof d.messageText==='string'?d.messageText:d.messageText.messageText}))},sample);console.log(JSON.stringify(result));assert.deepEqual(result.map(x=>x.code),[2322]);console.log('PASS real Playwright, Node, dotenv, Ajv types and genuine invalid type reported')}finally{await b.close();await new Promise(r=>server.close(r))}})().catch(e=>{console.error(e.message);process.exitCode=1})

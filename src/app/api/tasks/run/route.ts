@@ -18,6 +18,7 @@ import { runPythonTask } from "@/lib/python-runner"
 import { getTaskRequirements } from "@/lib/task-requirements"
 import { getHoverLesson, HOVER_LESSON_ID } from "@/lib/hover-lesson"
 import { isUnchangedTaskStarter } from "@/lib/task-draft"
+import { getTypeScriptStarterVariants } from "@/lib/typescript-starter"
 
 export const maxDuration = 60
 
@@ -240,7 +241,7 @@ async function validateTask(code: string, taskRecord: { id: number, title: strin
     }
 
     // 2. Check if untouched starter code
-    if (isUnchangedTaskStarter(code, [taskRecord?.initialCode], "typescript")) {
+    if (isUnchangedTaskStarter(code, getTypeScriptStarterVariants([taskRecord?.initialCode]), "typescript")) {
         const errorLog = [
             t("starting"),
             `[1/1] active.spec.ts › ${taskTitle}`,

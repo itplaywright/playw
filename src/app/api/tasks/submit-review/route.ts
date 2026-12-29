@@ -8,6 +8,7 @@ import { getCourseLanguage } from "@/lib/course-language"
 import { canAccessLesson, getUserPermissions } from "@/lib/permissions"
 import { getCSharpStarterVariants, getPythonStarterVariants, isUnchangedTaskStarter } from "@/lib/task-draft"
 import { getHoverLesson, HOVER_LESSON_ID } from "@/lib/hover-lesson"
+import { getTypeScriptStarterVariants } from "@/lib/typescript-starter"
 
 export async function POST(req: Request) {
     const session = await auth()
@@ -79,7 +80,7 @@ export async function POST(req: Request) {
         const language = task.track?.courseLanguage ?? "typescript"
         const starterVariants = language === "python" ? getPythonStarterVariants(starters)
             : language === "csharp" ? getCSharpStarterVariants(starters, task.numbering)
-            : starters
+            : getTypeScriptStarterVariants(starters)
         if (isUnchangedTaskStarter(code, starterVariants, language)) {
             const error = locale === "ru" ? "Выполните задание перед отправкой. Стартовый код не изменён."
                 : locale === "en" ? "Complete the exercise before submitting. The starter code is unchanged."

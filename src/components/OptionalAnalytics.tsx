@@ -52,7 +52,7 @@ function send(name: string, params: Record<string, unknown> = {}) {
     if (!gaEnabled || !ga) return
     const page = location.pathname.replace(/\/tasks\/\d+$/, "/tasks")
     gtag("event", name, { ...params, send_to: ga, page_location: location.origin + page,
-        page_title: params.page_title ?? page, page_referrer: document.referrer ? new URL(document.referrer).origin : "" })
+        page_title: page === location.pathname && !page.endsWith("/checkout") ? document.title : page, page_referrer: document.referrer ? new URL(document.referrer).origin : "" })
 }
 
 function beginCheckout() {
@@ -96,7 +96,7 @@ async function syncProgress(since: number, signal: AbortSignal) {
     }
 }
 
-function configureGA(enabled: boolean) {
+function configureGA(enabled: boolean, publicPage: boolean) {
     if (!ga || enabled === gaEnabled) return
     gaEnabled = enabled
     if (!enabled) {
@@ -110,7 +110,7 @@ function configureGA(enabled: boolean) {
         client().dataLayer ??= []
         gtag("consent", "default", { analytics_storage: "granted", ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied" })
         gtag("js", new Date())
-        gtag("config", ga, { send_page_view: false, allow_google_signals: false, page_location: location.origin + location.pathname })
+        gtag("config", ga, { send_page_view: publicPage, allow_google_signals: false, page_location: location.origin + location.pathname })
         load("https://www.googletagmanager.com/gtag/js?id=" + ga, "platform-ga")
     } else gtag("consent", "update", { analytics_storage: "granted" })
     beginCheckout()
@@ -151,10 +151,10 @@ export default function OptionalAnalytics({ guest, excluded }: { guest: boolean,
 
     useLayoutEffect(() => {
         configureClarity(granted && guest && publicPage)
-        configureGA(granted)
+        configureGA(granted, publicPage)
         if (!granted || path === viewed) return
         viewed = path
-        if (publicPage) send("page_view", { page_title: document.title })
+        // GA4 handles page views, including history changes, on this property.
         if (path.endsWith("/pricing")) send("view_pricing")
     }, [path, granted, publicPage, guest])
 

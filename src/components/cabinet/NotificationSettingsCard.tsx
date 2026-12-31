@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useLocale } from "next-intl"
 import { Bell, Mail, Send } from "lucide-react"
 import { toast } from "sonner"
@@ -27,7 +27,7 @@ const copy = {
         tgLabel: "Telegram-бот",
         tgDesc: "Миттєві повідомлення в Telegram після перевірки коду",
         tgLink: "Підключити Telegram",
-        tgDisconnected: "Підключіть бота, щоб отримувати сповіщення.",
+        tgDisconnected: "Після першого підключення нагадування про навчання ввімкнуться автоматично. Їх можна вимкнути вище.",
         saved: "Налаштування збережено",
         error: "Не вдалося зберегти налаштування",
     },
@@ -42,7 +42,7 @@ const copy = {
         tgLabel: "Telegram-бот",
         tgDesc: "Мгновенные сообщения в Telegram после проверки кода",
         tgLink: "Подключить Telegram",
-        tgDisconnected: "Подключите бота, чтобы получать уведомления.",
+        tgDisconnected: "При первом подключении напоминания об обучении включатся автоматически. Их можно отключить выше.",
         saved: "Настройки сохранены",
         error: "Не удалось сохранить настройки",
     },
@@ -57,7 +57,7 @@ const copy = {
         tgLabel: "Telegram bot",
         tgDesc: "Instant messages in Telegram when your code is reviewed",
         tgLink: "Connect Telegram",
-        tgDisconnected: "Connect the bot to receive notifications.",
+        tgDisconnected: "Learning reminders turn on automatically when you first connect Telegram. You can turn them off above.",
         saved: "Settings saved",
         error: "Failed to save settings",
     },
@@ -69,7 +69,7 @@ export default function NotificationSettingsCard({
     initialLearningReminders,
     initialEmailReminders,
     daily,
-    hasTelegram,
+    hasTelegram: initialHasTelegram,
     userId,
 }: NotificationSettingsCardProps) {
     const locale = useLocale()
@@ -78,8 +78,34 @@ export default function NotificationSettingsCard({
     const [notifyTelegram, setNotifyTelegram] = useState(initialTelegram)
     const [notifyLearningReminders, setNotifyLearningReminders] = useState(initialLearningReminders)
     const [emailLearningReminders, setEmailLearningReminders] = useState(initialEmailReminders)
+    const [hasTelegram, setHasTelegram] = useState(initialHasTelegram)
     const telegramEnabled = hasTelegram && notifyTelegram
     const [saving, setSaving] = useState(false)
+
+    useEffect(() => {
+        if (hasTelegram) return
+        const controller = new AbortController()
+        const refreshTelegram = async () => {
+            try {
+                const response = await fetch("/api/user/notifications", {
+                    cache: "no-store", signal: controller.signal,
+                })
+                if (!response.ok) return
+                const settings = await response.json()
+                if (!settings.hasTelegram || controller.signal.aborted) return
+                setNotifyTelegram(settings.notifyTelegram)
+                setNotifyLearningReminders(settings.notifyLearningReminders)
+                setHasTelegram(true)
+            } catch {
+                // Retry on the next focus if the connection was interrupted.
+            }
+        }
+        window.addEventListener("focus", refreshTelegram)
+        return () => {
+            controller.abort()
+            window.removeEventListener("focus", refreshTelegram)
+        }
+    }, [hasTelegram])
 
     const toggle = async (field: "notifyEmail" | "notifyTelegram" | "notifyLearningReminders" | "emailLearningReminders", nextVal: boolean) => {
         const setters = { notifyEmail: setNotifyEmail, notifyTelegram: setNotifyTelegram, notifyLearningReminders: setNotifyLearningReminders, emailLearningReminders: setEmailLearningReminders }

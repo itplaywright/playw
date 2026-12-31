@@ -3,7 +3,15 @@ import { trackConversion } from "@/lib/track-conversion"
 import { db } from "@/db"
 import { users, products, payments, supportConversations, supportMessages } from "@/db/schema"
 import { NextResponse } from "next/server"
-import { eq } from "drizzle-orm"
+import { eq, sql } from "drizzle-orm"
+
+async function linkTelegram(userId: string, chatId: string) {
+    // MySQL evaluates assignments left to right. Check the previous chat before replacing it.
+    await db.update(users).set({
+        notifyLearningReminders: sql`if(nullif(${users.telegramChatId}, '') is null, true, ${users.notifyLearningReminders})`,
+        telegramChatId: chatId,
+    }).where(eq(users.id, userId))
+}
 
 async function sendTelegram(botToken: string, method: string, body: Record<string, unknown>) {
     return fetch(`https://api.telegram.org/bot${botToken}/${method}`, {
@@ -178,9 +186,7 @@ export async function POST(req: Request) {
                     : null
 
                 if (product?.isActive && user && !user.isBlocked) {
-                    await db.update(users)
-                        .set({ telegramChatId: chatId })
-                        .where(eq(users.id, user.id))
+                    await linkTelegram(user.id, chatId)
                 }
 
                 if (botToken) {
@@ -230,10 +236,18 @@ export async function POST(req: Request) {
                 const userId = text.split(" ")[1]
                 
                 if (userId) {
-                    // Update user's telegramChatId
-                    await db.update(users)
-                        .set({ telegramChatId: chatId })
-                        .where(eq(users.id, userId))
+                    await linkTelegram(userId, chatId)
+                    const account = await db.query.users.findFirst({
+                        where: eq(users.id, userId),
+                        columns: { interfaceLocale: true, notifyLearningReminders: true, notifyTelegram: true },
+                    })
+                    if (!account) return NextResponse.json({ ok: true })
+                    const enabled = account.notifyLearningReminders && account.notifyTelegram !== false
+                    const welcome = account.interfaceLocale === "ru"
+                        ? `✅ Telegram подключён. Напоминания об обучении ${enabled ? "включены" : "выключены"}. Изменить настройки можно в личном кабинете.`
+                        : account.interfaceLocale === "en"
+                        ? `✅ Telegram connected. Learning reminders are ${enabled ? "on" : "off"}. You can change this in your notification settings.`
+                        : `✅ Telegram підключено. Нагадування про навчання ${enabled ? "увімкнено" : "вимкнено"}. Змінити налаштування можна в особистому кабінеті.`
                     
                     // Send confirmation message back to the user
                     const botToken = process.env.TELEGRAM_BOT_TOKEN
@@ -244,7 +258,7 @@ export async function POST(req: Request) {
                                 headers: { "Content-Type": "application/json" },
                                 body: JSON.stringify({
                                     chat_id: chatId,
-                                    text: "✅ Ваш акаунт успішно прив'язано! Тепер ви будете отримувати тут сповіщення від ментора."
+                                    text: welcome
                                 })
                             })
                         } catch (e) {
